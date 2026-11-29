@@ -278,6 +278,15 @@ function Data:GetContent(key)
 	return storage and storage[key]
 end
 
+-- 보스 한글 이름: 게임 이름 표(NPC 번호, ns.NPC_KR) → 사전(ns.T). 앞뒤 빈칸은 뺀다
+function Data.BossName(b, en)
+	local id = type(b.npcID) == "table" and b.npcID[1] or b.npcID
+	local fixed = id and ns.NPC_KR and ns.NPC_KR[id]
+	if fixed then return fixed end
+	local kr = T(en)
+	return type(kr) == "string" and trim(kr) or kr
+end
+
 -- 가운데 칸 목록. 일반 항목 먼저, 그다음 ExtraList(일반몹, 세트, 열쇠 등)
 function Data:BuildBossList(key)
 	local c = self:GetContent(key)
@@ -291,7 +300,7 @@ function Data:BuildBossList(key)
 				en = ok and n or ("#"..i)
 			end
 			en = plain(en)
-			local kr = T(en)
+			local kr = Data.BossName(b, en)
 			if type(b.nameFormat) == "string" then
 				local pre = b.nameFormat:match("|c%x%x%x%x%x%x%x%x(.-):|r") or b.nameFormat:match("^(.-):")
 				if pre and pre ~= "" then

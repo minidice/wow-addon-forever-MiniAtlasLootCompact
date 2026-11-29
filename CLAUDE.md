@@ -19,7 +19,7 @@ WoW Forever(1.60.1) 용 애드온. **AtlasLoot Continued (Okrah)** 의 루트 �
 
 ## 테스트 (게임 없이)
 
-`pip install lupa` 후 `python tests/test.py` (그리고 test2.py, test3.py, test4.py — test4 는 화면 설계 항목 확인, test5 는 탭 5개(전문기술/평판/PvP/수집품 모듈) 확인, test6 은 세트 부위·도안 결과물 줄·보스 검색 줄·아이템 이름 검색 확인. test4~6 은 실패하면 종료 코드 1).
+`pip install lupa` 후 `python tests/test.py` (그리고 test2.py, test3.py, test4.py — test4 는 화면 설계 항목 확인, test5 는 탭 5개(전문기술/평판/PvP/수집품 모듈) 확인, test6 은 세트 부위·도안 결과물 줄·보스 검색 줄·아이템 이름 검색 확인, test7 은 `/alk 검수`(보스 이름 비교) 확인. test4~7 은 실패하면 종료 코드 1).
 Windows 콘솔에서 한글이 깨지면 `PYTHONIOENCODING=utf-8` 을 붙인다.
 WoW API 를 흉내 낸 `tests/harness.lua` 위에서 실제 원본 `ItemDB.lua` + `data-forever.lua` 를 불러와
 목록 생성/클릭/검색/미니맵을 돌려본다. 원본 위치는 환경변수 `ADDONS_DIR` 로 바꿀 수 있다.

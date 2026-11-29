@@ -61,6 +61,16 @@
 > 검증: `tests/test6.py`. 게임에서 볼 것: 검색창 위치(탭과 원본 버튼 사이 176px), 큰 탭 첫 검색 때 멈칫함(목록 모으기),
 > 이름 받는 속도(0.1초에 30개), `└`/`×`/`“”` 글자가 2002.TTF 에 있는지.
 
+> **번역 검수 (2026-11-30)**: 파티 찾기와 비교해 던전 이름 4개 고침 (달라란, 가라앉은 도시, 크롱도크 보루, 구체자의 정원).
+> 보스 이름 확인용 `/alk 검수` 추가 (`Check.lua`): 던전 탭 보스의 NPC 번호로 툴팁(`unit:Creature-0-0-0-0-<번호>`)을 만들어
+> 서버가 주는 이름과 우리 번역을 비교. 안 온 이름은 1.5초 뒤 다시(최대 6번). 던전은 지역 이름과 파티 찾기 목록(`GetLFGDungeonInfo` 1~4000)과 비교.
+> 결과는 채팅(다른 것 30개까지) + `MiniAtlasLootCompactDB.nameCheck` (`bossDiff`, `bossNoAnswer`, `dungeonNotInLFG`, `dungeonAreaDiff`, `lfg`, `npcNames`).
+> 게임 텍스트 언어 한국어 + 인스턴스 밖에서 실행해야 한다. 와우헤드에는 클래식 보스만 한글이 있고 Forever 신규 NPC(26xxxx)는 없다.
+> **검수 결과 반영**: 보스 63명을 게임 이름으로 (`Dict.lua` 끝 `ns.NPC_KR` = NPC 번호 → 이름, 사전보다 먼저. 묶음 보스는 첫 번호).
+> 설명이 붙은 이름(마라우돈 칸 영혼, 0.5 티어 세트, 은닉품, 발나자르, 묶음 이벤트)은 그대로 두고 검수에서 "이름 일부"(`bossPartialList`)로 따로 센다.
+> 던전: 검은심연 나락, 크롤도크 보루.
+> 검증: `tests/test7.py`. 게임에서 볼 것: 처음 보는 NPC 도 서버가 이름을 주는지, 파티 찾기 이름이 `GetLFGDungeonInfo` 로 나오는지.
+
 1. **탭 추가**: 던전·공격대 / 전문기술 / 평판 / PvP / 수집품
    - 모듈: `AtlasLootContinued_DungeonsAndRaids`, `_Crafting`, `_Factions`, `_PvP`, `_Collections`
    - 각 모듈의 data 파일 구조가 던전과 다를 수 있으니 먼저 확인 (Faction/Profession/Set 버튼 타입: 원본 `Button/*_type.lua`)

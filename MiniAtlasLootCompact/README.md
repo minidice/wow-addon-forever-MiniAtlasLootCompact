@@ -24,6 +24,7 @@ WoW Forever 용 **AtlasLoot Continued** 의 루트 데이터를 한글 이름과
 | `/alk mmb` | 미니맵 버튼 보이기/숨기기 |
 | `/alk scale 0.9` | 창 크기 (0.5 ~ 2) |
 | `/alk reset` | 창 위치 초기화 |
+| `/alk 검수` (또는 `/alk check`) | 보스·던전 한글 이름을 게임이 주는 이름과 비교 (번역 확인용, 게임 언어가 한국어일 때) |
 | `/alk help` | 명령 목록 |
 
 - 위쪽 탭: `던전·공격대 | 전문기술 | 평판 | PvP | 수집품`. 각 탭은 해당 AtlasLoot Continued 모듈을 처음 누를 때 불러옵니다.

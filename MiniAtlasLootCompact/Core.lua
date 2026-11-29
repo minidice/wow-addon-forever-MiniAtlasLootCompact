@@ -1266,6 +1266,8 @@ SlashCmdList.MINIATLASLOOTCOMPACT = function(msg)
 			db.scale = s
 			if frame then frame:SetScale(s) end
 		end
+	elseif msg == "검수" or msg == "check" then
+		ns.NameCheck.Run()
 	elseif msg == "help" or msg == "?" then
 		print("|cffffd100Mini AtlasLoot Compact|r "..L.SLASH_HELP)
 	else
