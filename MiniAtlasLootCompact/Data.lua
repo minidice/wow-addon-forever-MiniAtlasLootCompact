@@ -1,0 +1,701 @@
+-- AtlasLoot Continued 의 데이터를 읽어서 화면용 목록으로 바꾸는 부분.
+-- 원본 데이터는 그대로 두고 읽기만 합니다.
+local _, ns = ...
+local Data = {}
+ns.Data = Data
+
+local type, pairs, ipairs, pcall, tostring, tonumber = type, pairs, ipairs, pcall, tostring, tonumber
+local sort, tinsert, format = table.sort, table.insert, string.format
+
+-- ---------------------------------------------------------------------------
+-- 탭 = 원본 모듈 하나. 칸 이름과 정렬 방식만 다르고 데이터 구조는 같다
+--   (content = 왼쪽 칸, content.items[i] = 가운데 칸, items[i][난이도] = 오른쪽 칸)
+-- ---------------------------------------------------------------------------
+local L = ns.L
+Data.TABS = {
+	{ key = "dungeons", module = "AtlasLootContinued_DungeonsAndRaids", moduleName = "Dungeons and Raids",
+	  label = L.TAB_DUNGEONS, col1 = L.DUNGEONS, col2 = L.BOSSES, search = L.SEARCH,
+	  sortByLevel = true, markNew = true, numbered = true },
+	{ key = "crafting", module = "AtlasLootContinued_Crafting", moduleName = "Crafting",
+	  label = L.TAB_CRAFTING, col1 = L.COL_PROFESSION, col2 = L.COL_CATEGORY },
+	{ key = "factions", module = "AtlasLootContinued_Factions", moduleName = "Factions",
+	  label = L.TAB_FACTIONS, col1 = L.COL_FACTION, col2 = L.COL_STANDING },
+	{ key = "pvp", module = "AtlasLootContinued_PvP", moduleName = "PvP",
+	  label = L.TAB_PVP, col1 = L.COL_PVP, col2 = L.COL_CATEGORY },
+	{ key = "collections", module = "AtlasLootContinued_Collections", moduleName = "Collections",
+	  label = L.TAB_COLLECTIONS, col1 = L.COL_COLLECTION, col2 = L.COL_CATEGORY },
+}
+Data.TAB_BY_KEY = {}
+for _, t in ipairs(Data.TABS) do Data.TAB_BY_KEY[t.key] = t end
+
+-- 지금 보고 있는 탭. 아래 함수들은 모두 이 탭의 모듈을 읽는다
+Data.tab = Data.TABS[1]
+Data.MODULE = Data.tab.module
+function Data:SetTab(key)
+	local t = self.TAB_BY_KEY[key] or self.TABS[1]
+	self.tab = t
+	self.MODULE = t.module
+	return t
+end
+
+-- 이름 안의 지역 이름(클라이언트가 주는 영어)을 한글 지역명으로 바꾼다. 예: "Zul'Gurub Sets" -> "줄구룹 Sets"
+local areaNames
+function ns.LocalizeAreas(s)
+	if not areaNames then
+		areaNames = {}
+		if C_Map and C_Map.GetAreaInfo then
+			for id, kr in pairs(ns.AREA_KR) do
+				local ok, name = pcall(C_Map.GetAreaInfo, id)
+				if ok and type(name) == "string" and name ~= "" then tinsert(areaNames, { name, kr }) end
+			end
+			-- 긴 이름 먼저 ("Ahn'Qiraj Temple" 이 "Ahn'Qiraj" 보다 먼저)
+			sort(areaNames, function(a, b) return #a[1] > #b[1] end)
+		end
+	end
+	for _, a in ipairs(areaNames) do
+		local i, j = s:find(a[1], 1, true)
+		if i then s = s:sub(1, i - 1)..a[2]..s:sub(j + 1) end
+	end
+	return s
+end
+
+local FORMATS = {
+	{ "^(.+) Sets$", "%s Sets" },
+	{ "^Dungeon Set (.+)$", "Dungeon Set %s" },
+	{ "^Season (.+)$", "Season %s" },
+}
+
+-- 영어 원문 -> 한글 (없으면 원문 그대로)
+local function trim(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
+function ns.T(en)
+	if type(en) ~= "string" then return en end
+	local KR = ns.KR
+	local hit = KR[en] or KR[trim(en)]
+	if hit then return hit end
+	-- "A - B" 처럼 이어 붙은 이름은 조각별로 번역
+	if en:find(" %- ") then
+		local parts = {}
+		for part in (en.." - "):gmatch("(.-) %- ") do parts[#parts + 1] = KR[trim(part)] or trim(part) end
+		return table.concat(parts, " - ")
+	end
+	-- 서식으로 만든 이름: "%s Sets", "Dungeon Set %s", "Season %s" (원본 AL 서식 문자열의 번역을 쓴다)
+	for _, f in ipairs(FORMATS) do
+		local part = en:match(f[1])
+		local tpl = part and KR[f[2]]
+		if tpl then return (tpl:gsub("%%s", (ns.LocalizeAreas(part):gsub("%%", "%%%%")))) end
+	end
+	return en
+end
+local T = ns.T
+
+-- 색 코드 제거
+local function plain(s)
+	if type(s) ~= "string" then return s end
+	return (s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+end
+ns.Plain = plain
+
+local function AL() return _G.AtlasLoot end
+
+function Data:IsLoaded(module)
+	module = module or self.MODULE
+	local A = AL()
+	return A and A.ItemDB and A.ItemDB.Storage and A.ItemDB.Storage[module] ~= nil
+end
+
+-- 지금 탭의 모듈(LoadOnDemand)을 불러온 뒤 callback(ok, err)
+function Data:Load(callback)
+	local module = self.MODULE
+	local A = AL()
+	if not A or not A.Loader then return callback(false, "AtlasLoot 없음") end
+	if self:IsLoaded(module) then return callback(true) end
+	local state = A.Loader:LoadModule(module, function() callback(Data:IsLoaded(module)) end)
+	if state == "DISABLED" or state == "MISSING" or state == "INCOMPATIBLE" then
+		return callback(false, tostring(state))
+	end
+	if state == "InCombat" then return callback(false, "전투 중 - 전투가 끝나면 다시 여세요") end
+	-- 일부 클라이언트는 콜백 없이 바로 로드가 끝난다. LoadAddOn 은 그 자리에서 끝나므로 여기서도 안 됐으면 실패
+	-- (모듈이 없으면 nil, 그 밖에 INTERFACE_VERSION / DEP_MISSING / BANNED / CORRUPT 같은 이유가 그대로 온다)
+	if self:IsLoaded(module) then callback(true)
+	else callback(false, tostring(state or "MISSING")) end
+end
+
+local function contentType(c)
+	local ok, name, index = pcall(c.GetContentType, c)
+	if ok and name then return plain(name), index end
+	return "Dungeons", nil
+end
+
+local function contentName(c, key)
+	if type(c.name) == "string" then return plain(c.name) end
+	local ok, name = pcall(c.GetName, c, true)
+	if ok and name then return plain(name) end
+	return key
+end
+
+local function storageOf(self)
+	local A = AL()
+	return A and A.ItemDB and A.ItemDB.Storage and A.ItemDB.Storage[self.MODULE]
+end
+
+-- 원본 창(GUI.lua LoadAtlasLootModule)과 같은 규칙: 이 클라이언트용 게임 버전이거나 0(모든 버전)인 항목만
+local function visibleVersion(storage)
+	local A = AL()
+	local wanted = A.GetGameVersion and A:GetGameVersion() or nil
+	if wanted == nil then return nil end
+	if storage.GetAviableGameVersion then
+		local ok, v = pcall(storage.GetAviableGameVersion, storage, wanted)
+		if ok and v ~= nil then return v end
+	end
+	return wanted
+end
+
+local function isVisible(c, avail)
+	return type(c) == "table" and type(c.items) == "table"
+		and (avail == nil or c.gameVersion == avail or c.gameVersion == 0)
+end
+
+-- 왼쪽 칸 목록. { {header=true, text=...}, {key=..., kr=..., en=..., level={a,b,c}, isNew=bool, numBosses=n}, ... }
+function Data:BuildContentList()
+	local A = AL()
+	local storage = storageOf(self)
+	local ok, order = pcall(A.ItemDB.GetModuleList, A.ItemDB, self.MODULE)
+	if not ok or not storage or type(order) ~= "table" then return {} end
+	local avail = visibleVersion(storage)
+	local tab = self.tab
+
+	local groups, groupOrder, groupIndex = {}, {}, {}
+	for i = 1, #order do
+		local key = order[i]
+		local c = storage[key]
+		-- 클래식 페이지와 그 Forever 복사본("Darkmoon" / "DarkmoonForever")이 둘 다 보이면 Forever 쪽만 둔다
+		local twin = storage[key.."Forever"]
+		if isVisible(c, avail) and not isVisible(twin, avail) then
+			local typ, typIndex = contentType(c)
+			if not groups[typ] then
+				groups[typ] = {}
+				tinsert(groupOrder, typ)
+				groupIndex[typ] = typIndex or (1000 + #groupOrder)
+			end
+			local en = contentName(c, key)
+			local kr = T(en)
+			-- 클래식 던전: 이름 앞부분이 클라이언트 지역명이면 한글 지역명으로 바꾼다
+			local areaKR = c.MapID and ns.AREA_KR[c.MapID]
+			if areaKR and not ns.KR[en] then
+				local okA, area = pcall(C_Map.GetAreaInfo, c.MapID)
+				if okA and type(area) == "string" and en:sub(1, #area) == area then
+					local rest = (en:sub(#area + 1):gsub("^%s*%-%s*", ""))
+					kr = rest ~= "" and (areaKR.." - "..T(rest)) or areaKR
+				elseif kr == en then
+					kr = areaKR
+				end
+			end
+			-- 평판 페이지: 진영 ID 로 한글 이름
+			if type(c.FactionID) == "number" and ns.FACTION_KR[c.FactionID] and kr == en then
+				kr = ns.FACTION_KR[c.FactionID]
+			end
+			local lr = c.LevelRange
+			tinsert(groups[typ], {
+				key = key,
+				en = en,
+				kr = kr,
+				mapID = type(c.MapID) == "number" and c.MapID or nil,
+				level = (type(lr) == "table" and type(lr[2] or lr[1]) == "number") and lr or nil,
+				-- 클래식 던전을 Forever 용으로 복사한 항목은 키가 ...Forever 로 끝난다. 그 밖의 것은 Forever 신규 콘텐츠
+				-- 다른 탭은 원본이 Forever 신규 페이지에 붙인 표시(ForeverOnly / NewPage)를 쓴다
+				isNew = (tab.markNew and not key:find("Forever$")) or ((not tab.markNew) and (c.ForeverOnly or c.NewPage) and true) or false,
+				numBosses = #c.items,
+			})
+		end
+	end
+
+	if tab.sortByLevel then
+		-- 레벨순: 권장 최소 → 권장 최대 → 원본 등록 순서. 레벨 범위가 없는 항목(데이터 미완성)은 묶음 맨 끝
+		local NOLEVEL = math.huge
+		local function lv(d, i)
+			local v = d.level and (d.level[i] or d.level[1])
+			return type(v) == "number" and v or NOLEVEL
+		end
+		-- 같은 MapID 를 쓰는 던전(붉은십자군 수도원 4곳, 검은바위 첨탑 상·하층, 혈투의 전장 동·서·북)은
+		-- 한 덩어리로 붙여서 보여준다. 덩어리는 그중 가장 낮은 레벨 자리에 놓이고, 안에서는 다시 레벨순.
+		local function byLevel(a, b)
+			if lv(a, 2) ~= lv(b, 2) then return lv(a, 2) < lv(b, 2) end
+			if lv(a, 3) ~= lv(b, 3) then return lv(a, 3) < lv(b, 3) end
+			return a.order < b.order
+		end
+		for _, typ in ipairs(groupOrder) do
+			local g = groups[typ]
+			for i, d in ipairs(g) do d.order = i end
+			local series = {}
+			for _, d in ipairs(g) do
+				if d.mapID then
+					series[d.mapID] = series[d.mapID] or {}
+					tinsert(series[d.mapID], d)
+				end
+			end
+			for _, members in pairs(series) do
+				if #members > 1 then
+					sort(members, byLevel)
+					for n, d in ipairs(members) do
+						d.lead = members[1]
+						d.seriesPos, d.seriesSize = n, #members
+					end
+				end
+			end
+			sort(g, function(a, b)
+				local la, lb = a.lead or a, b.lead or b
+				if la ~= lb then return byLevel(la, lb) end
+				return byLevel(a, b)
+			end)
+			for _, d in ipairs(g) do d.lead = nil end
+			g.minLevel = lv(g[1], 2)
+		end
+		-- 묶음도 가장 낮은 레벨 순 (던전 → 공격대). 레벨이 하나도 없는 묶음은 뒤로
+		local gIndex = {}
+		for i, typ in ipairs(groupOrder) do gIndex[typ] = i end
+		sort(groupOrder, function(a, b)
+			local la, lb = groups[a].minLevel, groups[b].minLevel
+			if la ~= lb then return la < lb end
+			return gIndex[a] < gIndex[b]
+		end)
+	else
+		-- 원본 창과 같은 순서: 묶음은 원본 AddContentType 순서, 묶음 안은 원본 등록 순서
+		sort(groupOrder, function(a, b) return groupIndex[a] < groupIndex[b] end)
+	end
+
+	local list = {}
+	for _, typ in ipairs(groupOrder) do
+		tinsert(list, { header = true, text = T(typ), en = typ, count = #groups[typ] })
+		for _, d in ipairs(groups[typ]) do tinsert(list, d) end
+	end
+	return list
+end
+-- 예전 이름 (던전 탭)
+Data.BuildDungeonList = Data.BuildContentList
+
+function Data:GetContent(key)
+	local storage = storageOf(self)
+	return storage and storage[key]
+end
+
+-- 가운데 칸 목록. 일반 항목 먼저, 그다음 ExtraList(일반몹, 세트, 열쇠 등)
+function Data:BuildBossList(key)
+	local c = self:GetContent(key)
+	if not c then return {} end
+	local bosses, extras = {}, {}
+	for i, b in ipairs(c.items) do
+		if type(b) == "table" then
+			local en = b.name
+			if type(en) ~= "string" then
+				local ok, n = pcall(c.GetNameForItemTable, c, i, true)
+				en = ok and n or ("#"..i)
+			end
+			en = plain(en)
+			local kr = T(en)
+			if type(b.nameFormat) == "string" then
+				local pre = b.nameFormat:match("|c%x%x%x%x%x%x%x%x(.-):|r") or b.nameFormat:match("^(.-):")
+				if pre and pre ~= "" then
+					kr = T(plain(pre))..": "..kr
+					en = plain(pre)..": "..en
+				end
+			end
+			-- Level: 숫자, {최소, 최대}, 또는 999(해골 = 레벨 불명 보스)
+			local level = b.Level
+			if type(level) == "table" then
+				level = (type(level[1]) == "number" and type(level[2]) == "number") and { level[1], level[2] } or nil
+			elseif type(level) ~= "number" then
+				level = nil
+			end
+			local entry = {
+				index = i, en = en, kr = kr,
+				level = level,
+				-- "rare" | "elite" | "quest" | ... (원본 ItemDB.lua SpecialMobList 와 같은 값)
+				special = type(b.specialType) == "string" and b.specialType or nil,
+				npcID = b.npcID,
+				extra = b.ExtraList and true or false,
+			}
+			tinsert(entry.extra and extras or bosses, entry)
+		end
+	end
+	local list = {}
+	local numbered = self.tab.numbered
+	for n, b in ipairs(bosses) do
+		if numbered then b.num = n end
+		tinsert(list, b)
+	end
+	if #extras > 0 then
+		tinsert(list, { header = true, text = ns.L.EXTRA })
+		for _, b in ipairs(extras) do tinsert(list, b) end
+	end
+	return list
+end
+
+-- ---------------------------------------------------------------------------
+-- 난이도 (진영, 방어구 종류 등). 가운데 칸 항목마다 가진 난이도가 다르다
+-- ---------------------------------------------------------------------------
+local function playerFaction()
+	local f = UnitFactionGroup and UnitFactionGroup("player")
+	return f == "Horde" and "horde" or "alliance"
+end
+
+-- { {id=, en=, kr=, uname=}, ... } (id 순)
+function Data:GetDifficulties(key, bossIndex)
+	local storage = storageOf(self)
+	local c = storage and storage[key]
+	local b = c and c.items[bossIndex]
+	if type(b) ~= "table" then return {} end
+	local list = {}
+	for d, v in pairs(b) do
+		if type(d) == "number" and v ~= nil then
+			local en = storage.GetDifficultyName and storage:GetDifficultyName(d)
+			local uname = storage.GetDifficultyUName and storage:GetDifficultyUName(d)
+			en = type(en) == "string" and plain(en) or tostring(d)
+			tinsert(list, { id = d, en = en, kr = ns.DIFF_KR[en] or T(en), uname = uname })
+		end
+	end
+	sort(list, function(x, y) return x.id < y.id end)
+	return list
+end
+
+-- 처음 고를 난이도: 원본 LoadDifficulty → 내 진영 → 첫 번째
+function Data:DefaultDifficulty(key, bossIndex, diffs)
+	diffs = diffs or self:GetDifficulties(key, bossIndex)
+	local c = self:GetContent(key)
+	local load = c and c.LoadDifficulty
+	for _, d in ipairs(diffs) do if d.id == load then return d.id end end
+	local mine = playerFaction()
+	for _, d in ipairs(diffs) do if d.uname == mine then return d.id end end
+	return diffs[1] and diffs[1].id or load or 1
+end
+
+-- ---------------------------------------------------------------------------
+-- 원본 Data 보조 기능 (전문기술 주문, 아이템 세트). 없으면 nil
+-- ---------------------------------------------------------------------------
+local function call(lib, fn, ...)
+	local A = AL()
+	local t = A and A.Data and A.Data[lib]
+	local f = t and t[fn]
+	if not f then return nil end
+	local ok, a, b, c = pcall(f, ...)
+	if ok then return a, b, c end
+end
+Data.Call = call
+
+local function spellNameIcon(spellID)
+	if C_Spell and C_Spell.GetSpellInfo then
+		local ok, info = pcall(C_Spell.GetSpellInfo, spellID)
+		if ok and type(info) == "table" then return info.name, info.iconID end
+	end
+	if GetSpellInfo then
+		local ok, name, _, icon = pcall(GetSpellInfo, spellID)
+		if ok then return name, icon end
+	end
+end
+
+local function factionName(id)
+	if C_Reputation and C_Reputation.GetFactionDataByID then
+		local ok, info = pcall(C_Reputation.GetFactionDataByID, id)
+		if ok and type(info) == "table" and info.name then return info.name end
+	end
+	if GetFactionInfoByID then
+		local ok, name = pcall(GetFactionInfoByID, id)
+		if ok and name then return name end
+	end
+end
+
+-- 세트 부위 아이템 ID 목록 (원본은 숫자, 가끔 "item:123:..." 문자열)
+function Data.SetItems(setID)
+	local items = call("ItemSet", "GetSetItems", setID)
+	if type(items) ~= "table" then return {} end
+	local out = {}
+	for _, id in ipairs(items) do
+		if type(id) == "string" then id = tonumber(id:match("item:(%d+)") or id) end
+		if type(id) == "number" then out[#out + 1] = id end
+	end
+	return out
+end
+
+-- 도안(제조법 아이템)이면 만들어지는 아이템 ID. 원본 Recipe 표: [도안] = { 전문기술, 숙련도, 제작 주문 }
+local function recipeMade(itemID)
+	local r = call("Recipe", "GetRecipeData", itemID)
+	local spell = type(r) == "table" and r[3]
+	if type(spell) ~= "number" or spell == 0 then return nil end
+	local made = call("Profession", "GetCreatedItemID", spell)
+	if type(made) == "number" and made ~= itemID then return made end
+end
+
+-- 이 줄이 내 진영에서 안 보이는 줄이면 nil, 아니면 (내 진영용으로 바뀐) 값 (원본 Button.lua 의 진영 처리와 같다)
+local function factionValue(e, v)
+	local H, A = _G.ATLASLOOT_IT_HORDE, _G.ATLASLOOT_IT_ALLIANCE
+	if not H or not A then return v end
+	local horde, alliance = e[H], e[A]
+	if horde == nil and alliance == nil then return v end
+	local mine = playerFaction()
+	if mine == "alliance" and alliance == false then return nil end
+	if mine == "horde" and horde == false then return nil end
+	local own
+	if mine == "horde" then own = horde else own = alliance end
+	if type(own) == "number" then return own end
+	return v
+end
+
+-- 아이템 목록. 항목 종류:
+--   {itemID=, index=, dropRate=}               일반 아이템
+--   {spellID=, itemID=만들어지는 아이템|nil, ...} 전문기술 주문
+--   {setID=, name=, icon=, desc=, count=}       아이템 세트 (누르면 부위 펼침)
+--   {header=true, text=, icon=}                 글자 줄 (예: "희귀 드랍", 평판 단계)
+-- 반환: list 또는 nil, 오류문
+function Data:BuildItemList(key, bossIndex, npcID, diff)
+	local A = AL()
+	local c = self:GetContent(key)
+	if not c or not c.items[bossIndex] then return nil, "no boss" end
+	diff = diff or self:DefaultDifficulty(key, bossIndex)
+	local ok, tab, typ = pcall(A.ItemDB.GetItemTable, A.ItemDB, self.MODULE, key, bossIndex, diff)
+	if not ok then return nil, tostring(tab) end
+	if type(tab) ~= "table" then return nil, tostring(tab) end
+	-- 원본 AddItemTableType 의 첫 칸: "Item" | "Profession" | "Set" | "Dummy"
+	local kind = type(typ) == "table" and typ[1] or "Item"
+
+	local rows = {}
+	for _, e in ipairs(tab) do
+		if type(e) == "table" and type(e[1]) == "number" then tinsert(rows, e) end
+	end
+	sort(rows, function(a, b) return a[1] < b[1] end)
+
+	local Droprate = A.Data and A.Data.Droprate
+	local list = {}
+	local function addItem(itemID, index)
+		local rate
+		if Droprate and npcID then
+			local okr, r = pcall(Droprate.GetData, Droprate, npcID, itemID)
+			if okr then rate = r end
+		end
+		-- made = 도안이면 만들어지는 아이템 (바로 아래 줄에 따로 보여 준다)
+		tinsert(list, { itemID = itemID, index = index, dropRate = rate, made = recipeMade(itemID) })
+	end
+	local function addSpell(spellID, index)
+		local made = call("Profession", "GetCreatedItemID", spellID)
+		made = type(made) == "number" and made or nil
+		local name, icon = spellNameIcon(spellID)
+		tinsert(list, {
+			spellID = spellID, itemID = made, made = made, index = index,
+			name = name, icon = call("Profession", "GetIcon", spellID) or icon,
+			sub = call("Profession", "GetSpellDescriptionWithRank", spellID, true),
+		})
+	end
+	local function addSet(setID, index)
+		tinsert(list, {
+			setID = setID, index = index,
+			name = call("ItemSet", "GetSetName", setID, true) or ("Set "..setID),
+			icon = call("ItemSet", "GetSetIcon", setID, true),
+			desc = call("ItemSet", "GetSetDescriptionString", setID),
+			count = #Data.SetItems(setID),
+		})
+	end
+
+	for _, e in ipairs(rows) do
+		local v = factionValue(e, e[2])
+		if type(v) == "number" then
+			if kind == "Profession" then addSpell(v, e[1])
+			elseif kind == "Set" then addSet(v, e[1])
+			else addItem(v, e[1]) end
+		elseif type(v) == "string" then
+			local text = e[4] or e[3]
+			local fid, rep = v:match("^f(%d+)rep(%d+)")
+			if fid then
+				-- 평판 줄 "f529rep8" = 은빛 여명회 확고한 동맹
+				local id = tonumber(fid)
+				local name = ns.FACTION_KR[id] or (factionName(id) and T(factionName(id)))
+				local standing = ns.STANDING[tonumber(rep)] or ""
+				local t = name and (name.." - "..standing) or standing
+				tinsert(list, { header = true, text = t, icon = "Achievement_Reputation_01", index = e[1], factionID = tonumber(fid) })
+			elseif v:match("^set%d+") then
+				addSet(tonumber(v:match("^set(%d+)")), e[1])
+			elseif v:match("^prof%d+") then
+				addSpell(tonumber(v:match("^prof(%d+)")), e[1])
+			elseif type(text) == "string" and text ~= "" then
+				tinsert(list, { header = true, text = T(plain(text)), en = plain(text), icon = v, index = e[1] })
+			elseif v:match("^i(%d+)") then
+				addItem(tonumber(v:match("^i(%d+)")), e[1])
+			end
+		end
+	end
+	return list
+end
+
+-- 한 줄 아래에 붙는 하위 줄: 펼친 세트의 부위, 도안/제작 주문이 만드는 아이템. open = { [setID] = true }
+-- 하위 줄은 piece = true (한 칸 들여쓰기). 세트 줄과 헷갈리지 않게 setID 대신 ofSet 을 쓴다
+local function children(e, open)
+	local out = {}
+	if e.setID and open and open[e.setID] then
+		for _, id in ipairs(Data.SetItems(e.setID)) do
+			tinsert(out, { itemID = id, piece = true, ofSet = e.setID })
+		end
+	end
+	if e.made then tinsert(out, { itemID = e.made, piece = true, madeBy = e.spellID or e.itemID }) end
+	return out
+end
+Data.Children = children
+
+-- 목록 보기용: 각 줄 바로 뒤에 하위 줄을 끼워 넣는다
+function Data.ExpandSets(items, open)
+	local out = {}
+	for _, e in ipairs(items or {}) do
+		tinsert(out, e)
+		if not e.header then
+			for _, c in ipairs(children(e, open)) do tinsert(out, c) end
+		end
+	end
+	return out
+end
+
+-- 아이콘 보기 한 줄 + 그 줄 두 칸의 하위 줄들 (두 칸씩)
+local function addGridRow(grid, left, right, open)
+	tinsert(grid, { left = left, right = right })
+	-- 하위 줄은 제 칸(왼쪽/오른쪽) 아래에만. 섞어서 두 칸씩 채우면 남의 아이템 밑에 그려진다
+	local ls = left and children(left, open) or {}
+	local rs = right and children(right, open) or {}
+	for i = 1, math.max(#ls, #rs) do tinsert(grid, { left = ls[i], right = rs[i], pieces = true }) end
+end
+
+-- 아이콘 보기용: BuildItemList 결과를 원본 배치(2열 x 15행)대로 줄 단위로 묶는다.
+-- 원본 규칙: 페이지 = floor(index / 100), 칸 = index % 100. 칸 1~15 왼쪽, 16~30 오른쪽.
+-- 반환: { {left=entry|nil, right=entry|nil}, {header=true, text=...}, ... }
+--   각 페이지는 실제로 채워진 줄까지만 만든다. 31 이상인 칸은 그 페이지 끝에 두 칸씩 이어 붙인다.
+--   하위 줄(펼친 세트 부위, 만들어지는 아이템)은 그 줄 바로 아래에 두 칸씩 끼워 넣는다.
+local ROWS = 15
+function Data.BuildItemGrid(items, open)
+	local pages, pageOrder = {}, {}
+	for _, e in ipairs(items or {}) do
+		local idx = e.index
+		if type(idx) == "number" then
+			local p = math.floor(idx / 100)
+			local slot = idx % 100
+			if not pages[p] then
+				pages[p] = { slots = {}, extra = {} }
+				tinsert(pageOrder, p)
+			end
+			local pg = pages[p]
+			if slot >= 1 and slot <= ROWS * 2 and not pg.slots[slot] then
+				pg.slots[slot] = e
+			else
+				tinsert(pg.extra, e)
+			end
+		end
+	end
+	sort(pageOrder)
+
+	local grid = {}
+	for n, p in ipairs(pageOrder) do
+		local pg = pages[p]
+		if #pageOrder > 1 then
+			tinsert(grid, { header = true, text = format(ns.L.PAGE, n, #pageOrder) })
+		end
+		local last = 0
+		for r = 1, ROWS do
+			if pg.slots[r] or pg.slots[r + ROWS] then last = r end
+		end
+		for r = 1, last do addGridRow(grid, pg.slots[r], pg.slots[r + ROWS], open) end
+		for i = 1, #pg.extra, 2 do addGridRow(grid, pg.extra[i], pg.extra[i + 1], open) end
+	end
+	-- index 가 없는 항목(드묾)은 맨 끝에
+	local loose = {}
+	for _, e in ipairs(items or {}) do
+		if type(e.index) ~= "number" then tinsert(loose, e) end
+	end
+	for i = 1, #loose, 2 do addGridRow(grid, loose[i], loose[i + 1], open) end
+	return grid
+end
+
+-- 아이콘 보기용 (검색 결과처럼 원본 배치가 없는 목록): 머리글은 한 줄, 그 아래 항목은 두 칸씩
+function Data.BuildFlatGrid(list, open)
+	local grid, buf = {}, {}
+	local function flush()
+		for i = 1, #buf, 2 do addGridRow(grid, buf[i], buf[i + 1], open) end
+		buf = {}
+	end
+	for _, e in ipairs(list or {}) do
+		if e.header then flush() tinsert(grid, e) else tinsert(buf, e) end
+	end
+	flush()
+	return grid
+end
+
+-- ---------------------------------------------------------------------------
+-- 아이템 이름 검색: 지금 탭의 모든 칸 x 항목 x 난이도에 있는 아이템을 한 번 모아 둔다
+--   groups = { {key=, boss=, text="던전 › 보스", entries={...}, diffOf={[entry]=난이도}, diffName={[난이도]=한글}, multi=bool}, ... }
+--   entries 는 BuildItemList 의 항목 그대로 (세트 부위는 따로 아이템 항목으로 넣어 부위 이름으로도 찾는다)
+--   diffOf = 그 항목이 처음 나온 난이도 (결과 머리글을 누르면 그 난이도로 연다: PvP 진영, 대장기술 사슬/판금 등)
+-- ---------------------------------------------------------------------------
+local searchIndex = {}
+function Data:GetSearchIndex()
+	local module = self.MODULE
+	if searchIndex[module] then return searchIndex[module] end
+	-- 모듈을 아직 못 불러왔으면(전투 중 등) 빈 목록을 저장하지 않는다
+	if not self:IsLoaded() then return { groups = {}, complete = false } end
+	local idx = { groups = {}, complete = true }
+	for _, d in ipairs(self:BuildContentList()) do
+		if not d.header then
+			for _, b in ipairs(self:BuildBossList(d.key)) do
+				if not b.header then
+					local g = { key = d.key, boss = b.index, entries = {}, diffOf = {}, diffName = {},
+						text = (b.kr == d.kr) and d.kr or (d.kr.."  ›  "..b.kr) }
+					local seen, curDiff = {}, nil
+					local function add(e, k)
+						if seen[k] then return end
+						seen[k] = true
+						tinsert(g.entries, e)
+						g.diffOf[e] = curDiff
+					end
+					local diffs = self:GetDifficulties(d.key, b.index)
+					g.multi = #diffs > 1
+					if #diffs == 0 then diffs = { {} } end
+					for _, df in ipairs(diffs) do
+						curDiff = df.id
+						if df.id then g.diffName[df.id] = df.kr end
+						local items = self:BuildItemList(d.key, b.index, b.npcID, df.id)
+						if not items then idx.complete = false end
+						for _, e in ipairs(items or {}) do
+							if e.setID then
+								add(e, "s"..e.setID)
+								for _, id in ipairs(Data.SetItems(e.setID)) do add({ itemID = id, inSet = e.setID }, "i"..id) end
+							elseif e.spellID then
+								add(e, "p"..e.spellID)
+							elseif e.itemID then
+								add(e, "i"..e.itemID)
+							end
+						end
+					end
+					if #g.entries > 0 then tinsert(idx.groups, g) end
+				end
+			end
+		end
+	end
+	-- 못 읽은 표가 있어도(전투 중, 다른 모듈 연결) 일단 이대로 쓴다. 전투가 끝나면 ForgetIncompleteIndex 로 다시 모은다
+	searchIndex[module] = idx
+	return idx
+end
+
+function Data:ForgetIncompleteIndex()
+	for m, idx in pairs(searchIndex) do
+		if not idx.complete then searchIndex[m] = nil end
+	end
+end
+
+-- 항목 하나가 검색어에 맞는지. nameOf(itemID) = 소문자 이름 | false(없는 아이템) | nil(아직 모름)
+-- 반환: 맞음, 아직 모르는 이름이 있음
+function Data.MatchEntry(e, q, nameOf)
+	local waiting = false
+	local function test(s)
+		if s == nil then waiting = true return false end
+		return type(s) == "string" and s:find(q, 1, true) ~= nil
+	end
+	if e.setID then
+		if test(plain(e.name or ""):lower()) then return true, false end
+	elseif e.spellID and type(e.name) == "string" then
+		if test(e.name:lower()) then return true, false end
+	end
+	if e.itemID and not e.setID and test(nameOf(e.itemID)) then return true, false end
+	if e.made and e.made ~= e.itemID and test(nameOf(e.made)) then return true, false end
+	return false, waiting
+end

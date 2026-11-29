@@ -1,0 +1,1274 @@
+-- Mini AtlasLoot Compact: 던전 | 보스 | 아이템 3단 창, 미니맵 버튼, 슬래시 명령어
+local ADDON, ns = ...
+local UI, Data, L, T = ns.UI, ns.Data, ns.L, ns.T
+local C = UI.C
+
+local CreateFrame, GameTooltip = CreateFrame, GameTooltip
+local format, tostring, type = string.format, tostring, type
+
+-- 최신/구버전 API 둘 다 지원
+local GetItemInfo = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo
+local GetItemIcon = (C_Item and C_Item.GetItemIconByID) or _G.GetItemIcon
+local RequestItem = C_Item and C_Item.RequestLoadItemDataByID
+local function QualityColor(q)
+	local c = q and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q]
+	if c then return c.r, c.g, c.b end
+	return 0.8, 0.8, 0.8
+end
+
+local DEFAULTS = {
+	minimap = { hide = false, minimapPos = 200 },
+	scale = 1,
+	itemView = "icon", -- "icon" (2열 x 15행) | "list" (한 줄)
+}
+
+local db
+local frame, dungeonList, bossList, itemList, itemGrid, searchBox, itemBox
+-- 아이템 이름 검색 중이면 { q=, results=, count=, waiting=, over=, open= } (오른쪽 칸이 검색 결과를 보여 준다)
+local search
+local MAX_RESULTS = 300
+local nameQueue, lastNameEvent = {}, 0 -- 이름을 서버에 물어볼 아이템, 마지막으로 이름이 온 시각
+local function Now() return GetTime and GetTime() or 0 end
+-- dungeon/boss = 왼쪽/가운데 칸에서 고른 것 (탭이 바뀌어도 이름은 그대로 둔다)
+-- diff = 오른쪽 칸 난이도(진영, 방어구 종류), openSets = 펼친 세트
+local state = { tab = "dungeons", dungeon = nil, boss = nil, dungeons = {}, bosses = {}, items = {},
+	diff = nil, diffs = {}, openSets = {} }
+-- 탭마다 마지막으로 본 것 (탭을 다시 누르면 그대로 돌아온다)
+local tabCache = {}
+
+-- ---------------------------------------------------------------------------
+-- 레벨 범위 색 (내 레벨 기준)
+-- ---------------------------------------------------------------------------
+local function LevelText(lr)
+	if not lr then return "" end
+	local lo, hi = lr[2] or lr[1], lr[3] or lr[2]
+	if not lo or not hi then return "" end
+	local my = UnitLevel("player") or 0
+	local color
+	if my < (lr[1] or lo) then color = "|cffff4040"        -- 입장 불가
+	elseif my < lo then color = "|cffff9933"               -- 아직 어려움
+	elseif my <= hi then color = "|cff66dd66"              -- 적정
+	else color = "|cff888888" end                          -- 지난 던전
+	return format("%s%d-%d|r", color, lo, hi)
+end
+
+-- ---------------------------------------------------------------------------
+-- 공통: 한 줄 묶음 머리글 ("던전 34 ─────")
+-- ---------------------------------------------------------------------------
+local function AddHeader(row)
+	row.head = UI.Text(row, 11, C.header)
+	row.head:SetPoint("LEFT", 6, 0)
+	row.headLine = UI.Solid(row, "ARTWORK", C.line)
+	row.headLine:SetHeight(1)
+	row.headLine:SetPoint("LEFT", row.head, "RIGHT", 6, 0)
+	row.headLine:SetPoint("RIGHT", row, "RIGHT", -4, 0)
+end
+
+local function ShowHeader(row, text, count)
+	row.head:SetText(count and format("%s |cff888888%d|r", text, count) or text)
+	row.head:Show() row.headLine:Show()
+	if row.sel then UI.SetSelected(row, false) end
+end
+
+local function HideHeader(row)
+	row.head:Hide() row.headLine:Hide()
+end
+
+-- ---------------------------------------------------------------------------
+-- 왼쪽: 던전 목록 (한 줄: 이름 ... [신규] 레벨)
+-- ---------------------------------------------------------------------------
+local function CreateDungeonRow(row)
+	UI.RowBase(row)
+	row.name = UI.Text(row, 12, C.text)
+	row.name:SetPoint("LEFT", 8, 0)
+	row.name:SetPoint("RIGHT", row, "RIGHT", -66, 0)
+	row.lvl = UI.Text(row, 11, C.text, "RIGHT")
+	row.lvl:SetPoint("RIGHT", -4, 0)
+	row.badge = UI.Text(row, 9, C.new, "RIGHT")
+	row.badge:SetPoint("RIGHT", -40, 0)
+	AddHeader(row)
+	row.OnEnterExtra = function(self)
+		local d = self.data
+		if not d or d.header or d.sub then return end
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:AddLine(d.kr, C.gold[1], C.gold[2], C.gold[3])
+		if d.en ~= d.kr then GameTooltip:AddLine(d.en, 0.6, 0.6, 0.6) end
+		local lr = d.level
+		if lr and lr[1] and lr[2] and lr[3] then GameTooltip:AddLine(format(L.TT_LEVEL, lr[1], lr[2], lr[3]), 1, 1, 1) end
+		GameTooltip:AddLine(format(Data.tab.numbered and L.TT_BOSSES or L.TT_ENTRIES, d.numBosses or 0), 1, 1, 1)
+		if d.isNew then GameTooltip:AddLine(L.NEW, C.new[1], C.new[2], C.new[3]) end
+		GameTooltip:Show()
+	end
+	-- 직접 고르면 아이템 검색은 닫는다. 보스 줄(검색 중에만 보임)은 그 보스까지 고른다
+	row:SetScript("OnClick", function(self)
+		local d = self.data
+		if not d or d.header then return end
+		ns.CancelItemSearch()
+		ns.SelectDungeon(d.key, d.bossIndex)
+	end)
+end
+
+local function UpdateDungeonRow(row, d)
+	if d.header then
+		row.name:Hide() row.lvl:Hide() row.badge:Hide()
+		ShowHeader(row, d.text, d.count)
+		return
+	end
+	HideHeader(row)
+	row.name:ClearAllPoints()
+	row.name:SetPoint("RIGHT", row, "RIGHT", -66, 0)
+	if d.sub then
+		-- 검색: 이름이 맞은 보스를 던전 아래에 한 칸 들여서
+		row.name:SetPoint("LEFT", 20, 0)
+		row.name:SetText("└ "..d.text)
+		row.name:SetTextColor(C.sub[1], C.sub[2], C.sub[3])
+		row.name:Show() row.lvl:Hide() row.badge:Hide()
+		UI.SetSelected(row, not search and d.bossIndex ~= nil and d.key == state.dungeon and d.bossIndex == state.boss)
+		return
+	end
+	row.name:SetPoint("LEFT", 8, 0)
+	row.name:SetText(d.kr) row.name:SetTextColor(C.text[1], C.text[2], C.text[3]) row.name:Show()
+	row.lvl:SetText(LevelText(d.level)) row.lvl:Show()
+	row.badge:SetText(d.isNew and L.NEW or "") row.badge:Show()
+	UI.SetSelected(row, not search and d.key == state.dungeon)
+end
+
+-- ---------------------------------------------------------------------------
+-- 가운데: 보스 목록 (한 줄: 번호 <레벨> [희귀 표식] 이름)
+-- ---------------------------------------------------------------------------
+-- 원본 ItemDB.lua 의 SpecialMobList 와 같은 아틀라스 이름
+local SPECIAL_ATLAS = {
+	rare = "nameplates-icon-elite-silver", elite = "nameplates-icon-elite-gold",
+	quest = "QuestNormal", questTurnIn = "QuestTurnin", vendor = "auctioneer",
+}
+-- 아이콘을 못 쓰는 클라이언트에서도 구분되도록 이름 색도 바꾼다
+local SPECIAL_COLOR = {
+	rare = { 0.72, 0.80, 1.00 }, elite = { 1.00, 0.82, 0.40 },
+}
+local SKULL = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull"
+
+local function BossLevelText(lv)
+	if type(lv) == "table" then return format("Lv.%d-%d", lv[1], lv[2]) end
+	if type(lv) == "number" and lv ~= 999 then return format("Lv.%d", lv) end
+	return ""
+end
+
+-- 아틀라스가 아닌 파일 텍스처 (원본 SpecialMobList 의 PATH_TEXTURE/파일ID 항목)
+local SPECIAL_FILE = { scourgeInvasion = 133446 }
+
+-- 표식 아이콘을 그린다. 이 클라이언트에 그 아틀라스가 없으면 false (재사용 행에 이전 아이콘이 남지 않게 먼저 비운다)
+local function SetMark(tex, special)
+	tex:SetTexture(nil)
+	local file = special and SPECIAL_FILE[special]
+	if file then tex:SetTexture(file) return true end
+	local atlas = special and SPECIAL_ATLAS[special]
+	if not atlas or not tex.SetAtlas then return false end
+	local ok, res = pcall(tex.SetAtlas, tex, atlas)
+	if not ok or res == false then return false end
+	if tex.GetAtlas then return tex:GetAtlas() == atlas end
+	return true
+end
+
+local function CreateBossRow(row)
+	UI.RowBase(row)
+	row.num = UI.Text(row, 11, C.gold, "RIGHT")
+	row.num:SetPoint("LEFT", 2, 0)
+	row.num:SetWidth(18)
+	row.lvl = UI.Text(row, 10, C.sub, "CENTER")
+	row.lvl:SetPoint("LEFT", 22, 0)
+	row.lvl:SetWidth(48)
+	row.skull = row:CreateTexture(nil, "OVERLAY")
+	row.skull:SetSize(12, 12)
+	row.skull:SetPoint("CENTER", row.lvl, "CENTER")
+	row.skull:SetTexture(SKULL)
+	row.mark = row:CreateTexture(nil, "OVERLAY")
+	row.mark:SetSize(13, 13)
+	row.mark:SetPoint("LEFT", 70, 0)
+	row.name = UI.Text(row, 12, C.text)
+	row.name:SetPoint("RIGHT", row, "RIGHT", -4, 0)
+	AddHeader(row)
+	row.OnEnterExtra = function(self)
+		local b = self.data
+		if not b or b.header then return end
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:AddLine(b.kr, C.gold[1], C.gold[2], C.gold[3])
+		if b.en ~= b.kr then GameTooltip:AddLine(b.en, 0.6, 0.6, 0.6) end
+		local lv = BossLevelText(b.level)
+		if lv ~= "" then GameTooltip:AddLine(L.LEVEL.." "..(lv:gsub("^Lv%.", "")), 1, 1, 1) end
+		local sp = b.special and L.SPECIAL[b.special]
+		if sp then
+			local c = SPECIAL_COLOR[b.special] or C.text
+			GameTooltip:AddLine(sp, c[1], c[2], c[3])
+		end
+		GameTooltip:Show()
+	end
+	row:SetScript("OnClick", function(self)
+		if self.data and not self.data.header then
+			ns.CancelItemSearch()
+			ns.SelectBoss(self.data.index)
+		end
+	end)
+end
+
+local function UpdateBossRow(row, b)
+	if b.header then
+		row.num:Hide() row.lvl:Hide() row.skull:Hide() row.mark:Hide() row.name:Hide()
+		ShowHeader(row, b.text)
+		return
+	end
+	HideHeader(row)
+	row.num:SetText(b.num or "") row.num:Show()
+	local lv = BossLevelText(b.level)
+	row.lvl:SetText(lv) row.lvl:Show()
+	if b.level == 999 then row.skull:Show() else row.skull:Hide() end
+	-- 보스: [번호][레벨 Lv.xx][표식 70][이름 86]. 번호/레벨이 없는 기타 목록은 왼쪽으로 붙여 [표식 6][이름 22] 또는 [이름 8]
+	local numbered = (b.num or b.level) and true or false
+	local hasMark = SetMark(row.mark, b.special)
+	local markX = numbered and 70 or 6
+	row.mark:ClearAllPoints()
+	row.mark:SetPoint("LEFT", markX, 0)
+	if hasMark then row.mark:Show() else row.mark:Hide() end
+	local left = numbered and 86 or (hasMark and 22 or 8)
+	row.name:ClearAllPoints()
+	row.name:SetPoint("LEFT", left, 0)
+	row.name:SetPoint("RIGHT", row, "RIGHT", -4, 0)
+	row.name:SetText(b.kr) row.name:Show()
+	local c = (b.extra and { 0.75, 0.75, 0.78 }) or SPECIAL_COLOR[b.special] or C.text
+	row.name:SetTextColor(c[1], c[2], c[3])
+	UI.SetSelected(row, not search and b.index == state.boss)
+end
+
+-- ---------------------------------------------------------------------------
+-- 오른쪽: 아이템 (아이콘 보기 2열 x 15행 / 목록 보기 한 줄)
+-- ---------------------------------------------------------------------------
+local function ItemSubLine(itemID, dropRate)
+	local _, _, _, _, _, itemType, subType, _, equipLoc = GetItemInfo(itemID)
+	local parts = {}
+	if equipLoc and equipLoc ~= "" and ns.SLOT[equipLoc] then parts[#parts + 1] = ns.SLOT[equipLoc] end
+	if subType and subType ~= "" then
+		local s = ns.SUBTYPE[subType] or subType
+		if s ~= parts[1] then parts[#parts + 1] = s end
+	elseif itemType and itemType ~= "" then
+		parts[#parts + 1] = ns.SUBTYPE[itemType] or itemType
+	end
+	local text = table.concat(parts, " · ")
+	if dropRate then
+		text = text..(text ~= "" and "  " or "").."|cffffd100"..format(L.DROP, tostring(dropRate)).."|r"
+	end
+	return text
+end
+
+-- Ctrl+클릭 미리보기 (세트는 부위 전부)
+local function DressUp(itemIDs)
+	if not DressUpItemLink then return end
+	for _, id in ipairs(itemIDs) do
+		local _, link = GetItemInfo(id)
+		if link then DressUpItemLink(link) end
+	end
+end
+
+-- 툴팁, Shift/Ctrl 클릭 (두 보기 공통)
+local function ItemButtonScripts(btn)
+	btn.OnEnterExtra = function(self)
+		local d = self.data
+		if d and d.go then -- 검색 결과 머리글: 눌러서 그 목록으로
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			GameTooltip:AddLine(d.text, 1, 1, 1)
+			GameTooltip:AddLine(L.GO_TT)
+			GameTooltip:Show()
+			return
+		end
+		if not d or d.header then return end
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		if d.setID then
+			GameTooltip:AddLine(d.name or "", 1, 1, 1)
+			if d.desc then GameTooltip:AddLine(d.desc, 0.8, 0.8, 0.8, true) end
+			GameTooltip:AddLine(format(L.SET_PIECES, d.count or 0), 0.8, 0.8, 0.8)
+			GameTooltip:AddLine(" ")
+			GameTooltip:AddLine(L.HELP_SET)
+		elseif d.spellID then
+			-- 원본처럼 제작 주문 툴팁 (재료가 보인다). 주문을 모르는 클라이언트면 만들어지는 아이템
+			if GameTooltip.SetSpellByID then GameTooltip:SetSpellByID(d.spellID)
+			elseif d.itemID then GameTooltip:SetItemByID(d.itemID) end
+			GameTooltip:AddLine(" ")
+			GameTooltip:AddLine(L.HELP_SPELL)
+		elseif d.itemID then
+			GameTooltip:SetItemByID(d.itemID)
+			GameTooltip:AddLine(" ")
+			if d.madeBy then GameTooltip:AddLine(L.MADE_TT) end
+			GameTooltip:AddLine(L.HELP_ITEM)
+		end
+		GameTooltip:Show()
+	end
+	btn:SetScript("OnClick", function(self)
+		local d = self.data
+		if d and d.go then ns.GoTo(d.go) return end
+		if not d or d.header then return end
+		if d.setID then
+			if IsControlKeyDown and IsControlKeyDown() then DressUp(Data.SetItems(d.setID))
+			else ns.ToggleSet(d.setID) end
+			return
+		end
+		if d.spellID and IsShiftKeyDown and IsShiftKeyDown() then
+			local link = Data.Call("Profession", "GetChatLink", d.spellID)
+			local B = _G.AtlasLoot and _G.AtlasLoot.Button
+			if link and not (B and B.AddChatLink and pcall(B.AddChatLink, B, link)) and ChatEdit_InsertLink then
+				ChatEdit_InsertLink(link)
+			end
+			return
+		end
+		if not d.itemID then return end
+		local _, link = GetItemInfo(d.itemID)
+		if link and HandleModifiedItemClick then HandleModifiedItemClick(link) end
+	end)
+end
+
+local function IconPath(icon)
+	if type(icon) == "number" then return icon end -- 원본 GetSetIcon / 전문기술 아이콘은 파일 ID
+	if type(icon) ~= "string" then return 134400 end
+	if icon:find("\\", 1, true) then return icon end
+	return "Interface\\Icons\\"..icon
+end
+
+-- cell: icon, name, sub(선택), iconBorder(선택)
+local pendingItems, failedItems = {}, {}
+local function FillItem(cell, d)
+	if d.header then -- 칸 안의 글자 항목 (예: "희귀 드랍", "Loot data not yet available")
+		cell.icon:SetTexture(IconPath(d.icon))
+		cell.name:SetText(d.text)
+		cell.name:SetTextColor(C.header[1], C.header[2], C.header[3])
+		cell.sub:SetText("")
+		if cell.iconBorder then cell.iconBorder:SetColorTexture(0.3, 0.3, 0.3, 1) end
+		return
+	end
+	if d.setID then -- 세트: 이름(원본이 등급 색을 넣어 줌), [+]/[-], 부위 수
+		cell.icon:SetTexture(IconPath(d.icon))
+		local open = search and search.open or state.openSets
+		cell.name:SetText((open[d.setID] and L.SET_CLOSE or L.SET_OPEN).." "..(d.name or ""))
+		cell.name:SetTextColor(1, 1, 1)
+		cell.sub:SetText(d.desc or format(L.SET_PIECES, d.count or 0))
+		if cell.iconBorder then cell.iconBorder:SetColorTexture(0.64, 0.21, 0.93, 1) end
+		return
+	end
+	if d.spellID then
+		-- 제작 주문 (= 도안). 만들어지는 아이템은 바로 아래 하위 줄에 따로 나온다 (그 줄에서 아이템 링크)
+		local icon = d.icon
+		if not icon and d.itemID then icon = select(10, GetItemInfo(d.itemID)) or (GetItemIcon and GetItemIcon(d.itemID)) end
+		cell.icon:SetTexture(IconPath(icon))
+		cell.name:SetText(d.name or (d.itemID and GetItemInfo(d.itemID)) or ("Spell "..d.spellID))
+		cell.name:SetTextColor(1.0, 0.82, 0.0)
+		cell.sub:SetText(d.sub or "")
+		if cell.iconBorder then cell.iconBorder:SetColorTexture(0.8, 0.65, 0.1, 1) end
+		return
+	end
+	local name, _, quality, _, _, _, _, _, _, texture = GetItemInfo(d.itemID)
+	cell.icon:SetTexture(texture or (GetItemIcon and GetItemIcon(d.itemID)) or 134400)
+	if name then
+		local r, g, b = QualityColor(quality)
+		cell.name:SetText(name)
+		cell.name:SetTextColor(r, g, b)
+		if cell.iconBorder then cell.iconBorder:SetColorTexture(r * 0.8, g * 0.8, b * 0.8, 1) end
+		-- 제작 주문이면 숙련도, 아니면 부위 · 종류 · 드랍률
+		cell.sub:SetText(d.spellID and (d.sub or "") or ItemSubLine(d.itemID, d.dropRate))
+	else
+		cell.name:SetText(L.LOADING)
+		cell.name:SetTextColor(0.6, 0.6, 0.6)
+		if cell.iconBorder then cell.iconBorder:SetColorTexture(0.3, 0.3, 0.3, 1) end
+		cell.sub:SetText("ID "..d.itemID)
+		-- 서버가 모른다고 답한 아이템은 다시 요청하지 않는다 (요청 → 실패 → 다시 그림 → 요청 반복 방지)
+		if not failedItems[d.itemID] then
+			pendingItems[d.itemID] = true
+			if RequestItem then RequestItem(d.itemID) end
+		end
+	end
+end
+
+-- 목록 보기: [아이콘16] 이름 .................. 부위 · 종류  드랍
+local function CreateItemLine(row)
+	UI.RowBase(row)
+	row.icon = row:CreateTexture(nil, "OVERLAY")
+	row.icon:SetSize(14, 14)
+	row.icon:SetPoint("LEFT", 4, 0)
+	row.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+	row.iconBorder = false -- 목록 보기엔 테두리 없음 (FillItem 이 건너뜀)
+	row.sub = UI.Text(row, 10, C.sub, "RIGHT")
+	row.sub:SetPoint("RIGHT", -4, 0)
+	row.sub:SetWidth(190)
+	row.name = UI.Text(row, 12, C.text)
+	row.name:SetPoint("LEFT", 24, 0)
+	row.name:SetPoint("RIGHT", row.sub, "LEFT", -6, 0)
+	AddHeader(row)
+	ItemButtonScripts(row)
+end
+
+local function UpdateItemLine(row, d)
+	if d.header then
+		row.icon:Hide() row.name:Hide() row.sub:Hide()
+		ShowHeader(row, d.text)
+		return
+	end
+	HideHeader(row)
+	row.icon:Show() row.name:Show() row.sub:Show()
+	-- 펼친 세트의 부위는 한 칸 들여쓴다
+	local indent = d.piece and 14 or 0
+	row.icon:ClearAllPoints()
+	row.icon:SetPoint("LEFT", 4 + indent, 0)
+	row.name:ClearAllPoints()
+	row.name:SetPoint("LEFT", 24 + indent, 0)
+	row.name:SetPoint("RIGHT", row.sub, "LEFT", -6, 0)
+	FillItem(row, d)
+end
+
+-- 아이콘 보기: 한 줄에 왼쪽 칸(index 1~15) + 오른쪽 칸(16~30)
+local function CreateCell(parent)
+	local cell = CreateFrame("Button", nil, parent)
+	cell:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	UI.RowBase(cell)
+	cell.iconBorder = UI.Solid(cell, "ARTWORK", { 0.3, 0.3, 0.3, 1 })
+	cell.iconBorder:SetSize(30, 30)
+	cell.iconBorder:SetPoint("LEFT", 3, 0)
+	cell.icon = cell:CreateTexture(nil, "OVERLAY")
+	cell.icon:SetSize(28, 28)
+	cell.icon:SetPoint("CENTER", cell.iconBorder, "CENTER")
+	cell.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+	cell.name = UI.Text(cell, 12, C.text)
+	cell.name:SetPoint("TOPLEFT", 38, -4)
+	cell.name:SetPoint("RIGHT", cell, "RIGHT", -4, 0)
+	cell.sub = UI.Text(cell, 10, C.sub)
+	cell.sub:SetPoint("BOTTOMLEFT", 38, 4)
+	cell.sub:SetPoint("RIGHT", cell, "RIGHT", -4, 0)
+	ItemButtonScripts(cell)
+	return cell
+end
+
+local function CreateGridRow(row)
+	row.L = CreateCell(row)
+	row.L:SetPoint("TOPLEFT") row.L:SetPoint("BOTTOMLEFT")
+	row.L:SetPoint("RIGHT", row, "CENTER", -2, 0)
+	row.R = CreateCell(row)
+	row.R:SetPoint("TOPRIGHT") row.R:SetPoint("BOTTOMRIGHT")
+	row.R:SetPoint("LEFT", row, "CENTER", 2, 0)
+	AddHeader(row)
+	-- 검색 결과 머리글(go)만 눌린다. row.hl 이 아니라 goHl: RefreshHover 가 일반 줄 전체를 강조하지 않게
+	row.goHl = UI.Solid(row, "BACKGROUND", C.hover, 1)
+	row.goHl:SetAllPoints()
+	row.goHl:Hide()
+	row:SetScript("OnEnter", function(self)
+		local g = self.data
+		if not (g and g.go) then return end
+		self.goHl:Show()
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:AddLine(g.text, 1, 1, 1)
+		GameTooltip:AddLine(L.GO_TT)
+		GameTooltip:Show()
+	end)
+	row:SetScript("OnLeave", function(self) self.goHl:Hide() GameTooltip:Hide() end)
+	row:SetScript("OnClick", function(self)
+		if self.data and self.data.go then ns.GoTo(self.data.go) end
+	end)
+end
+
+local function UpdateCell(cell, d)
+	cell.data = d
+	if d then FillItem(cell, d) cell:Show() else cell:Hide() end
+	UI.RefreshHover(cell)
+end
+
+local function UpdateGridRow(row, g)
+	if not g.go then row.goHl:Hide() end
+	if g.header then
+		UpdateCell(row.L, nil) UpdateCell(row.R, nil)
+		ShowHeader(row, g.text)
+		return
+	end
+	HideHeader(row)
+	UpdateCell(row.L, g.left)
+	UpdateCell(row.R, g.right)
+end
+
+-- ---------------------------------------------------------------------------
+-- 선택
+-- ---------------------------------------------------------------------------
+local function UpdateTitle()
+	if search then
+		frame.crumb:SetText(format(L.ITEM_SEARCH_TITLE, (search.q:gsub("|", "||")), search.count))
+		local sub = ""
+		-- 서버가 끝내 답하지 않는 아이템도 있으므로, 5초 동안 새 이름이 안 오면 "받는 중" 을 내린다
+		if search.waiting > 0 and (#nameQueue > 0 or Now() - lastNameEvent < 5) then
+			sub = format(L.SEARCH_WAIT, search.waiting)
+		elseif search.over then
+			sub = format(L.SEARCH_LIMIT, MAX_RESULTS)
+		end
+		frame.crumbSub:SetText(sub)
+		return
+	end
+	local d
+	if state.dungeon then
+		for _, e in ipairs(state.dungeons) do if e.key == state.dungeon then d = e break end end
+	end
+	if not d then
+		frame.crumb:SetText(Data.tab.numbered and L.SELECT_DUNGEON or L.SELECT_CONTENT)
+		frame.crumbSub:SetText("")
+		return
+	end
+	local bossName
+	for _, b in ipairs(state.bosses) do if state.boss and b.index == state.boss then bossName = b.kr break end end
+	frame.crumb:SetText(d.kr..(bossName and ("  |cff888888›|r  "..bossName) or ""))
+	local lv = LevelText(d.level)
+	frame.crumbSub:SetText((d.kr ~= d.en and d.en or "")..(lv ~= "" and ("   레벨 "..lv) or ""))
+end
+
+-- 난이도 버튼 (오른쪽 칸 위). 고를 것이 2개 이상일 때만 보인다
+local diffButtons = {}
+local function UpdateDiffButtons()
+	local shown = (not search and #state.diffs > 1) and #state.diffs or 0
+	for i, b in ipairs(diffButtons) do
+		local d = state.diffs[i]
+		if i <= shown and d then
+			b.diff = d.id
+			b.text:SetText(d.kr)
+			local on = d.id == state.diff
+			local c = on and C.gold or C.sub
+			b.text:SetTextColor(c[1], c[2], c[3])
+			if on then b.bg:SetColorTexture(C.select[1], C.select[2], C.select[3], C.select[4])
+			else b.bg:SetColorTexture(1, 1, 1, 0.06) end
+			b:SetWidth(math.max(40, (b.text.GetStringWidth and b.text:GetStringWidth() or 30) + 16))
+			b:Show()
+		else
+			b.diff = nil
+			b:Hide()
+		end
+	end
+end
+
+-- 지금 고른 칸/항목/난이도로 오른쪽 칸을 다시 만든다 (펼친 세트 반영)
+local function RebuildItems(keepOffset)
+	local items = state.items
+	local list, grid
+	if search then
+		-- 아이템 검색 결과: "던전 › 보스" 머리글(누르면 그 목록으로) + 찾은 아이템
+		local res = search.results
+		if #res == 0 then
+			list = { { header = true, text = search.short and L.SEARCH_SHORT or L.SEARCH_NONE } }
+			if not search.short and search.q:find("[\128-\255]") then list[2] = { header = true, text = L.SEARCH_EN } end
+			grid = list
+		else
+			list = Data.ExpandSets(res, search.open)
+			grid = Data.BuildFlatGrid(res, search.open)
+		end
+	elseif items.error then
+		list = { { header = true, text = "오류: "..tostring(items.error) } }
+		grid = list
+	elseif #items == 0 then
+		list = { { header = true, text = L.EMPTY } }
+		grid = list
+	else
+		list = Data.ExpandSets(items, state.openSets)
+		grid = Data.BuildItemGrid(items, state.openSets)
+	end
+	itemList:SetData(list, keepOffset)
+	itemGrid:SetData(grid, keepOffset)
+end
+
+function ns.SelectBoss(index, diff)
+	if state.boss ~= index then state.openSets = {} end
+	state.boss = index
+	if Data.tab.key == "dungeons" then db.lastBoss = index end
+	local npcID
+	for _, b in ipairs(state.bosses) do if b.index == index then npcID = b.npcID break end end
+	-- 난이도: 이 항목에 있으면 지금 것 유지, 없으면 기본값
+	state.diffs = Data:GetDifficulties(state.dungeon, index)
+	local keep = diff or state.diff
+	local found = false
+	for _, d in ipairs(state.diffs) do if d.id == keep then found = true break end end
+	state.diff = found and keep or Data:DefaultDifficulty(state.dungeon, index, state.diffs)
+	local items, err = Data:BuildItemList(state.dungeon, index, npcID, state.diff)
+	state.items = items or { error = err }
+	RebuildItems()
+	UpdateDiffButtons()
+	bossList:Refresh()
+	dungeonList:Refresh() -- 왼쪽 검색의 보스 줄 선택 표시
+	UpdateTitle()
+	tabCache[Data.tab.key] = { content = state.dungeon, boss = index, diff = state.diff }
+end
+
+function ns.SelectDifficulty(diff)
+	if not state.boss or diff == state.diff then return end
+	state.openSets = {}
+	ns.SelectBoss(state.boss, diff)
+end
+
+-- 세트 부위 펼치기/접기
+function ns.ToggleSet(setID)
+	local open = search and search.open or state.openSets
+	if open[setID] then open[setID] = nil else open[setID] = true end
+	RebuildItems(true)
+end
+
+function ns.SelectDungeon(key, bossIndex, diff)
+	if state.dungeon ~= key then
+		state.openSets = {}
+		state.diff = diff -- nil 이면 SelectBoss 가 이 칸의 기본 난이도(LoadDifficulty → 내 진영)를 고른다
+	elseif diff then
+		state.diff = diff -- 같은 칸이라도 난이도를 정해서 열 때 (검색 결과 머리글)
+	end
+	state.dungeon = key
+	if Data.tab.key == "dungeons" then db.lastDungeon = key end
+	state.bosses = Data:BuildBossList(key)
+	bossList:SetData(state.bosses)
+	dungeonList:Refresh()
+	local first
+	for _, b in ipairs(state.bosses) do
+		if not b.header and (bossIndex == nil or b.index == bossIndex) then first = b.index break end
+	end
+	if first then ns.SelectBoss(first) else
+		state.boss = nil
+		state.items, state.diffs = {}, {}
+		RebuildItems()
+		UpdateDiffButtons()
+		UpdateTitle()
+	end
+end
+
+-- 검색: 한글/영문 왼쪽 칸 이름 또는 가운데 칸 이름 (지금 탭 안에서)
+-- 반환: 왼쪽 칸 이름이 맞음, 이름이 맞은 가운데 칸 항목들
+local bossCache = {}
+local MAX_SUB = 4 -- 던전 하나 아래에 보여 줄 보스 줄 수
+local function MatchDungeon(d, q)
+	local hit = (d.kr:lower():find(q, 1, true) or d.en:lower():find(q, 1, true)) and true or false
+	local ck = Data.MODULE..":"..d.key
+	local bosses = bossCache[ck]
+	if not bosses then
+		bosses = Data:BuildBossList(d.key)
+		bossCache[ck] = bosses
+	end
+	local found = {}
+	for _, b in ipairs(bosses) do
+		if not b.header and (b.kr:lower():find(q, 1, true) or b.en:lower():find(q, 1, true)) then found[#found + 1] = b end
+	end
+	return hit, found
+end
+
+local function ApplyFilter()
+	local q = searchBox:GetText() or ""
+	q = q:gsub("^%s+", ""):gsub("%s+$", ""):lower()
+	if q == "" then
+		dungeonList:SetData(state.dungeons, true)
+		return
+	end
+	-- 머리글 개수는 찾은 개수로 (원본 머리글은 그대로 두고 복사본에 넣는다)
+	-- 보스 이름이 맞으면 그 던전 아래에 보스 줄 (검색 중에만. 누르면 그 던전의 그 보스)
+	local out, lastHeader, shown = {}, nil, nil
+	for _, d in ipairs(state.dungeons) do
+		if d.header then lastHeader = d
+		else
+			local hit, bosses = MatchDungeon(d, q)
+			if hit or #bosses > 0 then
+				if lastHeader then
+					shown = { header = true, text = lastHeader.text, en = lastHeader.en, count = 0 }
+					out[#out + 1] = shown
+					lastHeader = nil
+				end
+				shown.count = shown.count + 1
+				out[#out + 1] = d
+				for i, b in ipairs(bosses) do
+					if i > MAX_SUB then
+						out[#out + 1] = { sub = true, key = d.key, text = format(L.MORE, #bosses - MAX_SUB) }
+						break
+					end
+					out[#out + 1] = { sub = true, key = d.key, bossIndex = b.index, text = b.kr }
+				end
+			end
+		end
+	end
+	dungeonList:SetData(out)
+end
+
+-- ---------------------------------------------------------------------------
+-- 아이템 이름 검색 (위쪽 검색창). 지금 탭의 모든 칸을 뒤져서 오른쪽 칸에 "던전 › 보스" 별로 보여 준다.
+-- 왼쪽/가운데 칸을 직접 누르거나 × / ESC 를 누르면 끝나고, 보던 목록으로 돌아간다. 탭을 바꾸면 그 탭에서 다시 찾는다
+-- ---------------------------------------------------------------------------
+-- 아이템 이름: 소문자 이름 | false(서버에 없는 아이템) | nil(아직 모름 → 서버에 물어본다)
+local IsCached = C_Item and C_Item.IsItemDataCachedByID
+local nameCache, waiting = {}, {}
+local searchDirty, searchDelay = false, nil
+local function ItemName(id)
+	local n = nameCache[id]
+	if n then return n end
+	if failedItems[id] then return false end
+	-- 물어본 지 10초가 지나도 답이 없으면 다시 물어본다 (서버가 흘린 요청)
+	local asked = waiting[id]
+	if asked and Now() - asked < 10 then return nil end
+	waiting[id] = Now()
+	if asked or (IsCached and not IsCached(id)) then
+		nameQueue[#nameQueue + 1] = id -- 조금씩 나눠서 물어본다 (OnUpdate)
+		return nil
+	end
+	local name = GetItemInfo(id) -- 캐시에 없으면 이 호출이 서버에 묻는다
+	if name then
+		waiting[id] = nil
+		n = name:lower()
+		nameCache[id] = n
+		return n
+	end
+	return nil
+end
+
+local function RefreshAll(keepOffset)
+	RebuildItems(keepOffset)
+	UpdateDiffButtons()
+	UpdateTitle()
+	dungeonList:Refresh()
+	bossList:Refresh()
+end
+
+function ns.ItemSearch(text)
+	if not frame then return end
+	local q = (text or ""):gsub("^%s+", ""):gsub("%s+$", ""):lower()
+	if q == "" then ns.EndItemSearch() return end
+	-- 이 탭 모듈을 아직 못 불러왔으면 찾지 않는다 (불러오기 실패 문구를 덮지 않게. 불러오면 FillData 가 다시 찾는다)
+	if not Data:IsLoaded() then return end
+	local prev = search
+	local same = prev and prev.q == q
+	if #q < 2 then -- 한 글자(영문)는 너무 많이 맞는다. 한글 한 글자는 3바이트라 통과
+		search = { q = q, results = {}, count = 0, waiting = 0, short = true, open = {} }
+	else
+		local idx = Data:GetSearchIndex()
+		local out, count, wait, over = {}, 0, 0, false
+		for _, g in ipairs(idx.groups) do
+			-- 난이도가 여럿인 항목(진영, 방어구 종류)은 난이도마다 머리글을 따로: 누르면 그 아이템이 있는 난이도로 연다
+			local byDiff, order, setHit = {}, {}, {}
+			for _, e in ipairs(g.entries) do
+				local ok, w = Data.MatchEntry(e, q, ItemName)
+				if w then wait = wait + 1 end
+				if ok and e.setID then setHit[e.setID] = true end
+				-- 세트 이름이 맞았으면 그 부위는 따로 넣지 않는다 (세트를 펼치면 나온다)
+				if ok and not (e.inSet and setHit[e.inSet]) then
+					if count >= MAX_RESULTS then over = true
+					else
+						local df = g.diffOf[e] or false
+						if not byDiff[df] then byDiff[df] = {} order[#order + 1] = df end
+						local t = byDiff[df]
+						t[#t + 1] = e
+						count = count + 1
+					end
+				end
+			end
+			for _, df in ipairs(order) do
+				local text = g.text
+				if g.multi and df and g.diffName[df] then text = text.."  ·  "..g.diffName[df] end
+				out[#out + 1] = { header = true, text = text, go = { key = g.key, boss = g.boss, diff = df or nil } }
+				for _, e in ipairs(byDiff[df]) do out[#out + 1] = e end
+			end
+		end
+		search = { q = q, results = out, count = count, waiting = wait, over = over,
+			open = same and prev.open or {} }
+	end
+	searchDirty = false
+	RefreshAll(same)
+end
+
+-- 검색 화면만 닫는다 (검색창 글자는 그대로)
+function ns.EndItemSearch()
+	searchDelay = nil
+	if not search then return end
+	search = nil
+	RefreshAll()
+end
+
+-- 검색창을 비우고 검색을 닫는다 (왼쪽/가운데 칸을 직접 누를 때, ×, ESC)
+function ns.CancelItemSearch()
+	if itemBox and itemBox:GetText() ~= "" then itemBox:SetText("") end
+	ns.EndItemSearch()
+end
+
+function ns.IsItemSearching() return search ~= nil end
+
+-- 검색 결과 머리글을 누르면 그 던전/보스로
+function ns.GoTo(go)
+	ns.CancelItemSearch()
+	ns.SelectDungeon(go.key, go.boss, go.diff)
+	for i, d in ipairs(dungeonList.data) do
+		if d.key == go.key and not d.sub and not d.header then dungeonList:ScrollTo(i) break end
+	end
+end
+
+-- ---------------------------------------------------------------------------
+-- 창 만들기
+-- ---------------------------------------------------------------------------
+local W, H = 1040, 740 -- 던전 37개 + 머리글 2줄(16px)이 스크롤 없이 다 보이는 높이
+local TOP = 64
+local COL1, COL2 = 250, 240
+local ROW_D, ROW_B, ROW_I = 16, 16, 16 -- 한 줄 행
+local ROW_GRID = 34                    -- 아이콘 보기 한 줄 (15줄이 한 화면)
+
+-- 아이템 보기 전환 ("icon" | "list")
+local viewButtons, tabButtons = {}, {}
+function ns.SetItemView(mode)
+	if mode ~= "list" then mode = "icon" end
+	db.itemView = mode
+	if itemList then
+		if mode == "list" then
+			itemGrid:Hide() itemList:Show() itemList:Refresh()
+		else
+			itemList:Hide() itemGrid:Show() itemGrid:Refresh()
+		end
+	end
+	for _, b in ipairs(viewButtons) do
+		local on = b.mode == mode
+		local c = on and C.gold or C.sub
+		b.text:SetTextColor(c[1], c[2], c[3])
+		if on then b.bg:SetColorTexture(C.select[1], C.select[2], C.select[3], C.select[4])
+		else b.bg:SetColorTexture(1, 1, 1, 0.06) end
+	end
+end
+
+local function ViewButton(parent, text, mode)
+	local b = CreateFrame("Button", nil, parent)
+	b:SetSize(46, 18)
+	b.mode = mode
+	b.bg = UI.Solid(b, "BACKGROUND", { 1, 1, 1, 0.06 })
+	b.bg:SetAllPoints()
+	b.text = UI.Text(b, 11, C.sub, "CENTER")
+	b.text:SetAllPoints()
+	b.text:SetText(text)
+	b:SetScript("OnClick", function() ns.SetItemView(mode) end)
+	viewButtons[#viewButtons + 1] = b
+	return b
+end
+
+local function Column(parent, x, width, title)
+	local p = UI.Panel(parent)
+	p:SetPoint("TOPLEFT", x, -TOP)
+	p:SetPoint("BOTTOMLEFT", x, 12)
+	if width then p:SetWidth(width) else p:SetPoint("RIGHT", parent, "RIGHT", -12, 0) end
+	p.title = UI.Text(p, 12, C.gold)
+	p.title:SetPoint("TOPLEFT", 10, -8)
+	p.title:SetText(title)
+	return p
+end
+
+local function BuildFrame()
+	frame = CreateFrame("Frame", "MiniAtlasLootCompactFrame", UIParent)
+	frame:SetSize(W, H)
+	frame:SetPoint("CENTER")
+	frame:SetFrameStrata("HIGH")
+	frame:SetToplevel(true)
+	frame:SetClampedToScreen(true)
+	frame:SetMovable(true)
+	frame:EnableMouse(true)
+	frame:RegisterForDrag("LeftButton")
+	frame:SetScript("OnDragStart", frame.StartMoving)
+	frame:SetScript("OnDragStop", function(self)
+		self:StopMovingOrSizing()
+		local p, _, rp, x, y = self:GetPoint()
+		db.point = { p, rp, x, y }
+	end)
+	frame:SetScale(db.scale or 1)
+	if db.point then
+		frame:ClearAllPoints()
+		frame:SetPoint(db.point[1], UIParent, db.point[2], db.point[3], db.point[4])
+	end
+	tinsert(UISpecialFrames, "MiniAtlasLootCompactFrame") -- ESC 로 닫기
+	frame:Hide()
+
+	local bg = UI.Solid(frame, "BACKGROUND", C.bg)
+	bg:SetAllPoints()
+	local titleBg = UI.Solid(frame, "BORDER", C.title)
+	titleBg:SetPoint("TOPLEFT") titleBg:SetPoint("TOPRIGHT") titleBg:SetHeight(TOP - 8)
+	local border = UI.Panel(frame, { 0, 0, 0, 0 })
+	border:SetAllPoints()
+	border:SetFrameLevel(frame:GetFrameLevel())
+
+	local title = UI.Text(frame, 13, C.gold)
+	title:SetPoint("TOPLEFT", 14, -10)
+	title:SetText(L.TITLE)
+
+	-- 둘째 줄: 고른 것 이름 (왼쪽) ...... 영어 이름 · 레벨 (오른쪽)
+	frame.crumbSub = UI.Text(frame, 11, C.sub, "RIGHT")
+	frame.crumbSub:SetPoint("TOPRIGHT", -16, -38)
+	frame.crumb = UI.Text(frame, 16, C.text)
+	frame.crumb:SetPoint("TOPLEFT", COL1 + 26, -35)
+	frame.crumb:SetPoint("RIGHT", frame.crumbSub, "LEFT", -12, 0)
+
+	-- 첫 줄: 탭 (던전·공격대 / 전문기술 / 평판 / PvP / 수집품)
+	local prevTab
+	for _, t in ipairs(Data.TABS) do
+		local b = CreateFrame("Button", nil, frame)
+		b:SetSize(84, 22)
+		if prevTab then b:SetPoint("LEFT", prevTab, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT", COL1 + 22, -8) end
+		b.tabKey = t.key
+		b.bg = UI.Solid(b, "BACKGROUND", { 1, 1, 1, 0.06 })
+		b.bg:SetAllPoints()
+		b.bar = UI.Solid(b, "ARTWORK", C.selectBar)
+		b.bar:SetPoint("BOTTOMLEFT") b.bar:SetPoint("BOTTOMRIGHT") b.bar:SetHeight(2)
+		b.text = UI.Text(b, 12, C.sub, "CENTER")
+		b.text:SetAllPoints()
+		b.text:SetText(t.label)
+		b:SetScript("OnClick", function(self) ns.SelectTab(self.tabKey) end)
+		tabButtons[#tabButtons + 1] = b
+		prevTab = b
+	end
+
+	-- 닫기
+	local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
+	close:SetPoint("TOPRIGHT", -2, -2)
+
+	-- 원본 창 버튼
+	local orig = CreateFrame("Button", nil, frame)
+	orig:SetSize(96, 22)
+	orig:SetPoint("TOPRIGHT", -40, -12)
+	orig.bg = UI.Solid(orig, "BACKGROUND", { 1, 1, 1, 0.06 })
+	orig.bg:SetAllPoints()
+	orig.text = UI.Text(orig, 11, C.sub, "CENTER")
+	orig.text:SetAllPoints()
+	orig.text:SetText(L.ORIGINAL)
+	orig:SetScript("OnEnter", function(self)
+		self.bg:SetColorTexture(1, 1, 1, 0.14)
+		GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
+		GameTooltip:AddLine(L.ORIGINAL_TT)
+		GameTooltip:AddLine(L.CREDIT, 0.7, 0.7, 0.7, true)
+		GameTooltip:Show()
+	end)
+	orig:SetScript("OnLeave", function(self)
+		self.bg:SetColorTexture(1, 1, 1, 0.06)
+		GameTooltip:Hide()
+	end)
+	orig:SetScript("OnClick", function() ns.OpenOriginal() end)
+
+	-- 검색창 (글자가 있으면 오른쪽에 × 버튼)
+	local function SearchBox(width, hintText, onChanged, onClear)
+		local box = CreateFrame("EditBox", nil, frame)
+		box:SetSize(width, 22)
+		box:SetAutoFocus(false)
+		box:SetTextInsets(8, 22, 0, 0)
+		UI.SetFont(box, 12)
+		box:SetTextColor(1, 1, 1)
+		local bg = UI.Solid(box, "BACKGROUND", { 1, 1, 1, 0.07 })
+		bg:SetAllPoints()
+		local hint = UI.Text(box, 12, C.sub)
+		hint:SetPoint("LEFT", 8, 0)
+		hint:SetText(hintText)
+		box.hint = hint
+		local x = CreateFrame("Button", nil, box)
+		x:SetSize(20, 20)
+		x:SetPoint("RIGHT", -1, 0)
+		x.text = UI.Text(x, 13, C.sub, "CENTER")
+		x.text:SetAllPoints()
+		x.text:SetText("×")
+		x:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 1, 1) end)
+		x:SetScript("OnLeave", function(self) self.text:SetTextColor(C.sub[1], C.sub[2], C.sub[3]) end)
+		x:SetScript("OnClick", function()
+			box:SetText("")
+			box:ClearFocus()
+			onClear()
+		end)
+		x:Hide()
+		box.clear = x
+		box:SetScript("OnTextChanged", function(self)
+			local empty = self:GetText() == ""
+			if empty then hint:Show() x:Hide() else hint:Hide() x:Show() end
+			onChanged(self)
+		end)
+		box:SetScript("OnEscapePressed", function(self)
+			self:SetText("")
+			self:ClearFocus()
+			onClear()
+		end)
+		box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+		return box
+	end
+
+	-- 왼쪽 칸 이름 검색 (던전·보스)
+	searchBox = SearchBox(COL1 - 4, L.SEARCH, ApplyFilter, ApplyFilter)
+	searchBox:SetPoint("TOPLEFT", 14, -32)
+	frame.searchBox, frame.searchHint = searchBox, searchBox.hint
+
+	-- 아이템 이름 검색 (탭 오른쪽). 입력이 멈추면 0.3초 뒤에 찾는다
+	itemBox = SearchBox(176, L.ITEM_SEARCH, function(self)
+		if self:GetText():match("^%s*$") then ns.EndItemSearch() else searchDelay = 0.3 end
+	end, function() ns.EndItemSearch() end)
+	itemBox:SetPoint("RIGHT", orig, "LEFT", -8, 0)
+	frame.itemBox = itemBox
+
+	-- 세 칸
+	local c1 = Column(frame, 12, COL1, L.DUNGEONS)
+	local c2 = Column(frame, 12 + COL1 + 8, COL2, L.BOSSES)
+	local c3 = Column(frame, 12 + COL1 + 8 + COL2 + 8, nil, L.LOOT)
+	frame.c1, frame.c2 = c1, c2
+
+	local function place(list, parent)
+		list:SetPoint("TOPLEFT", parent, "TOPLEFT", 2, -26)
+		list:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -2, 4)
+	end
+	dungeonList = UI.List(c1, ROW_D, CreateDungeonRow, UpdateDungeonRow) place(dungeonList, c1)
+	bossList = UI.List(c2, ROW_B, CreateBossRow, UpdateBossRow) place(bossList, c2)
+	itemList = UI.List(c3, ROW_I, CreateItemLine, UpdateItemLine) place(itemList, c3)
+	itemGrid = UI.List(c3, ROW_GRID, CreateGridRow, UpdateGridRow) place(itemGrid, c3)
+
+	-- 아이템 보기 전환 버튼 (전리품 칸 오른쪽 위)
+	local vList = ViewButton(c3, L.VIEW_LIST, "list")
+	vList:SetPoint("TOPRIGHT", -6, -4)
+	local vIcon = ViewButton(c3, L.VIEW_ICON, "icon")
+	vIcon:SetPoint("RIGHT", vList, "LEFT", -4, 0)
+	ns.SetItemView(db.itemView)
+
+	-- 난이도 버튼 (전리품 제목 오른쪽): 얼라이언스/호드, 가죽/사슬/판금 등
+	local prevDiff
+	for i = 1, 8 do
+		local b = CreateFrame("Button", nil, c3)
+		b:SetSize(48, 18)
+		if prevDiff then b:SetPoint("LEFT", prevDiff, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT", 64, -4) end
+		b.bg = UI.Solid(b, "BACKGROUND", { 1, 1, 1, 0.06 })
+		b.bg:SetAllPoints()
+		b.text = UI.Text(b, 11, C.sub, "CENTER")
+		b.text:SetAllPoints()
+		b:SetScript("OnClick", function(self) if self.diff then ns.SelectDifficulty(self.diff) end end)
+		b:Hide()
+		diffButtons[i] = b
+		prevDiff = b
+	end
+
+	-- 아이템 정보가 늦게 오면 보이는 행만 다시 그림
+	local ev = CreateFrame("Frame", nil, frame)
+	ev:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+	ev:RegisterEvent("PLAYER_REGEN_ENABLED")
+	local dirty = false
+	ev:SetScript("OnEvent", function(_, event, itemID, success)
+		if event == "PLAYER_REGEN_ENABLED" then
+			Data:ForgetIncompleteIndex() -- 전투 중 못 읽은 표가 있던 검색 목록은 다시 모은다
+			if state.items and state.items.error and state.boss then ns.SelectBoss(state.boss) end
+			return
+		end
+		if itemID and pendingItems[itemID] then
+			pendingItems[itemID] = nil
+			if success == false then failedItems[itemID] = true end
+			dirty = true
+		end
+		if itemID and waiting[itemID] then
+			waiting[itemID] = nil
+			if success == false then failedItems[itemID] = true end
+			lastNameEvent = Now()
+			searchDirty = true
+		end
+	end)
+	local queueTimer, rerunTimer, titleTimer = 0, 0, 0
+	ev:SetScript("OnUpdate", function(_, elapsed)
+		elapsed = elapsed or 0
+		-- 아이템 검색: 입력이 멈추면 찾기
+		if searchDelay then
+			searchDelay = searchDelay - elapsed
+			if searchDelay <= 0 then
+				searchDelay = nil
+				ns.ItemSearch(itemBox:GetText())
+			end
+		end
+		-- 이름 모르는 아이템을 0.1초에 30개씩 서버에 물어본다
+		if #nameQueue > 0 then
+			queueTimer = queueTimer + elapsed
+			if queueTimer >= 0.1 then
+				queueTimer = 0
+				for _ = 1, 30 do
+					local id = table.remove(nameQueue)
+					if not id then break end
+					if RequestItem then RequestItem(id) else GetItemInfo(id) end
+				end
+				lastNameEvent = Now()
+			end
+		end
+		-- 이름이 새로 오면 0.5초마다 다시 찾기 (스크롤 위치는 그대로)
+		if search then
+			rerunTimer = rerunTimer + elapsed
+			if searchDirty and rerunTimer >= 0.5 then
+				rerunTimer = 0
+				ns.ItemSearch(search.q)
+			end
+			titleTimer = titleTimer + elapsed
+			if titleTimer >= 1 then titleTimer = 0 UpdateTitle() end
+		end
+		if dirty and frame:IsShown() then
+			dirty = false
+			if db.itemView == "list" then itemList:Refresh() else itemGrid:Refresh() end
+		end
+	end)
+	frame:SetScript("OnShow", function() if state.dungeon then dungeonList:Refresh() end end)
+end
+
+-- ---------------------------------------------------------------------------
+-- 열기
+-- ---------------------------------------------------------------------------
+-- 탭 버튼 모양
+local function UpdateTabButtons()
+	for _, b in ipairs(tabButtons) do
+		local on = b.tabKey == state.tab
+		local c = on and C.gold or C.sub
+		b.text:SetTextColor(c[1], c[2], c[3])
+		if on then b.bg:SetColorTexture(C.select[1], C.select[2], C.select[3], C.select[4]) b.bar:Show()
+		else b.bg:SetColorTexture(1, 1, 1, 0.06) b.bar:Hide() end
+	end
+end
+
+-- 탭 하나의 목록을 채운다. 마지막으로 본 칸/항목이 있으면 그것을 다시 고른다
+local loadedTabs = {}
+local function FillData()
+	local t = Data.tab
+	state.dungeons = Data:BuildContentList()
+	dungeonList:SetData(state.dungeons)
+	local last = tabCache[t.key] or {}
+	local key, bossIndex = last.content, last.boss
+	if t.key == "dungeons" and not key then key, bossIndex = db.lastDungeon, db.lastBoss end
+	local found = false
+	for _, d in ipairs(state.dungeons) do if d.key == key then found = true break end end
+	if not found then
+		key = nil
+		for _, d in ipairs(state.dungeons) do if not d.header then key = d.key break end end
+	end
+	if key then
+		ns.SelectDungeon(key, found and bossIndex or nil, found and last.diff or nil)
+		for i, d in ipairs(state.dungeons) do if d.key == key then dungeonList:ScrollTo(i) break end end
+	else
+		state.dungeon, state.boss, state.bosses, state.items, state.diffs = nil, nil, {}, {}, {}
+		bossList:SetData({})
+		RebuildItems()
+		UpdateDiffButtons()
+		UpdateTitle()
+	end
+	-- 아이템 검색 중에 탭을 바꿨으면 이 탭에서 같은 이름으로 다시 찾는다
+	if itemBox:GetText():match("%S") then ns.ItemSearch(itemBox:GetText()) end
+end
+
+-- 탭 바꾸기: 칸 이름을 바꾸고, 그 탭의 원본 모듈을 (처음이면) 불러온 뒤 목록을 채운다
+function ns.SelectTab(key)
+	if not frame then BuildFrame() end
+	local t = Data:SetTab(key)
+	state.tab = t.key
+	db.tab = t.key
+	UpdateTabButtons()
+	frame.c1.title:SetText(t.col1)
+	frame.c2.title:SetText(t.col2)
+	frame.searchHint:SetText(t.search or L.SEARCH_ANY)
+	if searchBox:GetText() ~= "" then searchBox:SetText("") end
+	search, searchDelay = nil, nil -- 지난 탭의 검색 결과는 버린다 (FillData 가 이 탭에서 다시 찾는다)
+	state.dungeon, state.boss, state.openSets = nil, nil, {}
+	state.dungeons, state.bosses, state.items, state.diffs = {}, {}, {}, {}
+	dungeonList:SetData({})
+	bossList:SetData({})
+	RebuildItems()
+	UpdateDiffButtons()
+	frame.crumb:SetText(L.LOADING)
+	frame.crumbSub:SetText("")
+	if loadedTabs[t.key] then FillData() return end
+	Data:Load(function(ok, err)
+		if Data.tab ~= t then return end -- 불러오는 사이 다른 탭을 눌렀다
+		if not ok then
+			frame.crumb:SetText(format(L.MODULE_FAIL_TAB, t.moduleName, tostring(err or "?")))
+			return
+		end
+		if loadedTabs[t.key] then return end
+		loadedTabs[t.key] = true
+		FillData()
+	end)
+end
+
+function ns.Toggle(show)
+	if not frame then BuildFrame() end
+	if show == nil then show = not frame:IsShown() end
+	if not show then frame:Hide() return end
+	frame:Show()
+	-- 처음 열 때, 또는 지난번에 모듈을 못 불러왔을 때(전투 중 등) 다시 시도
+	if not loadedTabs[state.tab] or not frame.opened then
+		frame.opened = true
+		ns.SelectTab(db.tab or state.tab)
+	end
+end
+
+function ns.OpenOriginal()
+	local A = _G.AtlasLoot
+	if not A then return end
+	if A.SlashCommands and A.SlashCommands.Run then
+		if frame then frame:Hide() end
+		A.SlashCommands:Run("")
+	elseif A.GUI and A.GUI.Toggle then
+		if frame then frame:Hide() end
+		A.GUI:Toggle()
+	end
+end
+
+-- ---------------------------------------------------------------------------
+-- 미니맵 버튼
+-- ---------------------------------------------------------------------------
+local function SetupMinimap()
+	local LibStub = _G.LibStub
+	local LDB = LibStub and LibStub("LibDataBroker-1.1", true)
+	local Icon = LibStub and LibStub("LibDBIcon-1.0", true)
+	if not LDB or not Icon then return end
+	local obj = LDB:NewDataObject("MiniAtlasLootCompact", {
+		type = "launcher",
+		text = L.TITLE,
+		icon = "Interface\\Icons\\INV_Misc_Book_09",
+		OnClick = function(_, button)
+			if button == "RightButton" then ns.OpenOriginal() else ns.Toggle() end
+		end,
+		OnTooltipShow = function(tt)
+			tt:AddLine("|cffffd100"..L.TITLE.."|r")
+			tt:AddLine(L.MM_LEFT)
+			tt:AddLine(L.MM_RIGHT)
+			tt:AddLine(L.MM_DRAG)
+		end,
+	})
+	Icon:Register("MiniAtlasLootCompact", obj, db.minimap)
+	ns.MinimapIcon = Icon
+end
+
+local function ToggleMinimap()
+	if not ns.MinimapIcon then return end
+	db.minimap.hide = not db.minimap.hide
+	if db.minimap.hide then ns.MinimapIcon:Hide("MiniAtlasLootCompact") else ns.MinimapIcon:Show("MiniAtlasLootCompact") end
+end
+
+-- ---------------------------------------------------------------------------
+-- 시작
+-- ---------------------------------------------------------------------------
+local function CopyDefaults(dst, src)
+	for k, v in pairs(src) do
+		if type(v) == "table" then
+			if type(dst[k]) ~= "table" then dst[k] = {} end
+			CopyDefaults(dst[k], v)
+		elseif dst[k] == nil then
+			dst[k] = v
+		end
+	end
+end
+
+local boot = CreateFrame("Frame")
+boot:RegisterEvent("ADDON_LOADED")
+boot:SetScript("OnEvent", function(self, _, name)
+	if name ~= ADDON then return end
+	self:UnregisterEvent("ADDON_LOADED")
+	MiniAtlasLootCompactDB = MiniAtlasLootCompactDB or {}
+	db = MiniAtlasLootCompactDB
+	CopyDefaults(db, DEFAULTS)
+	SetupMinimap()
+end)
+
+SLASH_MINIATLASLOOTCOMPACT1 = "/alk"
+SLASH_MINIATLASLOOTCOMPACT2 = "/아틀라스"
+SlashCmdList.MINIATLASLOOTCOMPACT = function(msg)
+	msg = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+	if msg == "mmb" then
+		ToggleMinimap()
+	elseif msg == "reset" then
+		db.point = nil
+		if frame then frame:ClearAllPoints() frame:SetPoint("CENTER") end
+	elseif msg:match("^scale") then
+		local s = tonumber(msg:match("scale%s+([%d%.]+)"))
+		if s and s >= 0.5 and s <= 2 then
+			db.scale = s
+			if frame then frame:SetScale(s) end
+		end
+	elseif msg == "help" or msg == "?" then
+		print("|cffffd100Mini AtlasLoot Compact|r "..L.SLASH_HELP)
+	else
+		ns.Toggle()
+	end
+end

@@ -1,0 +1,18 @@
+## Interface: 16000, 16001, 120100
+## Title: Mini |cFFFFD100AtlasLoot Compact|r
+## Title-koKR: Mini |cFFFFD100AtlasLoot Compact|r (한글)
+## Notes: Unofficial Korean 3-column viewer for AtlasLoot Continued data. Requires AtlasLoot Continued. Not affiliated with the AtlasLoot authors.
+## Notes-koKR: AtlasLoot Continued 데이터를 한글 3단 화면(던전 | 보스 | 아이템)으로 보여주는 비공식 애드온. AtlasLoot Continued 필요. 원작자와 관계없음.
+## Author: Min (UI), AtlasLoot data by Okrah, Lag and contributors
+## Version: 0.1.0
+## Dependencies: AtlasLootContinued
+## SavedVariables: MiniAtlasLootCompactDB
+## X-License: GPL v2
+## X-Credits: AtlasLoot Continued (Okrah, Lag and contributors) - loot data and Korean translations, GPL v2
+## X-Tested-With: AtlasLoot Continued 3.7.0 (13014)
+
+Dict.lua
+Labels.lua
+Data.lua
+UI.lua
+Core.lua

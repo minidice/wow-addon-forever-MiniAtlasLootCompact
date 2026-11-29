@@ -1,0 +1,26 @@
+# MiniAtlasLootCompact
+
+WoW Forever(1.60.1) 용 애드온. **AtlasLoot Continued (Okrah)** 의 루트 데이터를 그대로 읽어서,
+한글 이름 + 촘촘한 3단 화면(목록 | 보스 | 아이템)으로 보여주는 별도 UI 애드온이다.
+원본 애드온은 절대 수정하지 않는다. 데이터는 읽기만 한다.
+
+- 애드온 코드: `MiniAtlasLootCompact/` (이 폴더를 게임 AddOns 에 복사/링크해서 씀)
+- 게임 AddOns 폴더: `D:\Game\BattleNet\World of Warcraft\_forever_\Interface\AddOns`
+- 원본 참고: 위 AddOns 폴더의 `AtlasLootContinued*` (Forever 클라이언트는 `*_Camelot.toc` 를 읽음)
+- 작업 경과/결정/다음 할 일: `Docs/HANDOFF.md`
+
+## 지켜야 할 것
+
+- 폴더명에 `AtlasLootContinued_` 또는 `Atlas_` 접두어 금지. 원본 Loader.lua 가 이 접두어 애드온을 자기 모듈로 인식한다.
+- 영어 클라이언트 기본 글꼴엔 한글이 없음 → 모든 FontString 은 `UI.SetFont` (Fonts\2002.TTF 우선) 로 만든다.
+- 구/신 API 둘 다 대응: `C_Item.GetItemInfo` 우선, 없으면 전역 `GetItemInfo`. 백드롭 대신 `SetColorTexture` 사용.
+- 한글 번역은 `Dict.lua` (영어 원문 → 한글). Forever 신규 콘텐츠 이름은 비공식 번역.
+- SavedVariables: `MiniAtlasLootCompactDB`. 슬래시: `/alk`.
+
+## 테스트 (게임 없이)
+
+`pip install lupa` 후 `python tests/test.py` (그리고 test2.py, test3.py, test4.py — test4 는 화면 설계 항목 확인, test5 는 탭 5개(전문기술/평판/PvP/수집품 모듈) 확인, test6 은 세트 부위·도안 결과물 줄·보스 검색 줄·아이템 이름 검색 확인. test4~6 은 실패하면 종료 코드 1).
+Windows 콘솔에서 한글이 깨지면 `PYTHONIOENCODING=utf-8` 을 붙인다.
+WoW API 를 흉내 낸 `tests/harness.lua` 위에서 실제 원본 `ItemDB.lua` + `data-forever.lua` 를 불러와
+목록 생성/클릭/검색/미니맵을 돌려본다. 원본 위치는 환경변수 `ADDONS_DIR` 로 바꿀 수 있다.
+실제 화면(배치, 글꼴)은 게임에서 확인해야 한다.

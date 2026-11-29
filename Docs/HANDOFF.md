@@ -1,0 +1,87 @@
+# 작업 인계 (2026-11-29, Claude 채팅 → Claude Code)
+
+## 지금까지 된 것 (v0.1.0)
+
+채팅에서 `AtlasLootKR` 라는 이름으로 만들었고, 이 저장소로 옮기면서 `MiniAtlasLootCompact` 로 이름을 바꿨다.
+(게임 AddOns 폴더에 예전 `AtlasLootKR` 폴더가 남아 있으면 지울 것 — 둘 다 켜면 `/alk` 가 겹친다.)
+
+| 파일 | 내용 |
+|---|---|
+| `MiniAtlasLootCompact.toc` | Interface 16000/16001/120100, Dependencies: AtlasLootContinued |
+| `Dict.lua` | 영어→한글 사전 (`ns.KR`). 원본 koKR 파일 2개(core, DungeonsAndRaids)에서 추출 + Forever 신규 던전/보스 87개 비공식 번역 |
+| `Labels.lua` | 장비 부위(`ns.SLOT`), 아이템 종류(`ns.SUBTYPE`), 화면 문구(`ns.L`), 클래식 던전 지역ID→한글(`ns.AREA_KR`) |
+| `Data.lua` | 원본 데이터 읽기. `Data:Load`, `BuildDungeonList`, `BuildBossList`, `BuildItemList`, 번역 함수 `ns.T` |
+| `UI.lua` | 글꼴(한글 글꼴 탐색), 색, 재사용 스크롤 목록 `UI.List`, 행 공통 `UI.RowBase` |
+| `Core.lua` | 메인 창(1000x640, 3단), 검색, 아이템 툴팁/Shift·Ctrl 클릭, 미니맵 버튼(LibDBIcon), 슬래시 `/alk` |
+
+현재는 **던전·공격대 모듈만** 지원 (`AtlasLootContinued_DungeonsAndRaids`, LoadOnDemand).
+
+## 원본 데이터 구조 메모
+
+- 모듈 로드: `AtlasLoot.Loader:LoadModule(moduleName, callback)`
+- 저장소: `AtlasLoot.ItemDB:Get(module)` → `{ [contentKey] = content }`, 등록 순서는 `AtlasLoot.ItemDB:GetModuleList(module)`
+- Forever 클라이언트에선 같은 모듈 안에 클래식 원본(`data.lua`, gameVersion 1)과 Forever 데이터(`data-forever.lua`, gameVersion 4)가 같이 로드된다.
+  화면엔 `content.gameVersion == AtlasLoot:GetGameVersion()` 인 것만 보여준다.
+- 클래식 던전을 복사한 항목은 키가 `...Forever` 로 끝난다 → 그 외는 Forever 신규로 표시.
+- content: `name`(이미 AL[] 적용된 영어), `MapID`, `LevelRange = {입장, 권장최소, 권장최대}`, `ContentType`, `LoadDifficulty`, `items = { boss, ... }`
+- boss: `name`, `npcID`, `Level`, `nameFormat`(예: "Ring of Law:" 접두), `ExtraList`(일반몹/세트 등), `[diff] = { {index, itemID or "INV_icon", nil, text}, ... }`
+- 아이템 표는 `AtlasLoot.ItemDB:GetItemTable(module, contentKey, bossIndex, diff)` 로 받는다 (링크/공유 테이블 처리까지 원본이 해줌).
+- 드랍률: `AtlasLoot.Data.Droprate:GetData(npcID, itemID)`
+- 이름 번역: 클라이언트가 enUS 라 AL[] 가 영어를 돌려준다 → 화면에서 `ns.T(영어)` 로 한글 변환.
+  클래식 던전 이름은 `C_Map.GetAreaInfo(MapID)` 에서 오므로 `ns.AREA_KR[MapID]` 로 대체.
+
+## 다음 할 일 (사용자 요청)
+
+> 화면 구성은 `Docs/UI_DESIGN.md` 에 정리됨 (레벨순 던전, 보스 레벨·희귀 표식, 아이템 아이콘/목록 2가지 보기, 세트 펼치기).
+>
+> **2026-11-29 구현됨 (게임 확인 전)**: 2번(한 줄 행), 레벨순 정렬 + 묶음 개수, 보스 `<레벨>`/해골/희귀·정예 표식,
+> 아이템 아이콘 보기(원본 배치 2열 x 15행, 101+ 는 2페이지) / 목록 보기 전환(`db.itemView`). 창 1040x740 (던전 전체가 스크롤 없이 보이는 높이).
+> 검증: `tests/test4.py`. 남은 것: 1번(탭), 세트 펼치기(수집품 탭이 생긴 뒤), 3번(게임에서 확인).
+
+> **2026-11-30 (채팅에서)**: 보스 레벨 표시 `<33>` → `Lv.33`, 같은 MapID 던전 묶기(수도원/첨탑/혈투). test4 에 묶음 확인 추가.
+> 다음 순서: 1번 탭 — 던전·공격대 / 전문기술 / 평판 / PvP / 수집품.
+>
+> **2026-11-30 탭 구현됨 (게임 확인 전)**: 1번 탭 5개, 난이도(진영/방어구) 버튼, 전문기술 주문 → 만들어지는 아이템,
+> 평판 줄(`f529rep8`), 수집품 세트 펼치기(목록/아이콘 보기 둘 다). 화면 설계는 `UI_DESIGN.md` 의 탭/난이도/전문기술/세트 항목.
+> 번역: 4개 모듈의 koKR 파일(139개) + `tools/tabs_kr.json`(평판 단계·전문기술 공식 용어 + 분류 비공식 번역) 을 `Dict.lua` 끝에 추가,
+> 진영 이름은 `ns.FACTION_KR`(진영 ID), 전장은 `ns.AREA_KR`.
+> **번역 보강 (2026-11-30)**: Forever 제작 세트 55개, Forever 평판 상인 8명, 무기 종류/분류 줄을 비공식 번역으로 추가 → 탭 이름은 전부 한글
+> (`tests/test5.py` 가 번역 안 된 이름이 생기면 실패. 숫자 레벨 구간 "40 - 49" 와 "PvP" 는 그대로).
+> 아직 영어인 것은 게임 클라이언트가 주는 이름뿐: 아이템 이름, 수집품 세트 이름(`GetItemSetInfo`), 아이템 없는 제작 주문 이름.
+> 검증: `tests/test5.py`. 남은 것: 3번(게임에서 확인) — 특히 탭/난이도 버튼 배치, 주문 툴팁, 세트 펼침.
+> 검토 후 고친 것: 원본 아이콘이 파일 ID(숫자)라 물음표로 나오던 것, 모듈이 없을 때 "불러오는 중"에 멈추던 것,
+> 다른 칸으로 가도 고른 진영이 남던 것(원본처럼 칸마다 기본값), 호드인데 얼라이언스 아이템 ID 로 바뀌던 것,
+> 전투 중 못 불러온 연결 표를 전투 끝나면 다시 그리기. 지역명 바꾸기는 `"%s Sets"` 같은 서식 이름의 빈칸에만 쓴다.
+
+> **게임 확인 후 고친 것 / 추가 (2026-11-30, 게임 재확인 전)**:
+> 1) 세트를 펼치면 부위가 전부 `[+]` 빈 줄로 나오던 것: 부위 줄이 세트 줄의 `setID` 를 같이 가지고 있어서 세트로 그려졌다 → `ofSet` 으로 바꿈.
+> 2) 도안(제작 주문, 도안 아이템) 아래에 결과물 하위 줄 → 그 줄에서 아이템 링크.
+> 3) 왼쪽 검색에서 보스 이름이 맞으면 던전 아래에 `└ 보스` 줄 (검색 중에만, 누르면 그 보스).
+> 4) 아이템 이름 검색: 위쪽 별도 검색창, 지금 탭 전체에서 찾아 오른쪽 칸에 `던전 › 보스` 별로. 설계는 `UI_DESIGN.md` 마지막 항목.
+> 검증: `tests/test6.py`. 게임에서 볼 것: 검색창 위치(탭과 원본 버튼 사이 176px), 큰 탭 첫 검색 때 멈칫함(목록 모으기),
+> 이름 받는 속도(0.1초에 30개), `└`/`×`/`“”` 글자가 2002.TTF 에 있는지.
+
+1. **탭 추가**: 던전·공격대 / 전문기술 / 평판 / PvP / 수집품
+   - 모듈: `AtlasLootContinued_DungeonsAndRaids`, `_Crafting`, `_Factions`, `_PvP`, `_Collections`
+   - 각 모듈의 data 파일 구조가 던전과 다를 수 있으니 먼저 확인 (Faction/Profession/Set 버튼 타입: 원본 `Button/*_type.lua`)
+   - 각 모듈의 koKR 파일(`Locales/constants.kr.lua`)도 `tools/extract.py` 로 사전에 합칠 것
+2. **한 줄 행으로 압축**: 지금은 두 줄(한글 + 영어 작은 글씨), 행 높이 40~42px (`Core.lua` 의 `ROW_D`, `ROW_B`, `ROW_I`).
+   한 줄 ~20px 로 줄이고, 영어 이름은 같은 줄 회색 또는 툴팁으로. 자세한 정보는 유지하면서 한 화면에 최대한 많이.
+3. 게임에서 실제 확인: 한글 글꼴(2002.TTF)이 영어 클라이언트에 있는지, 레이아웃, 아이템 정보 늦게 오는 경우 갱신.
+
+## 배포 (2026-11-29 정리)
+
+- 원본 AtlasLoot Continued 는 GPL v2 (Okrah, Lag). `Dict.lua` 한글 이름 대부분이 원본 koKR 번역에서 왔으므로 이 애드온도 GPL v2.
+- 배포 폴더 `MiniAtlasLootCompact/` 안에 `LICENSE`(원본과 같은 GPL v2 전문), `README.md`(필요 조건, 비공식 표시, 출처) 포함. 저장소 루트에도 `LICENSE`.
+- toc: `X-License`, `X-Credits`, `X-Tested-With: AtlasLoot Continued 3.7.0 (13014)`, Notes 에 "비공식 · 원작자와 관계없음".
+- 화면 안에서도: 제목줄 오른쪽 위 `AtlasLoot 원본` 버튼(툴팁에 출처), 미니맵 오른쪽 클릭 = 원본 창. `tests/test4.py` 8번이 확인.
+- AtlasLoot 업데이트 후 동작 확인하면 toc `X-Tested-With` 와 README 의 확인 버전을 같이 올릴 것.
+- 배포 페이지에도 "AtlasLoot Continued 필요", "비공식", 출처를 적는다. 원작자에게 알리는 것은 사용자 판단.
+
+## 도구
+
+- `tools/extract.py <kr파일들...>` → `kr.json` (AL["en"] = "ko" 추출)
+- `tools/forever_kr.json` : Forever 신규 이름 비공식 번역 원본, `tools/missing.txt` : 번역이 없던 키 목록
+- Dict.lua 는 kr.json + forever_kr.json 으로 생성 후 수동 추가분이 맨 끝에 있다.
+- `tools/tabs_kr.json` : 탭(전문기술/평판/PvP/수집품) 이름 번역 원본. 평판 단계·전문기술 이름은 게임 공식 용어, 나머지는 비공식
+- `tools/dict_add.py <json> "<설명>"` : json 의 번역 중 Dict.lua 에 없는 것만 맨 끝에 덧붙인다 (고친 번역은 Dict.lua 에서 직접 고칠 것)
