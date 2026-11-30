@@ -1,0 +1,29 @@
+# Changelog
+
+새 버전은 이 파일 맨 위에 덧붙입니다. (한글 / English)
+
+## 1.0.0 – 첫 배포 (2026-11-30)
+
+- AtlasLoot Continued 전리품을 `던전 | 보스 | 전리품` 3단 한 화면으로
+- 탭 5개: 던전·공격대 / 전문기술 / 평판 / PvP / 수집품
+- 한국어 클라이언트: 던전·보스·분류 이름 전부 한글 (Forever 신규 콘텐츠 포함)
+  - 신규 던전 이름은 파티 찾기, 보스 이름은 게임 NPC 이름과 대조
+- 그 밖의 클라이언트: 영어 화면, AtlasLoot 원문 이름
+- 던전 권장 레벨순 정렬, 신규 표시, 보스 레벨·희귀/정예 표식
+- 아이콘/목록 보기, 진영·방어구 종류 전환, 세트 부위 펼치기
+- 도안·제작 주문 아래에 결과물 줄 (Shift+클릭 링크)
+- 던전·보스 검색, 탭 전체 아이템 이름 검색
+- `/alk 검수`: 한글 이름을 게임 이름과 비교
+
+## 1.0.0 – First release (2026-11-30)
+
+- AtlasLoot Continued loot in a compact `Dungeon | Boss | Loot` three-column window
+- Five tabs: Dungeons & Raids / Crafting / Factions / PvP / Collections
+- Korean client: every dungeon, boss and category name in Korean, including new Forever content
+  - New dungeon names checked against the Dungeon Finder, boss names against in-game NPC names
+- Other clients: English interface with AtlasLoot's original names
+- Dungeons sorted by recommended level, "new" tag, boss level and rare/elite markers
+- Icon/list view, faction and armor-type switch, expandable sets
+- Crafted item shown under each recipe (Shift+click to link)
+- Dungeon/boss search and item name search across the whole tab
+- `/alk check`: compare Korean names with the game's names
