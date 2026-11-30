@@ -1,5 +1,5 @@
 <!-- CurseForge
-Summary: Korean AtlasLoot Continued for WoW Forever: every dungeon and boss name in Korean, including new Forever content, in a compact 3-column loot browser. English UI on other clients.
+Summary: Compact 3-column loot browser for AtlasLoot Continued on WoW Forever. On Korean clients every dungeon, boss and category name is in Korean, including new Forever content. English UI on other clients. Requires AtlasLoot Continued.
 Categories: Boss Encounters (main), Professions, Arena
 -->
 
@@ -11,7 +11,7 @@ AtlasLoot Continued 의 전리품 데이터를 그대로 읽어서, **모든 던
 `던전 | 보스 | 전리품` 3단 화면에 촘촘하게 보여 주는 애드온입니다.
 
 > 비공식 애드온입니다. AtlasLoot Continued 원작자(Okrah, Lag)와 관계없습니다.
-> **AtlasLoot Continued 가 따로 설치되어 있어야 합니다.**
+> **[AtlasLoot Continued](https://www.curseforge.com/wow/addons/atlasloot-continued) 가 따로 설치되어 있어야 합니다.**
 
 ## 원본과 무엇이 다른가요?
 
@@ -68,7 +68,7 @@ AtlasLoot Continued 의 전리품 데이터를 그대로 읽어서, **모든 던
 
 ## 설치
 
-1. **AtlasLoot Continued** 를 먼저 설치합니다. 확인한 버전: 3.7.0 (13014), WoW Forever 1.60.1.
+1. **[AtlasLoot Continued](https://www.curseforge.com/wow/addons/atlasloot-continued)** 를 먼저 설치합니다. 확인한 버전: 3.7.0 (13014), WoW Forever 1.60.1.
 2. `MiniAtlasLootCompact` 폴더를 `World of Warcraft\_forever_\Interface\AddOns\` 에 넣습니다.
 
 AtlasLoot 이 크게 업데이트되면 내부 구조가 바뀌어 동작하지 않을 수 있습니다.
@@ -90,7 +90,7 @@ This addon reads the loot data of AtlasLoot Continued as is, shows **every dunge
 and lays it out in a compact three-column window: `Dungeon | Boss | Loot`.
 
 > Unofficial addon, not affiliated with the AtlasLoot Continued authors (Okrah, Lag).
-> **Requires AtlasLoot Continued to be installed separately.**
+> **Requires [AtlasLoot Continued](https://www.curseforge.com/wow/addons/atlasloot-continued) to be installed separately.**
 
 ## How is it different from the original?
 
@@ -147,7 +147,7 @@ Minimap button: left click = window, right click = original AtlasLoot window.
 
 ## Installation
 
-1. Install **AtlasLoot Continued** first. Tested with 3.7.0 (13014) on WoW Forever 1.60.1.
+1. Install **[AtlasLoot Continued](https://www.curseforge.com/wow/addons/atlasloot-continued)** first. Tested with 3.7.0 (13014) on WoW Forever 1.60.1.
 2. Put the `MiniAtlasLootCompact` folder in `World of Warcraft\_forever_\Interface\AddOns\`.
 
 A major AtlasLoot update may change its internals and break this addon.
