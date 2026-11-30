@@ -107,13 +107,13 @@ end
 function Data:Load(callback)
 	local module = self.MODULE
 	local A = AL()
-	if not A or not A.Loader then return callback(false, "AtlasLoot 없음") end
+	if not A or not A.Loader then return callback(false, L.NO_ATLASLOOT) end
 	if self:IsLoaded(module) then return callback(true) end
 	local state = A.Loader:LoadModule(module, function() callback(Data:IsLoaded(module)) end)
 	if state == "DISABLED" or state == "MISSING" or state == "INCOMPATIBLE" then
 		return callback(false, tostring(state))
 	end
-	if state == "InCombat" then return callback(false, "전투 중 - 전투가 끝나면 다시 여세요") end
+	if state == "InCombat" then return callback(false, L.IN_COMBAT) end
 	-- 일부 클라이언트는 콜백 없이 바로 로드가 끝난다. LoadAddOn 은 그 자리에서 끝나므로 여기서도 안 됐으면 실패
 	-- (모듈이 없으면 nil, 그 밖에 INTERFACE_VERSION / DEP_MISSING / BANNED / CORRUPT 같은 이유가 그대로 온다)
 	if self:IsLoaded(module) then callback(true)
@@ -648,7 +648,7 @@ function Data:GetSearchIndex()
 			for _, b in ipairs(self:BuildBossList(d.key)) do
 				if not b.header then
 					local g = { key = d.key, boss = b.index, entries = {}, diffOf = {}, diffName = {},
-						text = (b.kr == d.kr) and d.kr or (d.kr.."  ›  "..b.kr) }
+						text = (b.kr == d.kr) and d.kr or (d.kr.."  "..L.ARROW.."  "..b.kr) }
 					local seen, curDiff = {}, nil
 					local function add(e, k)
 						if seen[k] then return end

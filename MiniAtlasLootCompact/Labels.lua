@@ -1,5 +1,7 @@
--- 아이템 부위/종류를 한글로 보여주기 위한 표
+-- 화면 문구와 아이템 부위/종류 이름. 게임 언어가 한국어(koKR)면 한글, 그 밖에는 영어 (파일 맨 끝)
 local _, ns = ...
+-- GetLocale 이 없는 환경(테스트)은 한국어
+ns.KO = (GetLocale == nil) or GetLocale() == "koKR"
 
 ns.SLOT = {
 	INVTYPE_HEAD = "머리", INVTYPE_NECK = "목", INVTYPE_SHOULDER = "어깨", INVTYPE_BODY = "속옷",
@@ -97,6 +99,12 @@ ns.L = {
 	SEARCH_SHORT = "두 글자 이상 입력하세요",
 	GO_TT = "|cff888888클릭: 이 목록으로 가기 (검색 닫힘)|r",
 	MADE_TT = "|cff888888제작 결과물|r",
+	ERROR = "오류: ",
+	NO_ATLASLOOT = "AtlasLoot 없음",
+	IN_COMBAT = "전투 중 - 전투가 끝나면 다시 여세요",
+	SUB_MARK = "└ ",        -- 왼쪽 검색의 보스 줄 앞
+	ARROW = "›",            -- "던전 › 보스"
+	CLEAR_MARK = "×",       -- 검색창 지우기 버튼
 }
 
 -- 평판 단계 (원본 "f529rep8" 의 rep 숫자)
@@ -133,3 +141,90 @@ ns.FACTION_KR = {
 	[2740] = "키린 토", [2787] = "대지 고리회", [2765] = "하이잘의 수호자",
 	[2747] = "나무껍질 굴", [2758] = "밤발톱 드루이드", [2827] = "화약심지", [2819] = "감시자",
 }
+
+-- ---------------------------------------------------------------------------
+-- 한국어가 아닌 클라이언트: 화면 문구는 영어, 이름은 AtlasLoot·게임이 주는 그대로 (한글 사전을 쓰지 않는다)
+-- ---------------------------------------------------------------------------
+if not ns.KO then
+	ns.L = {
+		TITLE = "Mini AtlasLoot Compact",
+		DUNGEONS = "Dungeons & Raids",
+		BOSSES = "Bosses",
+		LOOT = "Loot",
+		EXTRA = "Other",
+		NEW = "New",
+		SEARCH = "Search dungeons, bosses",
+		LOADING = "Loading loot data...",
+		SELECT_DUNGEON = "Pick a dungeon on the left",
+		SELECT_BOSS = "Pick a boss in the middle",
+		EMPTY = "No loot listed",
+		ORIGINAL = "AtlasLoot",
+		ORIGINAL_TT = "Open the original AtlasLoot Continued window",
+		CREDIT = "Loot data: AtlasLoot Continued (Okrah, Lag and contributors). This is an unofficial compact viewer.",
+		MODULE_FAIL = "Could not load the AtlasLoot Continued [Dungeons and Raids] module: %s",
+		DROP = "Drop %s%%",
+		LEVEL = "Level",
+		PAGE = "Page %d / %d",
+		VIEW_ICON = "Icons",
+		VIEW_LIST = "List",
+		TT_LEVEL = "Entry %d · Recommended %d-%d",
+		TT_BOSSES = "%d bosses",
+		SPECIAL = { rare = "Rare", elite = "Elite", quest = "Quest", questTurnIn = "Quest", vendor = "Vendor", boss = "Boss", scourgeInvasion = "Scourge Invasion" },
+		MM_LEFT = "|cffffd100Left-click|r: open/close window",
+		MM_RIGHT = "|cffffd100Right-click|r: original AtlasLoot window",
+		MM_DRAG = "|cffffd100Drag|r: move button",
+		HELP_ITEM = "|cff888888Shift+click: link in chat · Ctrl+click: preview|r",
+		SLASH_HELP = "/alk - open window, /alk mmb - show/hide minimap button, /alk scale 0.9 - window scale, /alk reset - reset window position",
+		CHECK_START = "Name check: %d boss NPCs, %d dungeons. Asking the game for names... (takes a few seconds)",
+		CHECK_DONE = "%d bosses: same %d, partly %d, |cffff8080different %d|r, no answer %d",
+		CHECK_MORE = "  ... %d more (all in the file)",
+		CHECK_LFG = "%d dungeons with no matching name in the Dungeon Finder list (raids and events may be missing there):",
+		CHECK_AREA = "%d dungeons that differ from the area name:",
+		CHECK_SAVED = "Full result is saved after /reload in WTF\Account\<account>\SavedVariables\MiniAtlasLootCompact.lua (nameCheck).",
+		CHECK_SECRET = "|cffff8080Names cannot be read inside an instance. Try again outside.|r",
+		CHECK_LOCALE = "|cffff8080Game text language is %s. The check compares Korean names, so it needs a Korean (koKR) client.|r",
+		CHECK_BUSY = "The name check is already running.",
+		CHECK_FAIL = "Could not load dungeon data: %s",
+		TAB_DUNGEONS = "Dungeons", TAB_CRAFTING = "Crafting", TAB_FACTIONS = "Factions", TAB_PVP = "PvP", TAB_COLLECTIONS = "Collections",
+		COL_PROFESSION = "Professions", COL_FACTION = "Factions", COL_PVP = "PvP", COL_COLLECTION = "Collections",
+		COL_CATEGORY = "Category", COL_STANDING = "Standing",
+		SELECT_CONTENT = "Pick an entry on the left",
+		SEARCH_ANY = "Search names",
+		TT_ENTRIES = "%d entries",
+		MODULE_FAIL_TAB = "Could not load the AtlasLoot Continued [%s] module: %s",
+		SET_OPEN = "|cff66ccff[+]|r", SET_CLOSE = "|cff66ccff[-]|r",
+		SET_PIECES = "%d pieces",
+		HELP_SET = "|cff888888Click: show/hide pieces · Ctrl+click: preview|r",
+		HELP_SPELL = "|cff888888Shift+click: link the recipe in chat · Ctrl+click: preview|r",
+		MORE = "... %d more",
+		ITEM_SEARCH = "Search items",
+		ITEM_SEARCH_TITLE = "Item search \"%s\"  |cff888888%d|r",
+		SEARCH_WAIT = "Loading item info %d",
+		SEARCH_LIMIT = "Showing the first %d",
+		SEARCH_NONE = "No matching items",
+		SEARCH_EN = "Item names are searched in the game client language",
+		SEARCH_SHORT = "Type at least two letters",
+		GO_TT = "|cff888888Click: go to this list (closes the search)|r",
+		MADE_TT = "|cff888888Crafted item|r",
+		ERROR = "Error: ",
+		NO_ATLASLOOT = "AtlasLoot not found",
+		IN_COMBAT = "In combat - open again after combat",
+		SUB_MARK = "- ",
+		ARROW = ">",
+		CLEAR_MARK = "x",
+	}
+	ns.SLOT = {
+		INVTYPE_HEAD = "Head", INVTYPE_NECK = "Neck", INVTYPE_SHOULDER = "Shoulder", INVTYPE_BODY = "Shirt",
+		INVTYPE_CHEST = "Chest", INVTYPE_ROBE = "Chest", INVTYPE_WAIST = "Waist", INVTYPE_LEGS = "Legs",
+		INVTYPE_FEET = "Feet", INVTYPE_WRIST = "Wrist", INVTYPE_HAND = "Hands", INVTYPE_FINGER = "Finger",
+		INVTYPE_TRINKET = "Trinket", INVTYPE_CLOAK = "Back", INVTYPE_WEAPON = "One-Hand", INVTYPE_SHIELD = "Shield",
+		INVTYPE_2HWEAPON = "Two-Hand", INVTYPE_WEAPONMAINHAND = "Main Hand", INVTYPE_WEAPONOFFHAND = "Off Hand",
+		INVTYPE_HOLDABLE = "Held In Off-hand", INVTYPE_RANGED = "Ranged", INVTYPE_RANGEDRIGHT = "Ranged",
+		INVTYPE_THROWN = "Thrown", INVTYPE_RELIC = "Relic", INVTYPE_TABARD = "Tabard", INVTYPE_BAG = "Bag",
+		INVTYPE_QUIVER = "Quiver", INVTYPE_AMMO = "Ammo",
+	}
+	ns.STANDING = { "Hated", "Hostile", "Unfriendly", "Neutral", "Friendly", "Honored", "Revered", "Exalted" }
+	-- 게임이 주는 종류 이름, AtlasLoot 의 영어 이름을 그대로 쓴다
+	ns.SUBTYPE, ns.DIFF_KR, ns.AREA_KR, ns.FACTION_KR = {}, {}, {}, {}
+	ns.KR, ns.NPC_KR = {}, {}
+end

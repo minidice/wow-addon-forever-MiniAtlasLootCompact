@@ -1,0 +1,160 @@
+<!-- CurseForge
+Summary: Korean AtlasLoot Continued for WoW Forever: every dungeon and boss name in Korean, including new Forever content, in a compact 3-column loot browser. English UI on other clients.
+Categories: Boss Encounters (main), Professions, Arena
+-->
+
+# Mini AtlasLoot Compact (한글)
+
+**WoW Forever 용 AtlasLoot Continued 를 한글로, 한 화면에.**
+
+AtlasLoot Continued 의 전리품 데이터를 그대로 읽어서, **모든 던전·보스·분류 이름을 한글로** 바꾸고
+`던전 | 보스 | 전리품` 3단 화면에 촘촘하게 보여 주는 애드온입니다.
+
+> 비공식 애드온입니다. AtlasLoot Continued 원작자(Okrah, Lag)와 관계없습니다.
+> **AtlasLoot Continued 가 따로 설치되어 있어야 합니다.**
+
+## 원본과 무엇이 다른가요?
+
+한국어 클라이언트에서 원본 AtlasLoot Continued 를 열면, Forever 에서 새로 생긴 던전과 보스는 번역이 없어 **영어로** 나옵니다.
+이 애드온은 그 이름까지 **전부 한글**로 보여 줍니다.
+
+| | AtlasLoot Continued (원본) | Mini AtlasLoot Compact |
+| --- | --- | --- |
+| Forever 신규 던전 | The Drowned City, Krol'dok Stronghold, Shaper's Terrace … | 가라앉은 도시, 크롤도크 보루, 구체자의 정원 … |
+| Forever 신규 보스 | Captain Dreadrise, Deathless Marrow, Min'loth the Serpent … | 대장 드레드라이즈, 죽지 않는 골수 구체, 독사 민로스 … |
+| 화면 | 드롭다운으로 모듈·던전을 고르는 방식 | 탭 + 3단 목록. 던전 34곳이 스크롤 없이 한 화면에 |
+| 던전 목록 | 레벨 범위 | 권장 레벨순, 내 레벨 기준 색, Forever 신규 던전에 `신규` 표시 |
+| 보스 목록 | 이름 | 번호, 레벨, 희귀·정예 표식 |
+
+### 한글 이름은 어디서 왔나요?
+
+- 클래식 던전·보스: AtlasLoot Continued 에 들어 있는 공식 한국어 번역.
+- Forever 신규 던전·보스: 게임 안의 이름과 하나씩 맞췄습니다.
+  - 던전 이름은 **파티 찾기**에 나오는 이름과 비교했습니다.
+  - 보스 이름은 게임이 주는 **NPC 이름**과 비교했습니다. `/alk 검수` 명령으로 누구나 다시 확인할 수 있습니다.
+  - 게임에서 확인할 수 없었던 일부 이름(전문기술 분류, 평판 상인 등)은 비공식 번역입니다.
+    틀린 이름을 알려 주시면 고치겠습니다.
+
+## 주요 기능
+
+- **탭 5개**: 던전·공격대 / 전문기술 / 평판 / PvP / 수집품. 각 탭은 처음 누를 때 해당 AtlasLoot 모듈을 불러옵니다.
+- **진영·방어구 종류 전환**: 얼라이언스/호드, 사슬/판금 등이 나뉜 표는 전리품 칸 위 버튼으로 바꿉니다.
+- **전리품 보기 2가지**: 아이콘 보기(원본과 같은 배치)와 목록 보기. 고른 방식은 저장됩니다.
+- **세트 펼치기**: 수집품의 세트 이름을 누르면 부위가 펼쳐집니다.
+- **도안 결과물**: 제작 주문과 도안 아이템 바로 아래 줄에 만들어지는 아이템이 나오고, Shift+클릭으로 링크할 수 있습니다.
+- **던전·보스 검색**: 보스 이름으로 찾으면 던전 아래에 그 보스 줄이 나오고, 누르면 바로 그 보스로 갑니다.
+- **아이템 이름 검색**: 지금 탭 전체에서 아이템을 찾아 `던전 › 보스` 별로 보여 줍니다.
+- 아이템 툴팁, Shift+클릭 채팅 링크, Ctrl+클릭 미리보기.
+- 창 오른쪽 위 `AtlasLoot 원본` 버튼으로 원본 창도 언제든 열 수 있습니다.
+
+## 지원 언어
+
+- **한국어 클라이언트**: 화면 문구와 던전·보스·분류 이름이 모두 한글입니다. 이 애드온의 핵심 기능입니다.
+- **그 밖의 클라이언트(영어 등)**: 화면 문구는 영어이고, 이름은 AtlasLoot Continued 가 주는 원문 그대로 나옵니다.
+  번역 없이 3단 화면, 검색, 세트 펼치기 같은 기능만 쓰게 됩니다.
+- 아이템 이름과 툴팁은 게임이 주는 것이라 항상 **클라이언트 언어**를 따릅니다.
+
+## 명령어
+
+| 명령 | 설명 |
+| --- | --- |
+| `/alk` (또는 `/아틀라스`) | 창 열기/닫기 |
+| `/alk mmb` | 미니맵 버튼 보이기/숨기기 |
+| `/alk scale 0.9` | 창 크기 (0.5 ~ 2) |
+| `/alk reset` | 창 위치 초기화 |
+| `/alk 검수` | 보스·던전 한글 이름을 게임 이름과 비교 (한국어 클라이언트, 인스턴스 밖) |
+
+미니맵 버튼: 왼쪽 클릭 = 창, 오른쪽 클릭 = 원본 AtlasLoot 창.
+
+## 설치
+
+1. **AtlasLoot Continued** 를 먼저 설치합니다. 확인한 버전: 3.7.0 (13014), WoW Forever 1.60.1.
+2. `MiniAtlasLootCompact` 폴더를 `World of Warcraft\_forever_\Interface\AddOns\` 에 넣습니다.
+
+AtlasLoot 이 크게 업데이트되면 내부 구조가 바뀌어 동작하지 않을 수 있습니다.
+
+## 출처와 라이선스
+
+- 전리품 데이터와 클래식 한글 번역: **AtlasLoot Continued** (Okrah, Lag and contributors), GPL v2.
+  이 애드온은 원본 데이터를 게임 안에서 읽기만 하고, 원본 파일은 고치지 않습니다.
+- 이 애드온도 **GPL v2** 로 배포합니다.
+- World of Warcraft 는 Blizzard Entertainment 의 상표입니다.
+
+---
+
+# Mini AtlasLoot Compact (Korean)
+
+**AtlasLoot Continued for WoW Forever — fully in Korean, on one screen.**
+
+This addon reads the loot data of AtlasLoot Continued as is, shows **every dungeon, boss and category name in Korean**,
+and lays it out in a compact three-column window: `Dungeon | Boss | Loot`.
+
+> Unofficial addon, not affiliated with the AtlasLoot Continued authors (Okrah, Lag).
+> **Requires AtlasLoot Continued to be installed separately.**
+
+## How is it different from the original?
+
+On a Korean client, the original AtlasLoot Continued shows the dungeons and bosses added in Forever **in English**,
+because they have no Korean translation yet. This addon shows those names **in Korean as well**.
+
+| | AtlasLoot Continued (original) | Mini AtlasLoot Compact |
+| --- | --- | --- |
+| New Forever dungeons | The Drowned City, Krol'dok Stronghold, Shaper's Terrace … | 가라앉은 도시, 크롤도크 보루, 구체자의 정원 … |
+| New Forever bosses | Captain Dreadrise, Deathless Marrow, Min'loth the Serpent … | 대장 드레드라이즈, 죽지 않는 골수 구체, 독사 민로스 … |
+| Layout | Pick module and dungeon from drop-down menus | Tabs + three lists; all 34 dungeons fit without scrolling |
+| Dungeon list | Level range | Sorted by recommended level, colored by your level, `신규` (new) tag on Forever dungeons |
+| Boss list | Name | Number, level, rare/elite marker |
+
+### Where do the Korean names come from?
+
+- Classic dungeons and bosses: the official Korean translation that ships with AtlasLoot Continued.
+- New Forever dungeons and bosses: checked one by one against the names the game itself uses.
+  - Dungeon names were compared with the in-game **Dungeon Finder**.
+  - Boss names were compared with the **NPC names the game returns**. Anyone can re-run this with `/alk 검수` (or `/alk check`).
+  - A few names the game does not expose (profession categories, faction vendors, etc.) are unofficial translations.
+    Corrections are welcome.
+
+## Features
+
+- **Five tabs**: Dungeons & Raids / Crafting / Factions / PvP / Collections. Each tab loads its AtlasLoot module on first use.
+- **Faction and armor-type switch**: tables split by Alliance/Horde or mail/plate get buttons above the loot column.
+- **Two loot views**: icon view (same layout as the original) and list view. Your choice is saved.
+- **Expandable sets**: click a set in Collections to show its pieces.
+- **Crafted results**: recipes and recipe items show the item they create on the line below, linkable with Shift+click.
+- **Dungeon and boss search**: a matching boss appears under its dungeon; click it to jump there.
+- **Item name search**: searches the whole current tab and groups results by `Dungeon › Boss`.
+- Item tooltips, Shift+click to link in chat, Ctrl+click to preview.
+- The `AtlasLoot 원본` button (top right) opens the original AtlasLoot window at any time.
+
+## Languages
+
+- **Korean client**: the interface and every dungeon, boss and category name are in Korean. This is the main point of the addon.
+- **Any other client (English, etc.)**: the interface is in English and names are shown exactly as AtlasLoot Continued provides them.
+  You get the compact three-column layout, searches and expandable sets without any translation.
+- Item names and tooltips come from the game, so they always follow the **client language**.
+
+## Commands
+
+| Command | Description |
+| --- | --- |
+| `/alk` (or `/아틀라스`) | Open/close the window |
+| `/alk mmb` | Show/hide the minimap button |
+| `/alk scale 0.9` | Window scale (0.5 – 2) |
+| `/alk reset` | Reset window position |
+| `/alk check` (or `/alk 검수`) | Compare the Korean boss and dungeon names with the game's names (Korean client only, outside instances) |
+
+Minimap button: left click = window, right click = original AtlasLoot window.
+
+## Installation
+
+1. Install **AtlasLoot Continued** first. Tested with 3.7.0 (13014) on WoW Forever 1.60.1.
+2. Put the `MiniAtlasLootCompact` folder in `World of Warcraft\_forever_\Interface\AddOns\`.
+
+A major AtlasLoot update may change its internals and break this addon.
+
+## Credits and license
+
+- Loot data and classic Korean translations: **AtlasLoot Continued** (Okrah, Lag and contributors), GPL v2.
+  This addon only reads the original data in game and never modifies its files.
+- This addon is also released under **GPL v2**.
+- World of Warcraft is a trademark of Blizzard Entertainment.

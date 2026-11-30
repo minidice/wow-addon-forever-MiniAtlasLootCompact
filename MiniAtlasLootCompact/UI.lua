@@ -11,6 +11,8 @@ local FONT_CANDIDATES = { "Fonts\\2002.TTF", "Fonts\\2002B.TTF", "Fonts\\K_Paget
 local fontPath
 function UI.FontPath()
 	if fontPath then return fontPath end
+	-- 영어 화면은 게임 기본 글꼴 그대로
+	if not ns.KO then fontPath = STANDARD_TEXT_FONT return fontPath end
 	local probe = UIParent:CreateFontString(nil, "OVERLAY")
 	for _, path in ipairs(FONT_CANDIDATES) do
 		local ok = probe:SetFont(path, 12, "")

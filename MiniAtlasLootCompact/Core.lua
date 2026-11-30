@@ -120,7 +120,7 @@ local function UpdateDungeonRow(row, d)
 	if d.sub then
 		-- 검색: 이름이 맞은 보스를 던전 아래에 한 칸 들여서
 		row.name:SetPoint("LEFT", 20, 0)
-		row.name:SetText("└ "..d.text)
+		row.name:SetText(L.SUB_MARK..d.text)
 		row.name:SetTextColor(C.sub[1], C.sub[2], C.sub[3])
 		row.name:Show() row.lvl:Hide() row.badge:Hide()
 		UI.SetSelected(row, not search and d.bossIndex ~= nil and d.key == state.dungeon and d.bossIndex == state.boss)
@@ -513,9 +513,9 @@ local function UpdateTitle()
 	end
 	local bossName
 	for _, b in ipairs(state.bosses) do if state.boss and b.index == state.boss then bossName = b.kr break end end
-	frame.crumb:SetText(d.kr..(bossName and ("  |cff888888›|r  "..bossName) or ""))
+	frame.crumb:SetText(d.kr..(bossName and ("  |cff888888"..L.ARROW.."|r  "..bossName) or ""))
 	local lv = LevelText(d.level)
-	frame.crumbSub:SetText((d.kr ~= d.en and d.en or "")..(lv ~= "" and ("   레벨 "..lv) or ""))
+	frame.crumbSub:SetText((d.kr ~= d.en and d.en or "")..(lv ~= "" and ("   "..L.LEVEL.." "..lv) or ""))
 end
 
 -- 난이도 버튼 (오른쪽 칸 위). 고를 것이 2개 이상일 때만 보인다
@@ -557,7 +557,7 @@ local function RebuildItems(keepOffset)
 			grid = Data.BuildFlatGrid(res, search.open)
 		end
 	elseif items.error then
-		list = { { header = true, text = "오류: "..tostring(items.error) } }
+		list = { { header = true, text = L.ERROR..tostring(items.error) } }
 		grid = list
 	elseif #items == 0 then
 		list = { { header = true, text = L.EMPTY } }
@@ -955,7 +955,7 @@ local function BuildFrame()
 		x:SetPoint("RIGHT", -1, 0)
 		x.text = UI.Text(x, 13, C.sub, "CENTER")
 		x.text:SetAllPoints()
-		x.text:SetText("×")
+		x.text:SetText(L.CLEAR_MARK)
 		x:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 1, 1) end)
 		x:SetScript("OnLeave", function(self) self.text:SetTextColor(C.sub[1], C.sub[2], C.sub[3]) end)
 		x:SetScript("OnClick", function()

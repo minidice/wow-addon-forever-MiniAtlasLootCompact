@@ -40,6 +40,12 @@ WoW Forever 용 **AtlasLoot Continued** 의 루트 데이터를 한글 이름과
 - 아이템에 마우스를 올리면 툴팁, Shift+클릭은 채팅 링크, Ctrl+클릭은 미리보기입니다.
 - 창 오른쪽 위 `AtlasLoot 원본` 버튼(또는 미니맵 버튼 오른쪽 클릭)을 누르면 원본 AtlasLoot Continued 창이 열립니다.
 
+## 언어
+
+- 한국어 클라이언트: 화면 문구와 던전·보스·분류 이름이 모두 한글.
+- 그 밖의 클라이언트: 화면 문구는 영어, 이름은 AtlasLoot Continued 원문 그대로 (한글 사전을 쓰지 않음). `/alk 검수` 는 한국어 클라이언트용.
+- 아이템 이름·툴팁은 항상 게임 클라이언트 언어.
+
 ## 출처와 라이선스
 
 - 루트 데이터와 한글 번역 대부분: **AtlasLoot Continued** (Okrah, Lag and contributors), GPL v2.

@@ -71,6 +71,9 @@
 > 던전: 검은심연 나락, 크롤도크 보루.
 > 검증: `tests/test7.py`. 게임에서 볼 것: 처음 보는 NPC 도 서버가 이름을 주는지, 파티 찾기 이름이 `GetLFGDungeonInfo` 로 나오는지.
 
+> **영어 클라이언트 (2026-11-30)**: koKR 이 아니면 화면 문구는 영어(`Labels.lua` 끝), 이름은 AtlasLoot 원문 그대로
+> (한글 사전 `ns.KR`/`NPC_KR`/`AREA_KR` 등을 비운다), 글꼴은 게임 기본. `└ › ×` 도 문구 표로 (`- > x`). 검증: `tests/test8.py`.
+
 1. **탭 추가**: 던전·공격대 / 전문기술 / 평판 / PvP / 수집품
    - 모듈: `AtlasLootContinued_DungeonsAndRaids`, `_Crafting`, `_Factions`, `_PvP`, `_Collections`
    - 각 모듈의 data 파일 구조가 던전과 다를 수 있으니 먼저 확인 (Faction/Profession/Set 버튼 타입: 원본 `Button/*_type.lua`)
