@@ -2,6 +2,16 @@
 
 새 버전은 이 파일 맨 위에 덧붙입니다. (한글 / English)
 
+## 1.0.1 (2026-11-30)
+
+- 수집품 > 던전 세트에 `던전 세트 2 (Forever)` 추가: Forever 티어 0.5 세트를 직업·역할별로 (예: 성령의 철권). 원본 AtlasLoot 에는 Forever 에서 안 보이는 세트입니다.
+- 애드온 목록: 이름에서 `(한글)` 을 빼고, `?` 대신 미니맵 버튼과 같은 아이콘
+
+## 1.0.1 (2026-11-30)
+
+- Collections > Dungeon Sets: new `Dungeon Set 2 (Forever)` row with the Forever Tier 0.5 sets per class and role (e.g. Soulforge Fists). AtlasLoot does not show these sets on Forever.
+- Addon list: `(한글)` removed from the name; the `?` icon is now the same book icon as the minimap button
+
 ## 1.0.0 – 첫 배포 (2026-11-30)
 
 - AtlasLoot Continued 전리품을 `던전 | 보스 | 전리품` 3단 한 화면으로

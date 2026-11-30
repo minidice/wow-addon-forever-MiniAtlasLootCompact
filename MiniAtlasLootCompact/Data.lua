@@ -326,6 +326,11 @@ function Data:BuildBossList(key)
 			tinsert(entry.extra and extras or bosses, entry)
 		end
 	end
+	-- 원본에 없는 줄 (Data.EXTRA): 원본 줄 뒤 번호를 쓴다
+	local byKey = self.EXTRA[self.MODULE]
+	for n, x in ipairs(byKey and byKey[key] or {}) do
+		tinsert(bosses, { index = #c.items + n, en = x.en, kr = x.name, added = true })
+	end
 	local list = {}
 	local numbered = self.tab.numbered
 	for n, b in ipairs(bosses) do
@@ -413,15 +418,69 @@ local function factionName(id)
 end
 
 -- 세트 부위 아이템 ID 목록 (원본은 숫자, 가끔 "item:123:..." 문자열)
-function Data.SetItems(setID)
+-- 역할별 부위가 따로 있는 세트(티어 0.5 등)는 원본 목록이 0 으로 나뉜다. part = 몇 번째 묶음 (없으면 전부)
+function Data.SetItems(setID, part)
 	local items = call("ItemSet", "GetSetItems", setID)
 	if type(items) ~= "table" then return {} end
-	local out = {}
+	local out, n = {}, 1
 	for _, id in ipairs(items) do
 		if type(id) == "string" then id = tonumber(id:match("item:(%d+)") or id) end
-		if type(id) == "number" then out[#out + 1] = id end
+		if id == 0 then n = n + 1
+		elseif type(id) == "number" and (part == nil or part == n) then out[#out + 1] = id end
 	end
 	return out
+end
+
+-- 세트 한 줄. setKey = 펼침 상태와 검색에 쓰는 이름 (역할 묶음마다 다르다)
+local function setEntry(setID, index, part, role)
+	local name = call("ItemSet", "GetSetName", setID, true) or ("Set "..setID)
+	-- 역할은 세트 이름과 같은 등급 색으로 (원본 이름은 "|cff..이름|r")
+	if role then
+		local base = name:match("^(.*)|r$")
+		name = base and (base.." ("..role..")|r") or (name.." ("..role..")")
+	end
+	return {
+		setID = setID, part = part, setKey = part and (setID..":"..part) or setID, index = index,
+		name = name,
+		icon = call("ItemSet", "GetSetIcon", setID, true),
+		desc = call("ItemSet", "GetSetDescriptionString", setID),
+		count = #Data.SetItems(setID, part),
+	}
+end
+
+-- ---------------------------------------------------------------------------
+-- 원본에 없는 줄. Forever 티어 0.5 세트는 원본이 SoD 페이지(Collections/data-sod.lua)에만 넣어서
+-- Forever 에서는 안 보인다. 세트 데이터(ItemSet.lua)는 Forever 에서도 불러오므로, 여기에는 세트 번호와
+-- 부위 묶음 번호만 적는다 (아이템·이름·세트 효과는 원본과 게임이 준다).
+-- 세트마다 0 으로 나뉜 묶음 중 Forever 에 있는 것만 (ForeverDungeonJournal 의 Forever 세트 목록과 대조).
+-- 원본이 Forever 용 던전 세트 페이지(DungeonSetsForever)를 만들면 DungeonSets 가 안 보이게 되어 이 줄도 사라진다.
+--   { 칸 번호(아이콘 보기 배치: 1~15 왼쪽, 16~30 오른쪽. 18줄이 한 화면에 들도록 빈칸 없이 9줄), 세트 번호, 묶음 번호, 역할 }
+-- ---------------------------------------------------------------------------
+Data.EXTRA = {
+	AtlasLootContinued_Collections = {
+		DungeonSets = {
+			{ name = L.FOREVER_T05, en = "Dungeon Set 2 (Forever)", sets = {
+				{ 1, 1778, 1, "MELEE" }, { 2, 1778, 2, "TANK" },                          -- 전사
+				{ 3, 1673, 1, "MELEE" }, { 4, 1673, 2, "HEALER" }, { 5, 1673, 3, "TANK" }, -- 성기사
+				{ 6, 1669, 1 },                                                             -- 사냥꾼
+				{ 7, 1676, 1 },                                                             -- 도적
+				{ 8, 1675, 1, "CASTER" }, { 9, 1675, 2, "HEALER" },                       -- 사제
+				{ 16, 1679, 1, "CASTER" }, { 17, 1679, 2, "MELEE" }, { 18, 1679, 3, "HEALER" }, -- 주술사
+				{ 19, 1671, 1 },                                                            -- 마법사
+				{ 20, 1681, 1 },                                                            -- 흑마법사
+				{ 21, 1667, 1, "CASTER" }, { 22, 1667, 2, "MELEE" }, { 23, 1667, 3, "HEALER" }, { 24, 1667, 4, "TANK" }, -- 드루이드
+			} },
+		},
+	},
+}
+
+-- key 칸의 bossIndex 번째 줄이 원본에 없는 줄이면 그 정의
+function Data:ExtraEntry(key, bossIndex)
+	local byKey = self.EXTRA[self.MODULE]
+	local extra = byKey and byKey[key]
+	local c = extra and self:GetContent(key)
+	if not c or type(bossIndex) ~= "number" then return nil end
+	return extra[bossIndex - #c.items]
 end
 
 -- 도안(제조법 아이템)이면 만들어지는 아이템 ID. 원본 Recipe 표: [도안] = { 전문기술, 숙련도, 제작 주문 }
@@ -456,6 +515,14 @@ end
 -- 반환: list 또는 nil, 오류문
 function Data:BuildItemList(key, bossIndex, npcID, diff)
 	local A = AL()
+	local x = self:ExtraEntry(key, bossIndex)
+	if x then
+		local list = {}
+		for _, s in ipairs(x.sets) do
+			tinsert(list, setEntry(s[2], s[1], s[3], s[4] and ns.L.ROLE[s[4]]))
+		end
+		return list
+	end
 	local c = self:GetContent(key)
 	if not c or not c.items[bossIndex] then return nil, "no boss" end
 	diff = diff or self:DefaultDifficulty(key, bossIndex)
@@ -493,13 +560,7 @@ function Data:BuildItemList(key, bossIndex, npcID, diff)
 		})
 	end
 	local function addSet(setID, index)
-		tinsert(list, {
-			setID = setID, index = index,
-			name = call("ItemSet", "GetSetName", setID, true) or ("Set "..setID),
-			icon = call("ItemSet", "GetSetIcon", setID, true),
-			desc = call("ItemSet", "GetSetDescriptionString", setID),
-			count = #Data.SetItems(setID),
-		})
+		tinsert(list, setEntry(setID, index))
 	end
 
 	for _, e in ipairs(rows) do
@@ -532,13 +593,13 @@ function Data:BuildItemList(key, bossIndex, npcID, diff)
 	return list
 end
 
--- 한 줄 아래에 붙는 하위 줄: 펼친 세트의 부위, 도안/제작 주문이 만드는 아이템. open = { [setID] = true }
+-- 한 줄 아래에 붙는 하위 줄: 펼친 세트의 부위, 도안/제작 주문이 만드는 아이템. open = { [setKey] = true }
 -- 하위 줄은 piece = true (한 칸 들여쓰기). 세트 줄과 헷갈리지 않게 setID 대신 ofSet 을 쓴다
 local function children(e, open)
 	local out = {}
-	if e.setID and open and open[e.setID] then
-		for _, id in ipairs(Data.SetItems(e.setID)) do
-			tinsert(out, { itemID = id, piece = true, ofSet = e.setID })
+	if e.setID and open and open[e.setKey] then
+		for _, id in ipairs(Data.SetItems(e.setID, e.part)) do
+			tinsert(out, { itemID = id, piece = true, ofSet = e.setKey })
 		end
 	end
 	if e.made then tinsert(out, { itemID = e.made, piece = true, madeBy = e.spellID or e.itemID }) end
@@ -666,8 +727,8 @@ function Data:GetSearchIndex()
 						if not items then idx.complete = false end
 						for _, e in ipairs(items or {}) do
 							if e.setID then
-								add(e, "s"..e.setID)
-								for _, id in ipairs(Data.SetItems(e.setID)) do add({ itemID = id, inSet = e.setID }, "i"..id) end
+								add(e, "s"..e.setKey)
+								for _, id in ipairs(Data.SetItems(e.setID, e.part)) do add({ itemID = id, inSet = e.setKey }, "i"..id) end
 							elseif e.spellID then
 								add(e, "p"..e.spellID)
 							elseif e.itemID then

@@ -305,8 +305,8 @@ local function ItemButtonScripts(btn)
 		if d and d.go then ns.GoTo(d.go) return end
 		if not d or d.header then return end
 		if d.setID then
-			if IsControlKeyDown and IsControlKeyDown() then DressUp(Data.SetItems(d.setID))
-			else ns.ToggleSet(d.setID) end
+			if IsControlKeyDown and IsControlKeyDown() then DressUp(Data.SetItems(d.setID, d.part))
+			else ns.ToggleSet(d.setKey) end
 			return
 		end
 		if d.spellID and IsShiftKeyDown and IsShiftKeyDown() then
@@ -344,7 +344,7 @@ local function FillItem(cell, d)
 	if d.setID then -- 세트: 이름(원본이 등급 색을 넣어 줌), [+]/[-], 부위 수
 		cell.icon:SetTexture(IconPath(d.icon))
 		local open = search and search.open or state.openSets
-		cell.name:SetText((open[d.setID] and L.SET_CLOSE or L.SET_OPEN).." "..(d.name or ""))
+		cell.name:SetText((open[d.setKey] and L.SET_CLOSE or L.SET_OPEN).." "..(d.name or ""))
 		cell.name:SetTextColor(1, 1, 1)
 		cell.sub:SetText(d.desc or format(L.SET_PIECES, d.count or 0))
 		if cell.iconBorder then cell.iconBorder:SetColorTexture(0.64, 0.21, 0.93, 1) end
@@ -598,10 +598,10 @@ function ns.SelectDifficulty(diff)
 	ns.SelectBoss(state.boss, diff)
 end
 
--- 세트 부위 펼치기/접기
-function ns.ToggleSet(setID)
+-- 세트 부위 펼치기/접기. setKey = 세트 줄의 setKey (역할 묶음이 있으면 "세트:묶음")
+function ns.ToggleSet(setKey)
 	local open = search and search.open or state.openSets
-	if open[setID] then open[setID] = nil else open[setID] = true end
+	if open[setKey] then open[setKey] = nil else open[setKey] = true end
 	RebuildItems(true)
 end
 
@@ -741,7 +741,7 @@ function ns.ItemSearch(text)
 			for _, e in ipairs(g.entries) do
 				local ok, w = Data.MatchEntry(e, q, ItemName)
 				if w then wait = wait + 1 end
-				if ok and e.setID then setHit[e.setID] = true end
+				if ok and e.setID then setHit[e.setKey] = true end
 				-- 세트 이름이 맞았으면 그 부위는 따로 넣지 않는다 (세트를 펼치면 나온다)
 				if ok and not (e.inSet and setHit[e.inSet]) then
 					if count >= MAX_RESULTS then over = true

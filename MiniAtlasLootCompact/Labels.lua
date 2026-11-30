@@ -85,6 +85,9 @@ ns.L = {
 	-- 세트: 누르면 부위를 펼친다
 	SET_OPEN = "|cff66ccff[+]|r", SET_CLOSE = "|cff66ccff[-]|r",
 	SET_PIECES = "부위 %d개",
+	-- Forever 티어 0.5 (수집품 > 던전 세트 아래 줄) 와 역할별 부위 묶음
+	FOREVER_T05 = "던전 세트 2 (Forever)",
+	ROLE = { MELEE = "근접", TANK = "방어", HEALER = "치유", CASTER = "주문" },
 	HELP_SET = "|cff888888클릭: 부위 펼치기/접기 · Ctrl+클릭: 미리보기|r",
 	HELP_SPELL = "|cff888888Shift+클릭: 채팅에 제작 링크 · Ctrl+클릭: 미리보기|r",
 	-- 왼쪽 검색: 보스 이름이 맞으면 던전 아래에 보스 줄
@@ -194,6 +197,8 @@ if not ns.KO then
 		MODULE_FAIL_TAB = "Could not load the AtlasLoot Continued [%s] module: %s",
 		SET_OPEN = "|cff66ccff[+]|r", SET_CLOSE = "|cff66ccff[-]|r",
 		SET_PIECES = "%d pieces",
+		FOREVER_T05 = "Dungeon Set 2 (Forever)",
+		ROLE = { MELEE = "Melee", TANK = "Tank", HEALER = "Healer", CASTER = "Caster" },
 		HELP_SET = "|cff888888Click: show/hide pieces · Ctrl+click: preview|r",
 		HELP_SPELL = "|cff888888Shift+click: link the recipe in chat · Ctrl+click: preview|r",
 		MORE = "... %d more",

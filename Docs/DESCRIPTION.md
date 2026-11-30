@@ -3,7 +3,7 @@ Summary: Compact 3-column loot browser for AtlasLoot Continued on WoW Forever. O
 Categories: Boss Encounters (main), Professions, Arena
 -->
 
-# Mini AtlasLoot Compact (한글)
+# Mini AtlasLoot Compact
 
 **WoW Forever 용 AtlasLoot Continued 를 한글로, 한 화면에.**
 
@@ -82,7 +82,7 @@ AtlasLoot 이 크게 업데이트되면 내부 구조가 바뀌어 동작하지 
 
 ---
 
-# Mini AtlasLoot Compact (Korean)
+# Mini AtlasLoot Compact
 
 **AtlasLoot Continued for WoW Forever — fully in Korean, on one screen.**
 

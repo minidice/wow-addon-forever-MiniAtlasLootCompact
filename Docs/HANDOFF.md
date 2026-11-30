@@ -76,6 +76,13 @@
 > **영어 클라이언트 (2026-11-30)**: koKR 이 아니면 화면 문구는 영어(`Labels.lua` 끝), 이름은 AtlasLoot 원문 그대로
 > (한글 사전 `ns.KR`/`NPC_KR`/`AREA_KR` 등을 비운다), 글꼴은 게임 기본. `└ › ×` 도 문구 표로 (`- > x`). 검증: `tests/test8.py`.
 
+> **Forever 티어 0.5 (2026-11-30, v1.0.1)**: 수집품 > 던전 세트에 `던전 세트 2 (Forever)` 줄 추가 (`Data.EXTRA`, 원본에 없는 줄).
+> 원본은 이 세트(예: 성령의 철권 226982)를 SoD 페이지 `Collections/data-sod.lua` 에만 넣어 Forever toc 에서는 안 보인다.
+> 세트 데이터(`ItemSet.lua` 1667~1681, 1778)는 Forever 에서도 있으므로 세트 번호 + 부위 묶음 번호만 적는다. 원본 세트 목록은 역할별 묶음을 `0` 으로 나눈다
+> (`Data.SetItems(setID, part)`). 묶음 중 Forever 에 있는 18개만 (ForeverDungeonJournal `TierSets.lua` SETS2 와 대조, SoD 전용 5개 제외).
+> 세트 줄마다 `setKey`("1673:2") 로 펼침·검색. 원본에 `DungeonSetsForever` 가 생기면 `DungeonSets` 가 숨겨져 이 줄도 사라진다.
+> 클래식 `던전 세트 2`(511~519, 아이템 21994~)가 Forever 에서 실제로 쓰이는지는 게임에서 확인 못 함. 검증: `tests/test9.py`.
+
 1. **탭 추가**: 던전·공격대 / 전문기술 / 평판 / PvP / 수집품
    - 모듈: `AtlasLootContinued_DungeonsAndRaids`, `_Crafting`, `_Factions`, `_PvP`, `_Collections`
    - 각 모듈의 data 파일 구조가 던전과 다를 수 있으니 먼저 확인 (Faction/Profession/Set 버튼 타입: 원본 `Button/*_type.lua`)
