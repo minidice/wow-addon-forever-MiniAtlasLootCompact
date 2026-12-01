@@ -83,6 +83,20 @@
 > 세트 줄마다 `setKey`("1673:2") 로 펼침·검색. 원본에 `DungeonSetsForever` 가 생기면 `DungeonSets` 가 숨겨져 이 줄도 사라진다.
 > 클래식 `던전 세트 2`(511~519, 아이템 21994~)가 Forever 에서 실제로 쓰이는지는 게임에서 확인 못 함. 검증: `tests/test9.py`.
 
+> **툴팁 출처 줄 한글 (2026-12-02, 미배포)**: `SourceTip.lua`. 원본 `Addons/Sources.lua` 가 아이템 툴팁에 붙이는 줄
+> (`TT_F = "%s |cFF00ccff%s|r"`, 내용 `던전 - 보스 <난이도> (드롭률%)`, 이름은 `ItemDB:GetNameData_UNSAFE` = `GetName(true)`/`GetNameForItemTable(보스, true)`)
+> 의 Forever 신규 이름이 영어라서, 툴팁 `AddLine` 뒤(hooksecurefunc)에 방금 넣은 줄 글자만 한글로 바꾼다. 원본 기능은 끄지 않는다(원본 설정을 따름, 중복 없음).
+> 번역 표는 던전 탭 목록에서 (원본 이름 → 우리 한글, `던전 - 보스` 와 `던전` 단독), 긴 것부터. 색 시작 바로 뒤에서만, 다음 글자가 끝/빈칸/`|`/줄바꿈일 때만 바꾼다.
+> 한국어 클라이언트만, `/alk 툴팁` 으로 끄기 (`MiniAtlasLootCompactDB.sourceTip`). 걸어 두는 툴팁: GameTooltip, ItemRefTooltip, ShoppingTooltip1/2, AtlasLootTooltip.
+> 게임에서 볼 것: 줄이 실제로 바뀌는지, 한글이 길어져 잘리지 않는지. 검증: `tests/test10.py`.
+
+> **공용 목록 (2026-12-02, 미배포)**: 원본은 열쇠 목록 `KEYS` 하나를 던전 10곳(죽음의 폐광, 붉은십자군 4, 혈투의 전장 3, 스칼로맨스, 스트라솔름)에,
+> 혈투의 전장 도서 `DM_BOOKS` 를 3곳에 같은 Lua 테이블로 붙인다 (클래식 data.lua 도 같음, 원본 설계라 원작자 요청은 안 함). 죽음의 폐광이 레벨이 가장 낮아 열쇠가 거기 몰려 보였다.
+> `Data:BuildContentList` 가 서로 다른 곳(MapID, 없으면 칸 키) 2곳 이상이 같이 쓰는 테이블을 찾아 각 던전 가운데 칸에서 빼고(`Data:SharedTables`),
+> 맨 아래 `기타 목록` 머리글 + 공용 줄(키 `__shared:<원본 칸>:<번호>`, `d.shared = true`)로 둔다. `GetContent`/`GetDifficulties`/`BuildItemList` 는 `resolve` 로 원본 칸을 읽는다.
+> 같은 MapID 안에서만 같이 쓰는 도서는 그대로 두고, 아이템 검색에서만 한 번 (`도서 · 3곳 공용`, `L.SHARED_LIST`). `/alk 검수`·툴팁 번역 표는 공용 줄을 건너뛴다.
+> 41줄이 되어 창 높이 740 → 772. 게임에서 볼 것: 맨 아래까지 스크롤 없이 보이는지. 검증: `tests/test11.py`.
+
 1. **탭 추가**: 던전·공격대 / 전문기술 / 평판 / PvP / 수집품
    - 모듈: `AtlasLootContinued_DungeonsAndRaids`, `_Crafting`, `_Factions`, `_PvP`, `_Collections`
    - 각 모듈의 data 파일 구조가 던전과 다를 수 있으니 먼저 확인 (Faction/Profession/Set 버튼 타입: 원본 `Button/*_type.lua`)

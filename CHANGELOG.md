@@ -2,6 +2,18 @@
 
 새 버전은 이 파일 맨 위에 덧붙입니다. (한글 / English)
 
+## 다음 버전 (미배포)
+
+- 아이템 툴팁: AtlasLoot 출처 줄(`던전 - 보스`)의 Forever 신규 던전·보스 이름을 한글로 (예: The Drowned City - Zul'Alai → 가라앉은 도시 - 줄알라이). `/alk 툴팁` 으로 끄고 켭니다.
+- 열쇠: 원본이 던전 10곳에 똑같이 붙인 열쇠 목록을 각 던전(죽음의 폐광 등)에서 빼고, 던전 목록 맨 아래 `기타 목록 > 열쇠` 한 줄로 모았습니다. 창 높이를 조금 늘렸습니다.
+- 아이템 이름 검색: 혈투의 전장 세 구역이 같이 쓰는 도서 목록은 결과에 한 번만 `도서 · 3곳 공용` 으로 나옵니다.
+
+## Next version (unreleased)
+
+- Item tooltips: the AtlasLoot source line (`Dungeon - Boss`) shows new Forever dungeon and boss names in Korean on Korean clients. `/alk tooltip` turns it off and on.
+- Keys: the key list AtlasLoot attaches to 10 dungeons is moved out of each dungeon (Deadmines etc.) into one `Other > Keys` entry at the bottom of the dungeon list. The window is a little taller.
+- Item search: the books list shared by the three Dire Maul wings shows once, as `Books · shared by 3 pages`.
+
 ## 1.0.1 (2026-11-30)
 
 - 수집품 > 던전 세트에 `던전 세트 2 (Forever)` 추가: Forever 티어 0.5 세트를 직업·역할별로 (예: 성령의 철권). 원본 AtlasLoot 에는 Forever 에서 안 보이는 세트입니다.

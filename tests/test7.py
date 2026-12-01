@@ -24,7 +24,7 @@ r = lua.eval('''function(ns)
   local single, group = {}, nil
   local game = {}
   for _, d in ipairs(list) do
-    if not d.header then
+    if not d.header and not d.shared then
       for _, b in ipairs(proxy:GetContent(d.key).items) do
         if type(b) == "table" and b.npcID and type(b.name) == "string" then
           local kr = D.BossName(b, ns.Plain(b.name))
@@ -90,7 +90,7 @@ r = lua.eval('''function(ns)
     for _, s in ipairs(res.dungeonNotInLFG) do if s:find(firstD.key.." /", 1, true) == 1 then out.firstInLFG = false end end
     out.notInLFG = #res.dungeonNotInLFG
     out.dungeons = 0
-    for _, d in ipairs(list) do if not d.header then out.dungeons = out.dungeons + 1 end end
+    for _, d in ipairs(list) do if not d.header and not d.shared then out.dungeons = out.dungeons + 1 end end
   end
   out.chatWrong = heard("틀린게임이름") ~= nil
   out.chatDone = heard("같음") ~= nil

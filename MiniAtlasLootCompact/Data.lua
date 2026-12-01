@@ -155,6 +155,11 @@ local function isVisible(c, avail)
 		and (avail == nil or c.gameVersion == avail or c.gameVersion == 0)
 end
 
+-- 맨 아래 공용 목록 줄의 키 앞부분, 탭(모듈)마다 찾은 공용 목록, 가운데 칸 한 줄 만들기 (아래에서 정의)
+local SHARED_PREFIX = "__shared:"
+local sharedByModule = {}
+local bossEntry
+
 -- 왼쪽 칸 목록. { {header=true, text=...}, {key=..., kr=..., en=..., level={a,b,c}, isNew=bool, numBosses=n}, ... }
 function Data:BuildContentList()
 	local A = AL()
@@ -263,19 +268,78 @@ function Data:BuildContentList()
 		sort(groupOrder, function(a, b) return groupIndex[a] < groupIndex[b] end)
 	end
 
+	-- 여러 던전(서로 다른 MapID, MapID 가 없으면 서로 다른 칸)이 같이 쓰는 원본 목록(예: 던전 10곳의 "열쇠")은
+	-- 각 던전에서 빼고 목록 맨 아래 "기타 목록" 묶음에 한 줄로 둔다. 원본은 같은 Lua 테이블을 여러 칸에 붙인다.
+	-- 한 던전의 여러 칸만 같이 쓰는 목록(혈투의 전장 동·서·북의 "도서")은 그 던전 것이라 그대로 둔다.
+	local shared = { tables = {}, order = {} }
+	local count, seenAt, firstAt, order = {}, {}, {}, {}
+	for _, typ in ipairs(groupOrder) do
+		for _, d in ipairs(groups[typ]) do
+			local place = d.mapID or d.key
+			for i, t in ipairs(storage[d.key].items) do
+				if type(t) == "table" then
+					if not firstAt[t] then
+						firstAt[t] = { d.key, i }
+						seenAt[t] = {}
+						count[t] = 0
+						tinsert(order, t)
+					end
+					if not seenAt[t][place] then
+						seenAt[t][place] = true
+						count[t] = count[t] + 1
+					end
+				end
+			end
+		end
+	end
+	for _, t in ipairs(order) do
+		-- 보스 표가 아니라 덧붙인 목록(ExtraList: 열쇠 등)만. 보스가 던전에서 사라지면 안 된다
+		if count[t] > 1 and t.ExtraList then
+			local vkey = SHARED_PREFIX..firstAt[t][1]..":"..firstAt[t][2]
+			shared.tables[t] = vkey
+			tinsert(shared.order, { vkey = vkey, key = firstAt[t][1], index = firstAt[t][2], places = count[t] })
+		end
+	end
+	sharedByModule[self.MODULE] = shared
+
 	local list = {}
 	for _, typ in ipairs(groupOrder) do
 		tinsert(list, { header = true, text = T(typ), en = typ, count = #groups[typ] })
 		for _, d in ipairs(groups[typ]) do tinsert(list, d) end
+	end
+	if #shared.order > 0 then
+		tinsert(list, { header = true, text = ns.L.EXTRA, en = "Other", count = #shared.order })
+		for _, s in ipairs(shared.order) do
+			local c = storage[s.key]
+			local e = bossEntry(c, s.index, c.items[s.index])
+			tinsert(list, { key = s.vkey, en = e.en, kr = e.kr, isNew = false, numBosses = 1, shared = true, places = s.places })
+		end
 	end
 	return list
 end
 -- 예전 이름 (던전 탭)
 Data.BuildDungeonList = Data.BuildContentList
 
+-- 맨 아래 공용 목록 줄의 키 -> 원본 칸 키, 그 안의 번호 (키 자체에 적혀 있어 목록을 다시 만들지 않아도 된다)
+local function resolve(key)
+	if type(key) == "string" and key:sub(1, #SHARED_PREFIX) == SHARED_PREFIX then
+		local owner, index = key:sub(#SHARED_PREFIX + 1):match("^(.+):(%d+)$")
+		if owner then return owner, tonumber(index) end
+	end
+	return key, nil
+end
+Data.ResolveKey = resolve
+
 function Data:GetContent(key)
 	local storage = storageOf(self)
-	return storage and storage[key]
+	return storage and storage[(resolve(key))]
+end
+
+-- 이 탭에서 맨 아래로 옮긴 공용 목록 { [원본 테이블] = 공용 줄 키 }
+function Data:SharedTables()
+	if not sharedByModule[self.MODULE] then self:BuildContentList() end
+	local s = sharedByModule[self.MODULE]
+	return s and s.tables or {}
 end
 
 -- 보스 한글 이름: 게임 이름 표(NPC 번호, ns.NPC_KR) → 사전(ns.T). 앞뒤 빈칸은 뺀다
@@ -287,42 +351,57 @@ function Data.BossName(b, en)
 	return type(kr) == "string" and trim(kr) or kr
 end
 
--- 가운데 칸 목록. 일반 항목 먼저, 그다음 ExtraList(일반몹, 세트, 열쇠 등)
+-- 가운데 칸 한 줄 (원본 칸 c 의 i 번째 항목 b)
+function bossEntry(c, i, b) -- luacheck: ignore (위에서 local 로 선언)
+	local en = b.name
+	if type(en) ~= "string" then
+		local ok, n = pcall(c.GetNameForItemTable, c, i, true)
+		en = ok and n or ("#"..i)
+	end
+	en = plain(en)
+	local kr = Data.BossName(b, en)
+	if type(b.nameFormat) == "string" then
+		local pre = b.nameFormat:match("|c%x%x%x%x%x%x%x%x(.-):|r") or b.nameFormat:match("^(.-):")
+		if pre and pre ~= "" then
+			kr = T(plain(pre))..": "..kr
+			en = plain(pre)..": "..en
+		end
+	end
+	-- Level: 숫자, {최소, 최대}, 또는 999(해골 = 레벨 불명 보스)
+	local level = b.Level
+	if type(level) == "table" then
+		level = (type(level[1]) == "number" and type(level[2]) == "number") and { level[1], level[2] } or nil
+	elseif type(level) ~= "number" then
+		level = nil
+	end
+	return {
+		index = i, en = en, kr = kr,
+		level = level,
+		-- "rare" | "elite" | "quest" | ... (원본 ItemDB.lua SpecialMobList 와 같은 값)
+		special = type(b.specialType) == "string" and b.specialType or nil,
+		npcID = b.npcID,
+		extra = b.ExtraList and true or false,
+	}
+end
+
+-- 가운데 칸 목록. 일반 항목 먼저, 그다음 ExtraList(일반몹, 세트 등). 맨 아래로 옮긴 공용 목록(열쇠 등)은 빼고
 function Data:BuildBossList(key)
 	local c = self:GetContent(key)
 	if not c then return {} end
+	-- 맨 아래 공용 목록 줄: 그 목록 하나
+	local _, sharedIndex = resolve(key)
+	if sharedIndex then
+		local b = c.items[sharedIndex]
+		if type(b) ~= "table" then return {} end
+		local e = bossEntry(c, sharedIndex, b)
+		e.extra = false
+		return { e }
+	end
+	local moved = self:SharedTables()
 	local bosses, extras = {}, {}
 	for i, b in ipairs(c.items) do
-		if type(b) == "table" then
-			local en = b.name
-			if type(en) ~= "string" then
-				local ok, n = pcall(c.GetNameForItemTable, c, i, true)
-				en = ok and n or ("#"..i)
-			end
-			en = plain(en)
-			local kr = Data.BossName(b, en)
-			if type(b.nameFormat) == "string" then
-				local pre = b.nameFormat:match("|c%x%x%x%x%x%x%x%x(.-):|r") or b.nameFormat:match("^(.-):")
-				if pre and pre ~= "" then
-					kr = T(plain(pre))..": "..kr
-					en = plain(pre)..": "..en
-				end
-			end
-			-- Level: 숫자, {최소, 최대}, 또는 999(해골 = 레벨 불명 보스)
-			local level = b.Level
-			if type(level) == "table" then
-				level = (type(level[1]) == "number" and type(level[2]) == "number") and { level[1], level[2] } or nil
-			elseif type(level) ~= "number" then
-				level = nil
-			end
-			local entry = {
-				index = i, en = en, kr = kr,
-				level = level,
-				-- "rare" | "elite" | "quest" | ... (원본 ItemDB.lua SpecialMobList 와 같은 값)
-				special = type(b.specialType) == "string" and b.specialType or nil,
-				npcID = b.npcID,
-				extra = b.ExtraList and true or false,
-			}
+		if type(b) == "table" and not moved[b] then
+			local entry = bossEntry(c, i, b)
 			tinsert(entry.extra and extras or bosses, entry)
 		end
 	end
@@ -355,7 +434,7 @@ end
 -- { {id=, en=, kr=, uname=}, ... } (id 순)
 function Data:GetDifficulties(key, bossIndex)
 	local storage = storageOf(self)
-	local c = storage and storage[key]
+	local c = storage and storage[(resolve(key))]
 	local b = c and c.items[bossIndex]
 	if type(b) ~= "table" then return {} end
 	local list = {}
@@ -526,7 +605,7 @@ function Data:BuildItemList(key, bossIndex, npcID, diff)
 	local c = self:GetContent(key)
 	if not c or not c.items[bossIndex] then return nil, "no boss" end
 	diff = diff or self:DefaultDifficulty(key, bossIndex)
-	local ok, tab, typ = pcall(A.ItemDB.GetItemTable, A.ItemDB, self.MODULE, key, bossIndex, diff)
+	local ok, tab, typ = pcall(A.ItemDB.GetItemTable, A.ItemDB, self.MODULE, (resolve(key)), bossIndex, diff)
 	if not ok then return nil, tostring(tab) end
 	if type(tab) ~= "table" then return nil, tostring(tab) end
 	-- 원본 AddItemTableType 의 첫 칸: "Item" | "Profession" | "Set" | "Dummy"
@@ -704,12 +783,40 @@ function Data:GetSearchIndex()
 	-- 모듈을 아직 못 불러왔으면(전투 중 등) 빈 목록을 저장하지 않는다
 	if not self:IsLoaded() then return { groups = {}, complete = false } end
 	local idx = { groups = {}, complete = true }
-	for _, d in ipairs(self:BuildContentList()) do
+	local contents = self:BuildContentList()
+	-- 원본이 표 하나를 여러 칸에 같이 붙인 공용 목록(예: 던전 10곳의 "열쇠")은 검색 결과에 한 번만.
+	-- 같은 표(같은 Lua 테이블)를 쓰는 칸 수를 먼저 센다. 첫 칸(목록 순서상 맨 위)으로 가고, 머리글에 "던전 N곳 공용"
+	local shareCount, sharedDone = {}, {}
+	local function itemTable(key, index)
+		local c = self:GetContent(key)
+		local t = c and c.items[index]
+		return type(t) == "table" and t or nil
+	end
+	-- 화면의 가운데 칸 기준으로 센다 (맨 아래로 옮긴 공용 목록은 그 줄 한 곳에만 있다)
+	local bossLists = {}
+	for _, d in ipairs(contents) do
 		if not d.header then
-			for _, b in ipairs(self:BuildBossList(d.key)) do
-				if not b.header then
+			bossLists[d] = self:BuildBossList(d.key)
+			local inPage = {}
+			for _, b in ipairs(bossLists[d]) do
+				local t = not b.header and itemTable(d.key, b.index)
+				-- 칸 수를 센다 (한 칸에 같은 표가 두 번 있어도 한 곳)
+				if t and not inPage[t] then
+					inPage[t] = true
+					shareCount[t] = (shareCount[t] or 0) + 1
+				end
+			end
+		end
+	end
+	for _, d in ipairs(contents) do
+		if not d.header then
+			for _, b in ipairs(bossLists[d]) do
+				local t = not b.header and itemTable(d.key, b.index)
+				local shared = t and (shareCount[t] or 0) > 1
+				if not b.header and not (shared and sharedDone[t]) then
 					local g = { key = d.key, boss = b.index, entries = {}, diffOf = {}, diffName = {},
-						text = (b.kr == d.kr) and d.kr or (d.kr.."  "..L.ARROW.."  "..b.kr) }
+						text = shared and format(L.SHARED_LIST, b.kr, shareCount[t])
+							or (b.kr == d.kr) and d.kr or (d.kr.."  "..L.ARROW.."  "..b.kr) }
 					local seen, curDiff = {}, nil
 					local function add(e, k)
 						if seen[k] then return end
@@ -736,7 +843,11 @@ function Data:GetSearchIndex()
 							end
 						end
 					end
-					if #g.entries > 0 then tinsert(idx.groups, g) end
+					if #g.entries > 0 then
+						tinsert(idx.groups, g)
+						-- 공용 목록은 실제로 결과가 들어간 첫 칸 하나만 (첫 칸을 못 읽었으면 다음 칸으로)
+						if shared then sharedDone[t] = true end
+					end
 				end
 			end
 		end

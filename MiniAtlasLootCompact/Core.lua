@@ -20,6 +20,7 @@ local DEFAULTS = {
 	minimap = { hide = false, minimapPos = 200 },
 	scale = 1,
 	itemView = "icon", -- "icon" (2열 x 15행) | "list" (한 줄)
+	sourceTip = true, -- 아이템 툴팁의 AtlasLoot 출처 줄을 한글로 (SourceTip.lua)
 }
 
 local db
@@ -95,7 +96,8 @@ local function CreateDungeonRow(row)
 		if d.en ~= d.kr then GameTooltip:AddLine(d.en, 0.6, 0.6, 0.6) end
 		local lr = d.level
 		if lr and lr[1] and lr[2] and lr[3] then GameTooltip:AddLine(format(L.TT_LEVEL, lr[1], lr[2], lr[3]), 1, 1, 1) end
-		GameTooltip:AddLine(format(Data.tab.numbered and L.TT_BOSSES or L.TT_ENTRIES, d.numBosses or 0), 1, 1, 1)
+		if d.shared then GameTooltip:AddLine(format(L.SHARED_PLACES, d.places or 0), 1, 1, 1)
+		else GameTooltip:AddLine(format(Data.tab.numbered and L.TT_BOSSES or L.TT_ENTRIES, d.numBosses or 0), 1, 1, 1) end
 		if d.isNew then GameTooltip:AddLine(L.NEW, C.new[1], C.new[2], C.new[3]) end
 		GameTooltip:Show()
 	end
@@ -513,6 +515,7 @@ local function UpdateTitle()
 	end
 	local bossName
 	for _, b in ipairs(state.bosses) do if state.boss and b.index == state.boss then bossName = b.kr break end end
+	if bossName == d.kr then bossName = nil end -- "열쇠 › 열쇠" 처럼 같은 이름은 한 번만
 	frame.crumb:SetText(d.kr..(bossName and ("  |cff888888"..L.ARROW.."|r  "..bossName) or ""))
 	local lv = LevelText(d.level)
 	frame.crumbSub:SetText((d.kr ~= d.en and d.en or "")..(lv ~= "" and ("   "..L.LEVEL.." "..lv) or ""))
@@ -617,10 +620,15 @@ function ns.SelectDungeon(key, bossIndex, diff)
 	state.bosses = Data:BuildBossList(key)
 	bossList:SetData(state.bosses)
 	dungeonList:Refresh()
-	local first
+	local first, firstAny
 	for _, b in ipairs(state.bosses) do
-		if not b.header and (bossIndex == nil or b.index == bossIndex) then first = b.index break end
+		if not b.header then
+			firstAny = firstAny or b.index
+			if bossIndex == nil or b.index == bossIndex then first = b.index break end
+		end
 	end
+	-- 저장해 둔 항목이 이 칸에 없으면(예: 맨 아래로 옮긴 열쇠 목록) 첫 항목
+	first = first or firstAny
 	if first then ns.SelectBoss(first) else
 		state.boss = nil
 		state.items, state.diffs = {}, {}
@@ -644,7 +652,12 @@ local function MatchDungeon(d, q)
 	end
 	local found = {}
 	for _, b in ipairs(bosses) do
-		if not b.header and (b.kr:lower():find(q, 1, true) or b.en:lower():find(q, 1, true)) then found[#found + 1] = b end
+		-- 맨 아래 공용 목록 줄은 가운데 칸도 같은 이름 하나라 보스 줄을 따로 붙이지 않는다
+		if not b.header and not d.shared and (b.kr:lower():find(q, 1, true) or b.en:lower():find(q, 1, true)) then found[#found + 1] = b end
+	end
+	if d.shared and #bosses > 0 and not hit then
+		local b = bosses[1]
+		hit = (b.kr:lower():find(q, 1, true) or b.en:lower():find(q, 1, true)) and true or false
 	end
 	return hit, found
 end
@@ -796,7 +809,7 @@ end
 -- ---------------------------------------------------------------------------
 -- 창 만들기
 -- ---------------------------------------------------------------------------
-local W, H = 1040, 740 -- 던전 37개 + 머리글 2줄(16px)이 스크롤 없이 다 보이는 높이
+local W, H = 1040, 772 -- 던전 37개 + 머리글 2줄 + 맨 아래 "기타 목록 > 열쇠" 2줄(16px)이 스크롤 없이 다 보이는 높이
 local TOP = 64
 local COL1, COL2 = 250, 240
 local ROW_D, ROW_B, ROW_I = 16, 16, 16 -- 한 줄 행
@@ -1268,6 +1281,8 @@ SlashCmdList.MINIATLASLOOTCOMPACT = function(msg)
 		end
 	elseif msg == "검수" or msg == "check" then
 		ns.NameCheck.Run()
+	elseif msg == "툴팁" or msg == "tooltip" then
+		ns.SourceTip.Toggle()
 	elseif msg == "help" or msg == "?" then
 		print("|cffffd100Mini AtlasLoot Compact|r "..L.SLASH_HELP)
 	else

@@ -45,6 +45,7 @@ AtlasLoot Continued 의 전리품 데이터를 그대로 읽어서, **모든 던
 - **던전·보스 검색**: 보스 이름으로 찾으면 던전 아래에 그 보스 줄이 나오고, 누르면 바로 그 보스로 갑니다.
 - **아이템 이름 검색**: 지금 탭 전체에서 아이템을 찾아 `던전 › 보스` 별로 보여 줍니다.
 - 아이템 툴팁, Shift+클릭 채팅 링크, Ctrl+클릭 미리보기.
+- **툴팁 출처 줄 한글**: AtlasLoot 이 아이템 툴팁 아래에 붙이는 출처 줄(`던전 - 보스`)의 Forever 신규 이름도 한글로 바꿉니다. 원본 설정은 그대로 따릅니다.
 - 창 오른쪽 위 `AtlasLoot 원본` 버튼으로 원본 창도 언제든 열 수 있습니다.
 
 ## 지원 언어
@@ -63,6 +64,7 @@ AtlasLoot Continued 의 전리품 데이터를 그대로 읽어서, **모든 던
 | `/alk scale 0.9` | 창 크기 (0.5 ~ 2) |
 | `/alk reset` | 창 위치 초기화 |
 | `/alk 검수` | 보스·던전 한글 이름을 게임 이름과 비교 (한국어 클라이언트, 인스턴스 밖) |
+| `/alk 툴팁` | 아이템 툴팁의 출처 줄 한글 켜기/끄기 |
 
 미니맵 버튼: 왼쪽 클릭 = 창, 오른쪽 클릭 = 원본 AtlasLoot 창.
 
@@ -124,6 +126,7 @@ because they have no Korean translation yet. This addon shows those names **in K
 - **Dungeon and boss search**: a matching boss appears under its dungeon; click it to jump there.
 - **Item name search**: searches the whole current tab and groups results by `Dungeon › Boss`.
 - Item tooltips, Shift+click to link in chat, Ctrl+click to preview.
+- **Korean source line in tooltips**: the `Dungeon - Boss` line AtlasLoot adds under item tooltips is shown with Korean names for new Forever content too (Korean client). AtlasLoot's own settings still apply.
 - The `AtlasLoot 원본` button (top right) opens the original AtlasLoot window at any time.
 
 ## Languages
@@ -142,6 +145,7 @@ because they have no Korean translation yet. This addon shows those names **in K
 | `/alk scale 0.9` | Window scale (0.5 – 2) |
 | `/alk reset` | Reset window position |
 | `/alk check` (or `/alk 검수`) | Compare the Korean boss and dungeon names with the game's names (Korean client only, outside instances) |
+| `/alk tooltip` (or `/alk 툴팁`) | Turn the Korean source line in item tooltips on/off (Korean client only) |
 
 Minimap button: left click = window, right click = original AtlasLoot window.
 

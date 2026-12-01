@@ -76,7 +76,7 @@ end
 local function collect(D)
 	local bosses, byID, dungeons = {}, {}, {}
 	for _, d in ipairs(D:BuildContentList()) do
-		if not d.header then
+		if not d.header and not d.shared then -- 맨 아래 공용 목록 줄(열쇠 등)은 던전이 아니다
 			tinsert(dungeons, d)
 			local c = D:GetContent(d.key)
 			for i, b in ipairs(c and c.items or {}) do

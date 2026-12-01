@@ -118,7 +118,7 @@ r = lua.eval('''function(ns)
   out.emptyLR = ok and #l2 or tostring(l2)
   return out end''')(ns)
 
-check(r['heads'] == 'Dungeons,Raids', 'group order dungeons then raids: %s' % r['heads'])
+check(r['heads'] == 'Dungeons,Raids,Other', 'group order dungeons, raids, then the shared lists (keys): %s' % r['heads'])
 check(r['sorted'], 'dungeons sorted by level (first out of order: %s)' % r['unsorted'])
 check(r['seriesOk'], 'same-MapID dungeons are shown together (Scarlet Monastery 4, Blackrock Spire 2, Dire Maul 3)')
 check(r['countsOk'], 'header counts match entries')
