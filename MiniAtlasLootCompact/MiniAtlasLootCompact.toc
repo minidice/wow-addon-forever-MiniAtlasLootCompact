@@ -5,11 +5,11 @@
 ## Notes-koKR: AtlasLoot Continued 데이터를 한글 3단 화면(던전 | 보스 | 아이템)으로 보여주는 비공식 애드온. AtlasLoot Continued 필요. 원작자와 관계없음.
 ## IconTexture: Interface\Icons\INV_Misc_Book_09
 ## Author: Min (UI), AtlasLoot data by Okrah, Lag and contributors
-## Version: 1.0.1
+## Version: 1.1.0
 ## Dependencies: AtlasLootContinued
 ## SavedVariables: MiniAtlasLootCompactDB
 ## X-License: GPL v2
-## X-Credits: AtlasLoot Continued (Okrah, Lag and contributors) - loot data and Korean translations, GPL v2
+## X-Credits: AtlasLoot Continued (Okrah, Lag and contributors) - loot data and Korean translations, GPL v2. Backorder: Azeroth Commerce Rep Tracker (Legend) - Commerce Authority item IDs and Merchant's Favor prices
 ## X-Tested-With: AtlasLoot Continued 3.7.0 (13014)
 
 Dict.lua
@@ -19,3 +19,4 @@ UI.lua
 Core.lua
 Check.lua
 SourceTip.lua
+Extra_Commerce.lua

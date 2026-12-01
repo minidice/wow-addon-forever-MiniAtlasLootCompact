@@ -2,16 +2,18 @@
 
 새 버전은 이 파일 맨 위에 덧붙입니다. (한글 / English)
 
-## 다음 버전 (미배포)
+## 1.1.0 (2026-12-02)
 
 - 아이템 툴팁: AtlasLoot 출처 줄(`던전 - 보스`)의 Forever 신규 던전·보스 이름을 한글로 (예: The Drowned City - Zul'Alai → 가라앉은 도시 - 줄알라이). `/alk 툴팁` 으로 끄고 켭니다.
 - 열쇠: 원본이 던전 10곳에 똑같이 붙인 열쇠 목록을 각 던전(죽음의 폐광 등)에서 빼고, 던전 목록 맨 아래 `기타 목록 > 열쇠` 한 줄로 모았습니다. 창 높이를 조금 늘렸습니다.
+- 평판 > 기타 진영에 `아제로스 상업 관리국` (호드: 듀로타 보급 물류) 추가: 보상과 직업별 상인의 호의 도안 316개, 아이템 아래 호의 가격 · 요구 숙련도. 원본 AtlasLoot 에는 Forever 용 페이지가 없습니다. 데이터: Backorder (Legend).
 - 아이템 이름 검색: 혈투의 전장 세 구역이 같이 쓰는 도서 목록은 결과에 한 번만 `도서 · 3곳 공용` 으로 나옵니다.
 
-## Next version (unreleased)
+## 1.1.0 (2026-12-02)
 
 - Item tooltips: the AtlasLoot source line (`Dungeon - Boss`) shows new Forever dungeon and boss names in Korean on Korean clients. `/alk tooltip` turns it off and on.
 - Keys: the key list AtlasLoot attaches to 10 dungeons is moved out of each dungeon (Deadmines etc.) into one `Other > Keys` entry at the bottom of the dungeon list. The window is a little taller.
+- Factions > Secondary factions: new `Azeroth Commerce Authority` page (Horde: Durotar Supply and Logistics) with the rewards and 316 Merchant's Favor recipes, favor price and required skill under each item. AtlasLoot has no Forever page for it. Data: Backorder (Legend).
 - Item search: the books list shared by the three Dire Maul wings shows once, as `Books · shared by 3 pages`.
 
 ## 1.0.1 (2026-11-30)

@@ -243,7 +243,7 @@ end
 -- ---------------------------------------------------------------------------
 -- 오른쪽: 아이템 (아이콘 보기 2열 x 15행 / 목록 보기 한 줄)
 -- ---------------------------------------------------------------------------
-local function ItemSubLine(itemID, dropRate)
+local function ItemSubLine(itemID, dropRate, note)
 	local _, _, _, _, _, itemType, subType, _, equipLoc = GetItemInfo(itemID)
 	local parts = {}
 	if equipLoc and equipLoc ~= "" and ns.SLOT[equipLoc] then parts[#parts + 1] = ns.SLOT[equipLoc] end
@@ -256,6 +256,10 @@ local function ItemSubLine(itemID, dropRate)
 	local text = table.concat(parts, " · ")
 	if dropRate then
 		text = text..(text ~= "" and "  " or "").."|cffffd100"..format(L.DROP, tostring(dropRate)).."|r"
+	end
+	-- 원본에 없는 페이지의 덧붙임 (예: 상업 관리국 도안의 호의 가격 · 숙련도)
+	if note then
+		text = text..(text ~= "" and "  " or "").."|cffffd100"..note.."|r"
 	end
 	return text
 end
@@ -371,7 +375,7 @@ local function FillItem(cell, d)
 		cell.name:SetTextColor(r, g, b)
 		if cell.iconBorder then cell.iconBorder:SetColorTexture(r * 0.8, g * 0.8, b * 0.8, 1) end
 		-- 제작 주문이면 숙련도, 아니면 부위 · 종류 · 드랍률
-		cell.sub:SetText(d.spellID and (d.sub or "") or ItemSubLine(d.itemID, d.dropRate))
+		cell.sub:SetText(d.spellID and (d.sub or "") or ItemSubLine(d.itemID, d.dropRate, d.note))
 	else
 		cell.name:SetText(L.LOADING)
 		cell.name:SetTextColor(0.6, 0.6, 0.6)

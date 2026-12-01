@@ -67,6 +67,18 @@ r = lua.eval('''function(ns, ko)
   for _, f in ipairs(__frames) do scan(f, 0) end
   out.shownKorean = bad
 
+  -- 원본에 없는 평판 페이지(Extra_Commerce.lua, 있으면): 영어 이름과 "6000 Favor"
+  out.page = "none"
+  if D.PAGES and D.PAGES.AtlasLootContinued_Factions then
+    D:SetTab("factions")
+    local bad
+    for _, b in ipairs(D:BuildBossList("__page:Commerce")) do if hangul(b.kr) then bad = b.kr end end
+    local rew = D:BuildItemList("__page:Commerce", 1) or {}
+    for _, e in ipairs(rew) do if hangul(e.note) then bad = e.note end end
+    out.page = bad or (rew[1] and rew[1].note) or "empty"
+    D:SetTab("dungeons")
+  end
+
   -- 슬래시 도움말, 검수 경고도 영어
   local said = {}
   local oldPrint = print
@@ -87,6 +99,7 @@ check(r['dNames'] > 30 and r['dKorean'] is None, 'dungeon names stay as AtlasLoo
 check(r['bKorean'] is None and r['bossNotEn'] is None, 'boss names stay as AtlasLoot gives them (%s / %s)' % (r['bKorean'], r['bossNotEn']))
 check((r['crumbSub'] or '').find('Level') >= 0, 'title line says "Level" (%s)' % r['crumbSub'])
 check(r['shownKorean'] is None, 'no Korean text anywhere on screen after using all tabs and search (%s)' % r['shownKorean'])
+check(r['page'] in ('none', '6000 Favor'), 'added Commerce page is English too (%s)' % r['page'])
 check(r['chatN'] >= 2 and r['chatKorean'] is None, 'help and check messages are English (%s)' % r['chatKorean'])
 print('FAILED: %d' % len(fails) if fails else 'ALL OK')
 sys.exit(1 if fails else 0)

@@ -155,6 +155,38 @@ local function isVisible(c, avail)
 		and (avail == nil or c.gameVersion == avail or c.gameVersion == 0)
 end
 
+-- ---------------------------------------------------------------------------
+-- 원본에 없는 왼쪽 칸 페이지. 다른 파일이 Data.AddPage 로 등록한다 (지금은 Extra_Commerce.lua).
+-- 등록한 파일만 지우면 페이지도 사라진다.
+--   page = { key = "__page:...", en = 문자열|함수, name = 문자열|함수 (화면 이름), group = 원본 묶음 영어 이름
+--            (그 묶음 끝에, 없으면 맨 아래 새 묶음), isNew = bool,
+--            rows = 함수 -> { { en =, kr =, items = { { itemID =, note = 아이템 줄 아래 글, made = 만드는 아이템 }, ... } }, ... } }
+-- ---------------------------------------------------------------------------
+Data.PAGES = {}
+function Data.AddPage(module, page)
+	Data.PAGES[module] = Data.PAGES[module] or {}
+	tinsert(Data.PAGES[module], page)
+end
+local function value(v) if type(v) == "function" then return v() end return v end
+local function pageOf(self, key)
+	for _, p in ipairs(Data.PAGES[self.MODULE] or {}) do
+		if p.key == key then return p end
+	end
+end
+-- 페이지의 가운데 칸 줄들. 한 번 만들어 둔다 (진영처럼 접속 중에 안 바뀌는 것만 쓴다).
+-- page.ready() 가 false 면(예: 아직 진영을 모름) 이번 것은 쓰고 저장하지 않는다
+local function pageRows(p)
+	if p._rows then return p._rows end
+	local ok, rows = pcall(p.rows)
+	if not ok and not p._warned then
+		p._warned = true
+		print("|cffffd100Mini AtlasLoot Compact|r "..tostring(p.key)..": "..tostring(rows))
+	end
+	rows = ok and type(rows) == "table" and rows or {}
+	if ok and (not p.ready or p.ready()) then p._rows = rows end
+	return rows
+end
+
 -- 맨 아래 공용 목록 줄의 키 앞부분, 탭(모듈)마다 찾은 공용 목록, 가운데 칸 한 줄 만들기 (아래에서 정의)
 local SHARED_PREFIX = "__shared:"
 local sharedByModule = {}
@@ -302,6 +334,22 @@ function Data:BuildContentList()
 	end
 	sharedByModule[self.MODULE] = shared
 
+	-- 원본에 없는 페이지 (Data.AddPage): 지정한 묶음 끝에, 없으면 맨 아래 새 묶음
+	for _, p in ipairs(Data.PAGES[self.MODULE] or {}) do
+		local okE, en = pcall(value, p.en)
+		local okN, kr = pcall(value, p.name)
+		-- 페이지 하나가 잘못돼도 나머지 목록은 그대로 (그 페이지만 뺀다)
+		if okE and type(en) == "string" then
+			local typ = p.group or "Added pages"
+			if not groups[typ] then
+				groups[typ] = {}
+				tinsert(groupOrder, typ)
+			end
+			tinsert(groups[typ], { key = p.key, en = en, kr = (okN and type(kr) == "string") and kr or en,
+				isNew = p.isNew and true or false, numBosses = #pageRows(p), page = true })
+		end
+	end
+
 	local list = {}
 	for _, typ in ipairs(groupOrder) do
 		tinsert(list, { header = true, text = T(typ), en = typ, count = #groups[typ] })
@@ -386,6 +434,12 @@ end
 
 -- 가운데 칸 목록. 일반 항목 먼저, 그다음 ExtraList(일반몹, 세트 등). 맨 아래로 옮긴 공용 목록(열쇠 등)은 빼고
 function Data:BuildBossList(key)
+	local p = pageOf(self, key)
+	if p then
+		local list = {}
+		for i, r in ipairs(pageRows(p)) do tinsert(list, { index = i, en = r.en, kr = r.kr or r.en }) end
+		return list
+	end
 	local c = self:GetContent(key)
 	if not c then return {} end
 	-- 맨 아래 공용 목록 줄: 그 목록 하나
@@ -495,6 +549,7 @@ local function factionName(id)
 		if ok and name then return name end
 	end
 end
+ns.FactionName = factionName -- 평판 이름 (게임 언어), 모르면 nil
 
 -- 세트 부위 아이템 ID 목록 (원본은 숫자, 가끔 "item:123:..." 문자열)
 -- 역할별 부위가 따로 있는 세트(티어 0.5 등)는 원본 목록이 0 으로 나뉜다. part = 몇 번째 묶음 (없으면 전부)
@@ -594,6 +649,18 @@ end
 -- 반환: list 또는 nil, 오류문
 function Data:BuildItemList(key, bossIndex, npcID, diff)
 	local A = AL()
+	local p = pageOf(self, key)
+	if p then
+		local r = pageRows(p)[bossIndex]
+		if not r then return nil, "no boss" end
+		-- 원본 배치 규칙에 맞춰 30칸(왼쪽 15, 오른쪽 15)씩 다음 페이지로: index = 페이지 * 100 + 칸
+		local list = {}
+		for n, it in ipairs(r.items or {}) do
+			local idx = math.floor((n - 1) / 30) * 100 + (n - 1) % 30 + 1
+			tinsert(list, { itemID = it.itemID, index = idx, note = it.note, made = it.made or recipeMade(it.itemID) })
+		end
+		return list
+	end
 	local x = self:ExtraEntry(key, bossIndex)
 	if x then
 		local list = {}

@@ -66,6 +66,9 @@ ns.L = {
 	-- 아이템 이름 검색: 여러 던전이 같이 쓰는 목록(열쇠 등)의 머리글
 	SHARED_LIST = "%s  ·  %d곳 공용",
 	SHARED_PLACES = "던전 %d곳 공용 목록",
+	-- 상업 관리국 페이지 (Extra_Commerce.lua): 상인의 호의 가격, 요구 숙련도
+	FAVOR = "호의 %d",
+	FAVOR_SKILL = "호의 %d · 숙련도 %d",
 	-- /alk 검수 (Check.lua)
 	CHECK_START = "이름 검수 시작: 보스 NPC %d명, 던전 %d곳. 게임에 이름을 묻는 중… (몇 초 걸림)",
 	CHECK_DONE = "보스 %d명 중 같음 %d, 이름 일부 %d, |cffff8080다름 %d|r, 답 없음 %d",
@@ -187,6 +190,8 @@ if not ns.KO then
 		TIP_OFF = "Korean source line in item tooltips: off (AtlasLoot's line is left as is).",
 		SHARED_LIST = "%s  ·  shared by %d pages",
 		SHARED_PLACES = "Shared by %d dungeons",
+		FAVOR = "%d Favor",
+		FAVOR_SKILL = "%d Favor · skill %d",
 		CHECK_START = "Name check: %d boss NPCs, %d dungeons. Asking the game for names... (takes a few seconds)",
 		CHECK_DONE = "%d bosses: same %d, partly %d, |cffff8080different %d|r, no answer %d",
 		CHECK_MORE = "  ... %d more (all in the file)",

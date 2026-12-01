@@ -20,7 +20,7 @@ WoW Forever(1.60.1) 용 애드온. **AtlasLoot Continued (Okrah)** 의 루트 �
 
 ## 테스트 (게임 없이)
 
-`pip install lupa` 후 `python tests/test.py` (그리고 test2.py, test3.py, test4.py — test4 는 화면 설계 항목 확인, test5 는 탭 5개(전문기술/평판/PvP/수집품 모듈) 확인, test6 은 세트 부위·도안 결과물 줄·보스 검색 줄·아이템 이름 검색 확인, test7 은 `/alk 검수`(보스 이름 비교) 확인, test8 은 영어 클라이언트(영어 문구, 원문 이름, 한글 없음) 확인, test9 는 수집품 `던전 세트 2 (Forever)`(원본에 없는 줄, 역할별 티어 0.5) 확인, test10 은 아이템 툴팁의 AtlasLoot 출처 줄 한글 바꾸기(`SourceTip.lua`) 확인, test11 은 공용 목록(여러 던전 공용 열쇠는 맨 아래 `기타 목록 > 열쇠`, 한 던전 공용 도서는 검색에서 한 번만) 확인. test4~11 은 실패하면 종료 코드 1).
+`pip install lupa` 후 `python tests/test.py` (그리고 test2.py, test3.py, test4.py — test4 는 화면 설계 항목 확인, test5 는 탭 5개(전문기술/평판/PvP/수집품 모듈) 확인, test6 은 세트 부위·도안 결과물 줄·보스 검색 줄·아이템 이름 검색 확인, test7 은 `/alk 검수`(보스 이름 비교) 확인, test8 은 영어 클라이언트(영어 문구, 원문 이름, 한글 없음) 확인, test9 는 수집품 `던전 세트 2 (Forever)`(원본에 없는 줄, 역할별 티어 0.5) 확인, test10 은 아이템 툴팁의 AtlasLoot 출처 줄 한글 바꾸기(`SourceTip.lua`) 확인, test11 은 공용 목록(여러 던전 공용 열쇠는 맨 아래 `기타 목록 > 열쇠`, 한 던전 공용 도서는 검색에서 한 번만) 확인, test12 는 평판 탭의 원본에 없는 `아제로스 상업 관리국` 페이지(`Extra_Commerce.lua`) 확인. test4~12 는 실패하면 종료 코드 1).
 Windows 콘솔에서 한글이 깨지면 `PYTHONIOENCODING=utf-8` 을 붙인다.
 WoW API 를 흉내 낸 `tests/harness.lua` 위에서 실제 원본 `ItemDB.lua` + `data-forever.lua` 를 불러와
 목록 생성/클릭/검색/미니맵을 돌려본다. 원본 위치는 환경변수 `ADDONS_DIR` 로 바꿀 수 있다.

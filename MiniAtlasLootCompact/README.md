@@ -31,6 +31,8 @@ WoW Forever 용 **AtlasLoot Continued** 의 루트 데이터를 한글 이름과
 - 위쪽 탭: `던전·공격대 | 전문기술 | 평판 | PvP | 수집품`. 각 탭은 해당 AtlasLoot Continued 모듈을 처음 누를 때 불러옵니다.
 - 진영이나 방어구 종류가 나뉜 표는 전리품 칸 위 버튼(얼라이언스/호드, 사슬/판금 등)으로 바꿉니다.
 - 수집품의 세트는 이름을 누르면 부위가 펼쳐지고, 다시 누르면 접힙니다.
+- 평판 > 기타 진영 > `아제로스 상업 관리국` (호드는 듀로타 보급 물류): 원본에 없는 Forever 평판 페이지. 보상과 직업별 상인의 호의 도안,
+  아이템 줄 아래에 호의 가격 · 요구 숙련도. 원본 AtlasLoot 이 이 평판을 넣으면 `Extra_Commerce.lua` 를 빼면 됩니다.
 - 수집품 > 던전 세트 > `던전 세트 2 (Forever)`: Forever 티어 0.5 세트를 직업·역할별(근접/방어/치유/주문)로 보여 줍니다.
   원본 AtlasLoot 은 이 세트를 Forever 에서 보여 주지 않아 이 애드온이 따로 붙인 줄입니다 (세트 내용은 원본 데이터).
 - 전문기술의 도안(제작 주문)과 도안 아이템은 바로 아래 줄에 만들어지는 아이템이 나옵니다. 그 줄을 Shift+클릭하면 아이템 링크입니다.
@@ -60,4 +62,6 @@ WoW Forever 용 **AtlasLoot Continued** 의 루트 데이터를 한글 이름과
 - WoW Forever 신규 콘텐츠 이름의 한글 번역은 이 애드온에서 따로 붙인 **비공식 번역**입니다.
 - 이 애드온도 **GNU General Public License v2** 로 배포합니다. 전문은 `LICENSE` 파일을 보세요.
   고쳐서 다시 배포할 때도 같은 라이선스와 출처 표기를 유지해 주세요.
+- 평판 탭의 `아제로스 상업 관리국` 페이지: **Backorder: Azeroth Commerce Rep Tracker** (Legend) 가 게임에서 확인한
+  평판 번호, 아이템 번호, 상인의 호의 가격, 요구 숙련도만 옮겼습니다 (`Extra_Commerce.lua`, 아이템 이름은 게임이 줌).
 - World of Warcraft 는 Blizzard Entertainment 의 상표입니다.

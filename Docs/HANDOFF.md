@@ -83,19 +83,27 @@
 > 세트 줄마다 `setKey`("1673:2") 로 펼침·검색. 원본에 `DungeonSetsForever` 가 생기면 `DungeonSets` 가 숨겨져 이 줄도 사라진다.
 > 클래식 `던전 세트 2`(511~519, 아이템 21994~)가 Forever 에서 실제로 쓰이는지는 게임에서 확인 못 함. 검증: `tests/test9.py`.
 
-> **툴팁 출처 줄 한글 (2026-12-02, 미배포)**: `SourceTip.lua`. 원본 `Addons/Sources.lua` 가 아이템 툴팁에 붙이는 줄
+> **툴팁 출처 줄 한글 (2026-12-02, v1.1.0)**: `SourceTip.lua`. 원본 `Addons/Sources.lua` 가 아이템 툴팁에 붙이는 줄
 > (`TT_F = "%s |cFF00ccff%s|r"`, 내용 `던전 - 보스 <난이도> (드롭률%)`, 이름은 `ItemDB:GetNameData_UNSAFE` = `GetName(true)`/`GetNameForItemTable(보스, true)`)
 > 의 Forever 신규 이름이 영어라서, 툴팁 `AddLine` 뒤(hooksecurefunc)에 방금 넣은 줄 글자만 한글로 바꾼다. 원본 기능은 끄지 않는다(원본 설정을 따름, 중복 없음).
 > 번역 표는 던전 탭 목록에서 (원본 이름 → 우리 한글, `던전 - 보스` 와 `던전` 단독), 긴 것부터. 색 시작 바로 뒤에서만, 다음 글자가 끝/빈칸/`|`/줄바꿈일 때만 바꾼다.
 > 한국어 클라이언트만, `/alk 툴팁` 으로 끄기 (`MiniAtlasLootCompactDB.sourceTip`). 걸어 두는 툴팁: GameTooltip, ItemRefTooltip, ShoppingTooltip1/2, AtlasLootTooltip.
 > 게임에서 볼 것: 줄이 실제로 바뀌는지, 한글이 길어져 잘리지 않는지. 검증: `tests/test10.py`.
 
-> **공용 목록 (2026-12-02, 미배포)**: 원본은 열쇠 목록 `KEYS` 하나를 던전 10곳(죽음의 폐광, 붉은십자군 4, 혈투의 전장 3, 스칼로맨스, 스트라솔름)에,
+> **공용 목록 (2026-12-02, v1.1.0)**: 원본은 열쇠 목록 `KEYS` 하나를 던전 10곳(죽음의 폐광, 붉은십자군 4, 혈투의 전장 3, 스칼로맨스, 스트라솔름)에,
 > 혈투의 전장 도서 `DM_BOOKS` 를 3곳에 같은 Lua 테이블로 붙인다 (클래식 data.lua 도 같음, 원본 설계라 원작자 요청은 안 함). 죽음의 폐광이 레벨이 가장 낮아 열쇠가 거기 몰려 보였다.
 > `Data:BuildContentList` 가 서로 다른 곳(MapID, 없으면 칸 키) 2곳 이상이 같이 쓰는 테이블을 찾아 각 던전 가운데 칸에서 빼고(`Data:SharedTables`),
 > 맨 아래 `기타 목록` 머리글 + 공용 줄(키 `__shared:<원본 칸>:<번호>`, `d.shared = true`)로 둔다. `GetContent`/`GetDifficulties`/`BuildItemList` 는 `resolve` 로 원본 칸을 읽는다.
 > 같은 MapID 안에서만 같이 쓰는 도서는 그대로 두고, 아이템 검색에서만 한 번 (`도서 · 3곳 공용`, `L.SHARED_LIST`). `/alk 검수`·툴팁 번역 표는 공용 줄을 건너뛴다.
 > 41줄이 되어 창 높이 740 → 772. 게임에서 볼 것: 맨 아래까지 스크롤 없이 보이는지. 검증: `tests/test11.py`.
+
+> **아제로스 상업 관리국 페이지 (2026-12-02, v1.1.0)**: 평판 탭 `기타 진영` 끝에 원본에 없는 페이지 (`__page:Commerce`). 원본은 SoD 파일(data-sod.lua, Forever 에서 안 불러옴)에만 있고 내용도 SoD 것.
+> 데이터: Backorder: Azeroth Commerce Rep Tracker (Legend, GPL-3.0) 의 Data.lua/Core.lua 에서 **평판 번호, 아이템 번호(보상·도안·만드는 아이템), 상인의 호의 가격, 요구 숙련도만**
+> `tools/make_commerce.py` 로 읽어 `Extra_Commerce.lua` 를 만든다 (이름·글·코드는 안 가져옴, 평판 영어 이름은 생성기에 직접 적음. 도안 줄 모양이 바뀌면 생성기가 멈춘다. 우리 라이선스 GPL v2 유지, 사용자 결정 2026-12-02). Backorder 업데이트 때 다시 돌린다.
+> 구조: `Data.AddPage(module, page)` 로 등록 (Data.lua 공용, 등록 없으면 아무 일 없음). 가운데 칸 = 보상 + 직업 7개, 아이템 줄의 `note` 가 줄 아래 금색 글.
+> 내 진영 것만 (얼라이언스 2586 / 호드 2587), 이름은 `GetFactionInfoByID` (없으면 한국어는 `아제로스 상업 관리국`, 호드 한글명은 미확인이라 영어).
+> **지울 때**: `Extra_Commerce.lua`, toc 의 그 한 줄과 X-Credits 의 Backorder 부분, `tests/test12.py`, `tools/make_commerce.py`, README·DESCRIPTION 의 상업 관리국 줄
+> (`Labels.lua` 의 FAVOR 문구는 남겨도 무해. `tests/test.py` 와 test8 은 파일이 없으면 건너뛴다). 게임에서 볼 것: 평판 이름이 한글로 오는지, 도안 아래 결과물 줄. 검증: `tests/test12.py`.
 
 1. **탭 추가**: 던전·공격대 / 전문기술 / 평판 / PvP / 수집품
    - 모듈: `AtlasLootContinued_DungeonsAndRaids`, `_Crafting`, `_Factions`, `_PvP`, `_Collections`
