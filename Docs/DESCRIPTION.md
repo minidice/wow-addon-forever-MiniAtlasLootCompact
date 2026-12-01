@@ -42,6 +42,7 @@ AtlasLoot Continued 의 전리품 데이터를 그대로 읽어서, **모든 던
 - **진영·방어구 종류 전환**: 얼라이언스/호드, 사슬/판금 등이 나뉜 표는 전리품 칸 위 버튼으로 바꿉니다.
 - **전리품 보기 2가지**: 아이콘 보기(원본과 같은 배치)와 목록 보기. 고른 방식은 저장됩니다.
 - **세트 펼치기**: 수집품의 세트 이름을 누르면 부위가 펼쳐집니다.
+- **던전 세트 2 (Forever)**: 수집품 > 던전 세트에 Forever 티어 0.5 세트를 직업·역할별(근접/방어/치유/주문)로 (예: 성령의 철권). 원본은 Forever 에서 이 세트를 보여 주지 않습니다.
 - **도안 결과물**: 제작 주문과 도안 아이템 바로 아래 줄에 만들어지는 아이템이 나오고, Shift+클릭으로 링크할 수 있습니다.
 - **던전·보스 검색**: 보스 이름으로 찾으면 던전 아래에 그 보스 줄이 나오고, 누르면 바로 그 보스로 갑니다.
 - **아이템 이름 검색**: 지금 탭 전체에서 아이템을 찾아 `던전 › 보스` 별로 보여 줍니다.
@@ -125,6 +126,7 @@ because they have no Korean translation yet. This addon shows those names **in K
 - **Faction and armor-type switch**: tables split by Alliance/Horde or mail/plate get buttons above the loot column.
 - **Two loot views**: icon view (same layout as the original) and list view. Your choice is saved.
 - **Expandable sets**: click a set in Collections to show its pieces.
+- **Dungeon Set 2 (Forever)**: Collections > Dungeon Sets lists the Forever Tier 0.5 sets per class and role (melee/tank/healer/caster), e.g. Soulforge Fists. AtlasLoot does not show these sets on Forever.
 - **Crafted results**: recipes and recipe items show the item they create on the line below, linkable with Shift+click.
 - **Dungeon and boss search**: a matching boss appears under its dungeon; click it to jump there.
 - **Item name search**: searches the whole current tab and groups results by `Dungeon › Boss`.
