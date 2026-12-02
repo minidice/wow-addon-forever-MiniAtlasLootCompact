@@ -119,7 +119,7 @@ r = lua.eval('''function(ns)
   for _, it in ipairs(D:BuildItemList("ShadowfangKeepForever", 1)) do if it.itemID and it.itemID % 2 == 1 then odd = it.itemID break end end
   ns.ItemSearch("late"..odd)
   out.lateBefore = #shown(function(d) return d.itemID == odd end)
-  out.waiting = mf.crumbSub.__text
+  out.waiting = mf.crumb.__text
   __LATE[odd] = "Late"..odd
   local ev = evFrame()
   ev.__scripts.OnEvent(ev, "GET_ITEM_INFO_RECEIVED", odd, true)
@@ -219,7 +219,7 @@ check(r['badResult'] is None, 'every result contains the query (%s)' % r['badRes
 check(('item%s' % '') in (r['crumb'] or '').lower(), 'title shows the item search (%s)' % r['crumb'])
 check(r['diffShown'] == 0, 'difficulty buttons hide during item search')
 check(r['lateBefore'] == 0 and r['lateAfter'] == 1, 'item whose name arrives later shows up after a re-search (%s -> %s)' % (r['lateBefore'], r['lateAfter']))
-check(r['waiting'] and r['waiting'].startswith('아이템 정보 받는 중'), 'title says names are still loading (%s)' % r['waiting'])
+check(r['waiting'] and '아이템 정보 받는 중' in r['waiting'], 'title line says names are still loading (%s)' % r['waiting'])
 check(r['krHint'] >= 1 and r['shortHint'] >= 1, 'Korean query explains English item names, one letter asks for more')
 check(r['goClosed'] and r['goPicked'], 'clicking a result line goes there and closes the search')
 check(r['clickClosed'], 'picking a left-column entry closes the search')

@@ -14,13 +14,14 @@ WoW Forever(1.60.1) 용 애드온. **AtlasLoot Continued (Okrah)** 의 루트 �
 - 폴더명에 `AtlasLootContinued_` 또는 `Atlas_` 접두어 금지. 원본 Loader.lua 가 이 접두어 애드온을 자기 모듈로 인식한다.
 - 게임 언어가 koKR 이면 한글 화면, 그 밖에는 영어 화면 + AtlasLoot 원문 이름 (`ns.KO`, `Labels.lua` 끝의 영어 표). 화면 문구는 코드에 직접 쓰지 말고 `ns.L` 에 두 언어 모두 넣는다.
 - 모든 FontString 은 `UI.SetFont` 로 만든다 (한국어: Fonts\2002.TTF 우선, 영어: 게임 기본 글꼴).
-- 구/신 API 둘 다 대응: `C_Item.GetItemInfo` 우선, 없으면 전역 `GetItemInfo`. 백드롭 대신 `SetColorTexture` 사용.
+- 구/신 API 둘 다 대응: `C_Item.GetItemInfo` 우선, 없으면 전역 `GetItemInfo`. 백드롭 API 는 쓰지 않는다.
+- 창 모양은 `UI.lua` 의 스킨 부품(`UI.Window`, `UI.Inset`, `UI.Tab`, `UI.Button`, `UI.SearchBox`)으로 만든다. native = 게임 창 템플릿(기본), flat = `SetColorTexture` 색 상자. 템플릿이나 부품이 없으면 그 부품만 flat. `/alk 스킨`, `MiniAtlasLootCompactDB.skin`.
 - 한글 번역은 `Dict.lua` (영어 원문 → 한글). Forever 신규 콘텐츠 이름은 비공식 번역.
 - SavedVariables: `MiniAtlasLootCompactDB`. 슬래시: `/alk`.
 
 ## 테스트 (게임 없이)
 
-`pip install lupa` 후 `python tests/test.py` (그리고 test2.py, test3.py, test4.py — test4 는 화면 설계 항목 확인, test5 는 탭 5개(전문기술/평판/PvP/수집품 모듈) 확인, test6 은 세트 부위·도안 결과물 줄·보스 검색 줄·아이템 이름 검색 확인, test7 은 `/alk 검수`(보스 이름 비교) 확인, test8 은 영어 클라이언트(영어 문구, 원문 이름, 한글 없음) 확인, test9 는 수집품 `던전 세트 2 (Forever)`(원본에 없는 줄, 역할별 티어 0.5) 확인, test10 은 아이템 툴팁의 AtlasLoot 출처 줄 한글 바꾸기(`SourceTip.lua`) 확인, test11 은 공용 목록(여러 던전 공용 열쇠는 맨 아래 `기타 목록 > 열쇠`, 한 던전 공용 도서는 검색에서 한 번만) 확인, test12 는 평판 탭의 원본에 없는 `아제로스 상업 관리국` 페이지(`Extra_Commerce.lua`) 확인. test4~12 는 실패하면 종료 코드 1).
+`pip install lupa` 후 `python tests/test.py` (그리고 test2.py, test3.py, test4.py — test4 는 화면 설계 항목 확인, test5 는 탭 5개(전문기술/평판/PvP/수집품 모듈) 확인, test6 은 세트 부위·도안 결과물 줄·보스 검색 줄·아이템 이름 검색 확인, test7 은 `/alk 검수`(보스 이름 비교) 확인, test8 은 영어 클라이언트(영어 문구, 원문 이름, 한글 없음) 확인, test9 는 수집품 `던전 세트 2 (Forever)`(원본에 없는 줄, 역할별 티어 0.5) 확인, test10 은 아이템 툴팁의 AtlasLoot 출처 줄 한글 바꾸기(`SourceTip.lua`) 확인, test11 은 공용 목록(여러 던전 공용 열쇠는 맨 아래 `기타 목록 > 열쇠`, 한 던전 공용 도서는 검색에서 한 번만) 확인, test12 는 평판 탭의 원본에 없는 `아제로스 상업 관리국` 페이지(`Extra_Commerce.lua`) 확인, test13 은 창 모양(게임 템플릿을 흉내 내서 native 스킨 부품 연결, `/alk 스킨`) 확인, test14 는 설정 창(`Options.lua`) 확인. 다른 테스트는 harness 에 템플릿이 없어 flat 으로 돈다. test4~14 는 실패하면 종료 코드 1).
 Windows 콘솔에서 한글이 깨지면 `PYTHONIOENCODING=utf-8` 을 붙인다.
 WoW API 를 흉내 낸 `tests/harness.lua` 위에서 실제 원본 `ItemDB.lua` + `data-forever.lua` 를 불러와
 목록 생성/클릭/검색/미니맵을 돌려본다. 원본 위치는 환경변수 `ADDONS_DIR` 로 바꿀 수 있다.

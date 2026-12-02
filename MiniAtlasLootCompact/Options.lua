@@ -1,0 +1,121 @@
+-- 설정 창: 창 모양, 아이템 툴팁 출처 줄 한글, 미니맵 버튼, 창 크기, 창 위치.
+-- 큰 창의 "설정" 버튼이나 /alk 설정 (/alk options) 으로 연다. 바꾸면 바로 저장된다 (창 모양만 /reload 후).
+-- 줄마다: 왼쪽 이름, 오른쪽 버튼들 (고른 쪽이 눌린 모양, UI.Button 의 SetOn).
+local _, ns = ...
+local UI, L = ns.UI, ns.L
+local C = UI.C
+
+local Options = {}
+ns.Options = Options
+
+local W, ROW = 380, 30
+local win
+local refreshers = {}
+
+local function db() return MiniAtlasLootCompactDB or {} end
+
+-- 한 줄: 이름 + 버튼들. choices = { { label, onClick, isOn() }, ... }
+local function Row(parent, y, label, choices)
+	local text = UI.Text(parent, 12, C.text)
+	text:SetPoint("TOPLEFT", 18, y - 4)
+	text:SetText(label)
+	local prev
+	local buttons = {}
+	for i = #choices, 1, -1 do
+		local ch = choices[i]
+		local b = UI.Button(parent, ch.width or 64, 20, ch[1], 11)
+		if prev then b:SetPoint("RIGHT", prev, "LEFT", -4, 0) else b:SetPoint("TOPRIGHT", -16, y) end
+		b:SetScript("OnClick", function()
+			ch[2]()
+			Options.Refresh()
+		end)
+		b.isOn = ch[3]
+		buttons[#buttons + 1] = b
+		prev = b
+	end
+	refreshers[#refreshers + 1] = function()
+		for _, b in ipairs(buttons) do
+			if b.isOn then b:SetOn(b.isOn() and true or false) end
+		end
+	end
+	return text, buttons
+end
+
+local function Build()
+	local rows = 5
+	win = UI.Window("MiniAtlasLootCompactOptions", W, 0, L.OPTIONS_TITLE, 30) -- 단순 모양의 제목 띠는 30px
+	local Y = win.top or 0
+	win:SetSize(W, 54 + Y + rows * ROW + 46)
+	win:SetPoint("CENTER")
+	win:SetFrameStrata("DIALOG")
+	win:SetToplevel(true)
+	win:SetClampedToScreen(true)
+	win:SetMovable(true)
+	win:EnableMouse(true)
+	win:RegisterForDrag("LeftButton")
+	win:SetScript("OnDragStart", win.StartMoving)
+	win:SetScript("OnDragStop", win.StopMovingOrSizing)
+	tinsert(UISpecialFrames, "MiniAtlasLootCompactOptions") -- ESC 로 닫기
+	win:Hide()
+
+	local y = -(36 + Y)
+	-- 창 모양 (/reload 후)
+	Row(win, y, L.OPT_SKIN, {
+		{ L.OPT_SKIN_NATIVE, function() ns.SetSkin("native") end, function() return db().skin ~= "flat" end, width = 76 },
+		{ L.OPT_SKIN_FLAT, function() ns.SetSkin("flat") end, function() return db().skin == "flat" end },
+	})
+	y = y - ROW
+	-- 아이템 툴팁 출처 줄 한글 (한국어 클라이언트에서만 하는 일이 있다)
+	Row(win, y, L.OPT_TIP, {
+		{ L.OPT_ON, function() db().sourceTip = true end, function() return db().sourceTip ~= false end },
+		{ L.OPT_OFF, function() db().sourceTip = false end, function() return db().sourceTip == false end },
+	})
+	y = y - ROW
+	-- 미니맵 버튼
+	Row(win, y, L.OPT_MINIMAP, {
+		{ L.OPT_ON, function() ns.SetMinimapShown(true) end, function() return not (db().minimap and db().minimap.hide) end },
+		{ L.OPT_OFF, function() ns.SetMinimapShown(false) end, function() return db().minimap and db().minimap.hide end },
+	})
+	y = y - ROW
+	-- 창 크기: 1.00 [-] [+]
+	local _, sb = Row(win, y, L.OPT_SCALE, {
+		{ "-", function() ns.SetScale((db().scale or 1) - 0.05) end, nil, width = 28 },
+		{ "+", function() ns.SetScale((db().scale or 1) + 0.05) end, nil, width = 28 },
+	})
+	local scaleText = UI.Text(win, 12, C.gold, "CENTER")
+	scaleText:SetWidth(44)
+	scaleText:SetPoint("RIGHT", sb[2], "LEFT", -4, 0) -- sb = { +, - } (오른쪽부터 만든다), - 버튼 바로 왼쪽
+	refreshers[#refreshers + 1] = function() scaleText:SetText(string.format("%.2f", db().scale or 1)) end
+	y = y - ROW
+	-- 창 위치
+	Row(win, y, L.OPT_POS, {
+		{ L.OPT_RESET, function() ns.ResetPosition() end, nil, width = 76 },
+	})
+	y = y - ROW
+
+	-- 창 모양 안내 + 지금 적용 (/reload)
+	local note = UI.Text(win, 11, C.sub)
+	note:SetPoint("TOPLEFT", 18, y - 6)
+	note:SetSize(W - 18 - 110, 28) -- 두 줄까지 (오른쪽은 지금 적용 버튼)
+	note:SetJustifyV("TOP")
+	note:SetText(L.OPT_SKIN_NOTE)
+	if note.SetWordWrap then note:SetWordWrap(true) end
+	local reload = UI.Button(win, 84, 22, L.OPT_RELOAD, 11)
+	reload:SetPoint("TOPRIGHT", -16, y - 6)
+	reload:SetScript("OnClick", function() if ReloadUI then ReloadUI() end end)
+	win.reload = reload
+	win:SetScript("OnShow", function() Options.Refresh() end)
+end
+
+function Options.Refresh()
+	if not win then return end
+	for _, f in ipairs(refreshers) do f() end
+end
+
+function Options.Toggle(show)
+	if not win then Build() end
+	if show == nil then show = not win:IsShown() end
+	if show then win:Show() Options.Refresh() else win:Hide() end
+end
+
+function Options.Frame() return win end

@@ -78,6 +78,221 @@ function UI.Panel(parent, c)
 end
 
 -- ---------------------------------------------------------------------------
+-- 창 모양 (스킨): "native" = 게임 창 템플릿 (금테 창, 움푹한 칸, 위쪽 탭, 검색창, 빨간 버튼)
+--                 "flat"   = 색 상자 (예전 모양)
+-- MiniAtlasLootCompactDB.skin 으로 고르고 (/alk 스킨), 창을 처음 만들 때 정해진다 (/reload 후 적용).
+-- 템플릿이 없거나 기대한 부품이 없는 클라이언트에서는 그 부품만 flat 으로 그린다. 백드롭 API 는 쓰지 않는다.
+-- 부품은 모두 같은 모양으로 쓴다: 버튼은 b.text (글자), b:SetOn(켜짐), 검색창은 box.hint, box.clear.
+-- ---------------------------------------------------------------------------
+UI.skin = "native"
+function UI.IsNative() return UI.skin == "native" end
+
+local function isTable(v) return type(v) == "table" end
+
+-- 템플릿 프레임. 스킨이 flat 이거나 만들 수 없으면 nil
+local function fromTemplate(kind, name, parent, template)
+	if not UI.IsNative() then return nil end
+	local ok, f = pcall(CreateFrame, kind, name, parent, template)
+	if ok and isTable(f) then return f end
+end
+
+-- 템플릿 버튼용 글꼴 객체 (UI.SetFont 와 같은 글꼴, 색 포함). 버튼은 마우스를 올리거나 눌린 모양이 바뀔 때마다
+-- 템플릿 글꼴(GameFontNormal 등)을 다시 입히므로 SetFont 대신 글꼴 객체를 바꿔 낀다. CreateFont 가 없으면 nil
+local fontObjects = {}
+local function fontObject(size, c)
+	if not CreateFont then return nil end
+	local key = size..":"..c[1]..":"..c[2]..":"..c[3]
+	if not fontObjects[key] then
+		local n = 0
+		for _ in pairs(fontObjects) do n = n + 1 end
+		local f = CreateFont("MiniAtlasLootCompactFont"..(n + 1))
+		if not f then return nil end
+		f:SetFont(UI.FontPath(), size, "")
+		f:SetTextColor(c[1], c[2], c[3])
+		fontObjects[key] = f
+	end
+	return fontObjects[key]
+end
+local function useFont(b, which, obj)
+	if obj and b[which] then pcall(b[which], b, obj) end
+end
+
+-- 템플릿 버튼의 글자 (없으면 nil)
+local function buttonText(b)
+	local ok, fs = pcall(b.GetFontString, b)
+	if ok and isTable(fs) then return fs end
+end
+
+-- 창. 반환한 창의 f.top = 제목 줄 아래 내용이 시작하는 높이 (flat 은 0)
+function UI.Window(name, w, h, title, band)
+	local f = fromTemplate("Frame", name, UIParent, "ButtonFrameTemplate")
+	if f and isTable(f.CloseButton) then
+		if ButtonFrameTemplate_HidePortrait then pcall(ButtonFrameTemplate_HidePortrait, f) end
+		if ButtonFrameTemplate_HideButtonBar then pcall(ButtonFrameTemplate_HideButtonBar, f) end
+		if isTable(f.Inset) then f.Inset:Hide() end -- 칸은 따로 만든다
+		local tc = f.TitleContainer
+		local t = (isTable(tc) and isTable(tc.TitleText) and tc.TitleText) or (isTable(f.TitleText) and f.TitleText)
+		if t then
+			UI.SetFont(t, 13)
+			t:SetText(title)
+		end
+		f:SetSize(w, h)
+		f.native, f.top = true, 22
+		return f
+	end
+	if f then f:Hide() end
+	f = CreateFrame("Frame", name, UIParent)
+	f:SetSize(w, h)
+	local bg = UI.Solid(f, "BACKGROUND", C.bg)
+	bg:SetAllPoints()
+	local titleBg = UI.Solid(f, "BORDER", C.title)
+	titleBg:SetPoint("TOPLEFT") titleBg:SetPoint("TOPRIGHT") titleBg:SetHeight(band or 56) -- 단순 모양의 위쪽 띠
+	local border = UI.Panel(f, { 0, 0, 0, 0 })
+	border:SetAllPoints()
+	border:SetFrameLevel(f:GetFrameLevel())
+	local t = UI.Text(f, 13, C.gold)
+	t:SetPoint("TOPLEFT", 14, -10)
+	t:SetText(title)
+	f.titleText = t -- 단순 모양의 제목 (부르는 쪽이 옮길 수 있다)
+	local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+	close:SetPoint("TOPRIGHT", -2, -2)
+	f.top = 0
+	return f
+end
+
+-- 칸 (움푹한 판)
+function UI.Inset(parent)
+	local f = fromTemplate("Frame", nil, parent, "InsetFrameTemplate")
+	if f and (isTable(f.Bg) or isTable(f.NineSlice)) then return f end
+	if f then f:Hide() end
+	return UI.Panel(parent)
+end
+
+-- 켜고 끄는 버튼 (보기 전환, 진영 등) 과 보통 버튼
+function UI.Button(parent, w, h, label, size)
+	local b = fromTemplate("Button", nil, parent, "UIPanelButtonTemplate")
+	local fs = b and (b:SetText(label or "") or true) and buttonText(b)
+	if fs then
+		b:SetSize(w, math.max(h, 22))
+		UI.SetFont(fs, size or 11)
+		b.text = fs
+		local onFont, offFont = fontObject(size or 11, C.gold), fontObject(size or 11, C.text)
+		function b:SetOn(on)
+			if on then self:LockHighlight() else self:UnlockHighlight() end
+			local obj = on and onFont or offFont
+			if obj then
+				-- 보통·마우스 올림·꺼짐 모두 같은 글꼴 (템플릿이 마우스를 올릴 때 색을 바꾸지 않게)
+				useFont(self, "SetNormalFontObject", obj)
+				useFont(self, "SetHighlightFontObject", obj)
+				useFont(self, "SetDisabledFontObject", obj)
+			else
+				local c = on and C.gold or C.text
+				self.text:SetTextColor(c[1], c[2], c[3])
+			end
+		end
+		b:SetOn(false)
+		return b
+	end
+	if b then b:Hide() end
+	b = CreateFrame("Button", nil, parent)
+	b:SetSize(w, h)
+	b.bg = UI.Solid(b, "BACKGROUND", { 1, 1, 1, 0.06 })
+	b.bg:SetAllPoints()
+	b.text = UI.Text(b, size or 11, C.sub, "CENTER")
+	b.text:SetAllPoints()
+	b.text:SetText(label or "")
+	function b:SetOn(on)
+		local c = on and C.gold or C.sub
+		self.text:SetTextColor(c[1], c[2], c[3])
+		if on then self.bg:SetColorTexture(C.select[1], C.select[2], C.select[3], C.select[4])
+		else self.bg:SetColorTexture(1, 1, 1, 0.06) end
+	end
+	b:SetScript("OnEnter", function(self) if not self.on then self.bg:SetColorTexture(1, 1, 1, 0.14) end end)
+	b:SetScript("OnLeave", function(self) if not self.on then self.bg:SetColorTexture(1, 1, 1, 0.06) end end)
+	local setOn = b.SetOn
+	function b:SetOn(on) self.on = on and true or false setOn(self, on) end
+	return b
+end
+
+-- 위쪽 탭
+function UI.Tab(parent, label)
+	local b = fromTemplate("Button", nil, parent, "PanelTopTabButtonTemplate")
+	local fs = b and (b:SetText(label) or true) and buttonText(b)
+	if fs then
+		UI.SetFont(fs, 12)
+		if PanelTemplates_TabResize then pcall(PanelTemplates_TabResize, b, 12) end
+		b.text = fs
+		local onFont, offFont = fontObject(12, C.text), fontObject(12, C.gold)
+		function b:SetOn(on)
+			local f = on and PanelTemplates_SelectTab or PanelTemplates_DeselectTab
+			if f then pcall(f, self) end
+			-- 선택/해제가 템플릿 글꼴(10px)을 다시 입히므로 우리 글꼴로 되돌린다 (선택 = 흰색, 나머지 = 금색, 게임 탭과 같은 색)
+			useFont(self, "SetDisabledFontObject", onFont)
+			useFont(self, "SetNormalFontObject", offFont)
+			useFont(self, "SetHighlightFontObject", fontObject(12, C.text))
+		end
+		b.native = true
+		return b
+	end
+	if b then b:Hide() end
+	b = CreateFrame("Button", nil, parent)
+	b:SetSize(84, 26)
+	b.bg = UI.Solid(b, "BACKGROUND", { 1, 1, 1, 0.06 })
+	b.bg:SetAllPoints()
+	b.bar = UI.Solid(b, "ARTWORK", C.selectBar)
+	b.bar:SetPoint("BOTTOMLEFT") b.bar:SetPoint("BOTTOMRIGHT") b.bar:SetHeight(2)
+	b.text = UI.Text(b, 12, C.sub, "CENTER")
+	b.text:SetAllPoints()
+	b.text:SetText(label)
+	function b:SetOn(on)
+		local c = on and C.gold or C.sub
+		self.text:SetTextColor(c[1], c[2], c[3])
+		if on then self.bg:SetColorTexture(C.select[1], C.select[2], C.select[3], C.select[4]) self.bar:Show()
+		else self.bg:SetColorTexture(1, 1, 1, 0.06) self.bar:Hide() end
+	end
+	return b
+end
+
+-- 검색창: box.hint = 빈 칸일 때 글자, box.clear = 지우기 버튼 (스크립트는 부르는 쪽이 단다)
+function UI.SearchBox(parent, width, hintText)
+	local box = fromTemplate("EditBox", nil, parent, "SearchBoxTemplate")
+	if box and isTable(box.Instructions) and isTable(box.clearButton) then
+		box:SetSize(width, 22)
+		box:SetAutoFocus(false)
+		UI.SetFont(box, 12)
+		UI.SetFont(box.Instructions, 12)
+		box.Instructions:SetText(hintText)
+		box.hint, box.clear = box.Instructions, box.clearButton
+		box.native = true
+		return box
+	end
+	if box then box:Hide() end
+	box = CreateFrame("EditBox", nil, parent)
+	box:SetSize(width, 22)
+	box:SetAutoFocus(false)
+	box:SetTextInsets(8, 22, 0, 0)
+	UI.SetFont(box, 12)
+	box:SetTextColor(1, 1, 1)
+	local bg = UI.Solid(box, "BACKGROUND", { 1, 1, 1, 0.07 })
+	bg:SetAllPoints()
+	local hint = UI.Text(box, 12, C.sub)
+	hint:SetPoint("LEFT", 8, 0)
+	hint:SetText(hintText)
+	box.hint = hint
+	local x = CreateFrame("Button", nil, box)
+	x:SetSize(20, 20)
+	x:SetPoint("RIGHT", -1, 0)
+	x.text = UI.Text(x, 13, C.sub, "CENTER")
+	x.text:SetAllPoints()
+	x.text:SetText(ns.L.CLEAR_MARK)
+	x:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 1, 1) end)
+	x:SetScript("OnLeave", function(self) self.text:SetTextColor(C.sub[1], C.sub[2], C.sub[3]) end)
+	x:Hide()
+	box.clear = x
+	return box
+end
+
+-- ---------------------------------------------------------------------------
 -- 스크롤 목록: 행을 재사용하고 마우스 휠과 스크롤바로 움직인다.
 --   list = UI.List(parent, rowHeight, createRow(row), updateRow(row, data, index))
 --   list:SetData(t), list:Refresh(), list:ScrollTo(index)

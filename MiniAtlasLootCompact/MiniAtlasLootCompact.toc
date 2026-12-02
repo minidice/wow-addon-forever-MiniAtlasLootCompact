@@ -5,7 +5,7 @@
 ## Notes-koKR: AtlasLoot Continued 데이터를 한글 3단 화면(던전 | 보스 | 아이템)으로 보여주는 비공식 애드온. AtlasLoot Continued 필요. 원작자와 관계없음.
 ## IconTexture: Interface\Icons\INV_Misc_Book_09
 ## Author: Min (UI), AtlasLoot data by Okrah, Lag and contributors
-## Version: 1.1.0
+## Version: 1.1.1
 ## Dependencies: AtlasLootContinued
 ## SavedVariables: MiniAtlasLootCompactDB
 ## X-License: GPL v2
@@ -17,6 +17,7 @@ Labels.lua
 Data.lua
 UI.lua
 Core.lua
+Options.lua
 Check.lua
 SourceTip.lua
 Extra_Commerce.lua

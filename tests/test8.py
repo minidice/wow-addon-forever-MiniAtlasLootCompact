@@ -53,7 +53,6 @@ r = lua.eval('''function(ns, ko)
   local first
   for _, d in ipairs(D:BuildContentList()) do if not d.header then first = d break end end
   ns.SelectDungeon(first.key, 1)
-  out.crumbSub = MiniAtlasLootCompactFrame.crumbSub and MiniAtlasLootCompactFrame.crumbSub.__text
   ns.ItemSearch("item")
   ns.CancelItemSearch()
   local seen, bad = {}, nil
@@ -97,7 +96,6 @@ check(r['koreanLabel'] is None, 'English UI strings contain no Korean (%s)' % r[
 check(r['font'], 'English UI uses the game default font')
 check(r['dNames'] > 30 and r['dKorean'] is None, 'dungeon names stay as AtlasLoot gives them (%s)' % r['dKorean'])
 check(r['bKorean'] is None and r['bossNotEn'] is None, 'boss names stay as AtlasLoot gives them (%s / %s)' % (r['bKorean'], r['bossNotEn']))
-check((r['crumbSub'] or '').find('Level') >= 0, 'title line says "Level" (%s)' % r['crumbSub'])
 check(r['shownKorean'] is None, 'no Korean text anywhere on screen after using all tabs and search (%s)' % r['shownKorean'])
 check(r['page'] in ('none', '6000 Favor'), 'added Commerce page is English too (%s)' % r['page'])
 check(r['chatN'] >= 2 and r['chatKorean'] is None, 'help and check messages are English (%s)' % r['chatKorean'])

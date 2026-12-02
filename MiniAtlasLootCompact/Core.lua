@@ -21,6 +21,7 @@ local DEFAULTS = {
 	scale = 1,
 	itemView = "icon", -- "icon" (2열 x 15행) | "list" (한 줄)
 	sourceTip = true, -- 아이템 툴팁의 AtlasLoot 출처 줄을 한글로 (SourceTip.lua)
+	skin = "native", -- 창 모양: "native" (게임 창 템플릿) | "flat" (색 상자). UI.lua
 }
 
 local db
@@ -497,7 +498,6 @@ end
 -- ---------------------------------------------------------------------------
 local function UpdateTitle()
 	if search then
-		frame.crumb:SetText(format(L.ITEM_SEARCH_TITLE, (search.q:gsub("|", "||")), search.count))
 		local sub = ""
 		-- 서버가 끝내 답하지 않는 아이템도 있으므로, 5초 동안 새 이름이 안 오면 "받는 중" 을 내린다
 		if search.waiting > 0 and (#nameQueue > 0 or Now() - lastNameEvent < 5) then
@@ -505,7 +505,9 @@ local function UpdateTitle()
 		elseif search.over then
 			sub = format(L.SEARCH_LIMIT, MAX_RESULTS)
 		end
-		frame.crumbSub:SetText(sub)
+		-- 상태(이름 받는 중, 결과 너무 많음)는 같은 줄 뒤에 회색으로
+		frame.crumb:SetText(format(L.ITEM_SEARCH_TITLE, (search.q:gsub("|", "||")), search.count)
+			..(sub ~= "" and ("   |cff888888"..sub.."|r") or ""))
 		return
 	end
 	local d
@@ -514,15 +516,12 @@ local function UpdateTitle()
 	end
 	if not d then
 		frame.crumb:SetText(Data.tab.numbered and L.SELECT_DUNGEON or L.SELECT_CONTENT)
-		frame.crumbSub:SetText("")
 		return
 	end
 	local bossName
 	for _, b in ipairs(state.bosses) do if state.boss and b.index == state.boss then bossName = b.kr break end end
 	if bossName == d.kr then bossName = nil end -- "열쇠 › 열쇠" 처럼 같은 이름은 한 번만
 	frame.crumb:SetText(d.kr..(bossName and ("  |cff888888"..L.ARROW.."|r  "..bossName) or ""))
-	local lv = LevelText(d.level)
-	frame.crumbSub:SetText((d.kr ~= d.en and d.en or "")..(lv ~= "" and ("   "..L.LEVEL.." "..lv) or ""))
 end
 
 -- 난이도 버튼 (오른쪽 칸 위). 고를 것이 2개 이상일 때만 보인다
@@ -534,12 +533,8 @@ local function UpdateDiffButtons()
 		if i <= shown and d then
 			b.diff = d.id
 			b.text:SetText(d.kr)
-			local on = d.id == state.diff
-			local c = on and C.gold or C.sub
-			b.text:SetTextColor(c[1], c[2], c[3])
-			if on then b.bg:SetColorTexture(C.select[1], C.select[2], C.select[3], C.select[4])
-			else b.bg:SetColorTexture(1, 1, 1, 0.06) end
-			b:SetWidth(math.max(40, (b.text.GetStringWidth and b.text:GetStringWidth() or 30) + 16))
+			b:SetOn(d.id == state.diff)
+			b:SetWidth(math.max(40, (b.text.GetStringWidth and b.text:GetStringWidth() or 30) + (b.bg and 16 or 20)))
 			b:Show()
 		else
 			b.diff = nil
@@ -831,32 +826,20 @@ function ns.SetItemView(mode)
 			itemList:Hide() itemGrid:Show() itemGrid:Refresh()
 		end
 	end
-	for _, b in ipairs(viewButtons) do
-		local on = b.mode == mode
-		local c = on and C.gold or C.sub
-		b.text:SetTextColor(c[1], c[2], c[3])
-		if on then b.bg:SetColorTexture(C.select[1], C.select[2], C.select[3], C.select[4])
-		else b.bg:SetColorTexture(1, 1, 1, 0.06) end
-	end
+	for _, b in ipairs(viewButtons) do b:SetOn(b.mode == mode) end
 end
 
 local function ViewButton(parent, text, mode)
-	local b = CreateFrame("Button", nil, parent)
-	b:SetSize(46, 18)
+	local b = UI.Button(parent, 46, 18, text, 11)
 	b.mode = mode
-	b.bg = UI.Solid(b, "BACKGROUND", { 1, 1, 1, 0.06 })
-	b.bg:SetAllPoints()
-	b.text = UI.Text(b, 11, C.sub, "CENTER")
-	b.text:SetAllPoints()
-	b.text:SetText(text)
 	b:SetScript("OnClick", function() ns.SetItemView(mode) end)
 	viewButtons[#viewButtons + 1] = b
 	return b
 end
 
 local function Column(parent, x, width, title)
-	local p = UI.Panel(parent)
-	p:SetPoint("TOPLEFT", x, -TOP)
+	local p = UI.Inset(parent)
+	p:SetPoint("TOPLEFT", x, -(TOP + (parent.top or 0)))
 	p:SetPoint("BOTTOMLEFT", x, 12)
 	if width then p:SetWidth(width) else p:SetPoint("RIGHT", parent, "RIGHT", -12, 0) end
 	p.title = UI.Text(p, 12, C.gold)
@@ -866,8 +849,12 @@ local function Column(parent, x, width, title)
 end
 
 local function BuildFrame()
-	frame = CreateFrame("Frame", "MiniAtlasLootCompactFrame", UIParent)
-	frame:SetSize(W, H)
+	frame = UI.Window("MiniAtlasLootCompactFrame", W, H, L.TITLE, 64)
+	-- 게임 창 모양은 제목 줄만큼 아래부터 (Y). 탭 줄은 S 만큼 더 높게 (둘째 줄부터 그만큼 아래로). 창도 그만큼 길게
+	local Y = frame.top or 0
+	local S = 8
+	frame:SetSize(W, H + Y + S)
+	frame.top = Y + S -- 칸(Column)은 이 아래부터
 	frame:SetPoint("CENTER")
 	frame:SetFrameStrata("HIGH")
 	frame:SetToplevel(true)
@@ -889,100 +876,71 @@ local function BuildFrame()
 	tinsert(UISpecialFrames, "MiniAtlasLootCompactFrame") -- ESC 로 닫기
 	frame:Hide()
 
-	local bg = UI.Solid(frame, "BACKGROUND", C.bg)
-	bg:SetAllPoints()
-	local titleBg = UI.Solid(frame, "BORDER", C.title)
-	titleBg:SetPoint("TOPLEFT") titleBg:SetPoint("TOPRIGHT") titleBg:SetHeight(TOP - 8)
-	local border = UI.Panel(frame, { 0, 0, 0, 0 })
-	border:SetAllPoints()
-	border:SetFrameLevel(frame:GetFrameLevel())
-
-	local title = UI.Text(frame, 13, C.gold)
-	title:SetPoint("TOPLEFT", 14, -10)
-	title:SetText(L.TITLE)
-
 	-- 둘째 줄: 고른 것 이름 (왼쪽) ...... 영어 이름 · 레벨 (오른쪽)
-	frame.crumbSub = UI.Text(frame, 11, C.sub, "RIGHT")
-	frame.crumbSub:SetPoint("TOPRIGHT", -16, -38)
+	-- 배치 (2026-12-02):
+	--   첫 줄:  [탭 5개 (왼쪽, 목록 칸 오른쪽부터)] ................ [AtlasLoot 원본] [설정]
+	--   둘째 줄: [던전·보스 검색] [고른 것 이름 (검색 중이면 상태)] ...... [아이템 검색]
+	-- 고른 것의 영어 이름·레벨 줄은 없앴다 (왼쪽 목록에 레벨, 마우스 올림 툴팁에 영어 이름·입장/권장 레벨이 있다)
 	frame.crumb = UI.Text(frame, 16, C.text)
-	frame.crumb:SetPoint("TOPLEFT", COL1 + 26, -35)
-	frame.crumb:SetPoint("RIGHT", frame.crumbSub, "LEFT", -12, 0)
+	frame.crumb:SetPoint("TOPLEFT", COL1 + 26, -35 - Y - S)
 
 	-- 첫 줄: 탭 (던전·공격대 / 전문기술 / 평판 / PvP / 수집품)
-	local prevTab
 	for _, t in ipairs(Data.TABS) do
-		local b = CreateFrame("Button", nil, frame)
-		b:SetSize(84, 22)
-		if prevTab then b:SetPoint("LEFT", prevTab, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT", COL1 + 22, -8) end
+		local b = UI.Tab(frame, t.label)
 		b.tabKey = t.key
-		b.bg = UI.Solid(b, "BACKGROUND", { 1, 1, 1, 0.06 })
-		b.bg:SetAllPoints()
-		b.bar = UI.Solid(b, "ARTWORK", C.selectBar)
-		b.bar:SetPoint("BOTTOMLEFT") b.bar:SetPoint("BOTTOMRIGHT") b.bar:SetHeight(2)
-		b.text = UI.Text(b, 12, C.sub, "CENTER")
-		b.text:SetAllPoints()
-		b.text:SetText(t.label)
 		b:SetScript("OnClick", function(self) ns.SelectTab(self.tabKey) end)
 		tabButtons[#tabButtons + 1] = b
-		prevTab = b
 	end
+	-- 탭은 창 왼쪽 끝(왼쪽 목록 칸 위)부터 오른쪽으로.
+	-- 게임 탭(32px)은 제목 줄 아래 S 만큼 띄워 아랫변을 -(54 + S) 에, 단순 탭(26px)은 위에서 8px
+	for i, b in ipairs(tabButtons) do
+		local prevTab = tabButtons[i - 1]
+		if prevTab then b:SetPoint("LEFT", prevTab, "RIGHT", b.native and 2 or 4, 0)
+		elseif b.native then b:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 12, -54 - S)
+		else b:SetPoint("TOPLEFT", 12, -8 - Y) end
+	end
+	-- 첫 줄 오른쪽 버튼의 세로 가운데 (게임 탭: 아랫변 -(54+S) 높이 32, 단순: -8 에서 26)
+	local row1Y = tabButtons[1].native and (-38 - S) or -21
 
-	-- 닫기
-	local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
-	close:SetPoint("TOPRIGHT", -2, -2)
-
-	-- 원본 창 버튼
-	local orig = CreateFrame("Button", nil, frame)
-	orig:SetSize(96, 22)
-	orig:SetPoint("TOPRIGHT", -40, -12)
-	orig.bg = UI.Solid(orig, "BACKGROUND", { 1, 1, 1, 0.06 })
-	orig.bg:SetAllPoints()
-	orig.text = UI.Text(orig, 11, C.sub, "CENTER")
-	orig.text:SetAllPoints()
-	orig.text:SetText(L.ORIGINAL)
+	-- 원본 창 버튼 (닫기 버튼은 UI.Window 가 만든다)
+	-- 설정 창 버튼 (첫 줄 오른쪽 끝. 단순 모양은 오른쪽 위 닫기 버튼을 비켜서)
+	local opt = UI.Button(frame, 56, 22, L.OPTIONS, 11)
+	opt:SetPoint("RIGHT", frame, "TOPRIGHT", Y > 0 and -12 or -40, row1Y)
+	opt:SetScript("OnClick", function() ns.Options.Toggle() end)
+	frame.optButton = opt
+	local orig = UI.Button(frame, 96, 22, L.ORIGINAL, 11)
+	orig:SetPoint("RIGHT", opt, "LEFT", -6, 0)
+	-- 단순 모양: 제목은 첫 줄 오른쪽, AtlasLoot 원본 버튼 왼쪽에 (왼쪽 끝은 탭 자리)
+	if frame.titleText then
+		frame.titleText:ClearAllPoints()
+		frame.titleText:SetPoint("RIGHT", orig, "LEFT", -14, 0)
+	end
 	orig:SetScript("OnEnter", function(self)
-		self.bg:SetColorTexture(1, 1, 1, 0.14)
+		if self.bg then self.bg:SetColorTexture(1, 1, 1, 0.14) end
 		GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
 		GameTooltip:AddLine(L.ORIGINAL_TT)
 		GameTooltip:AddLine(L.CREDIT, 0.7, 0.7, 0.7, true)
 		GameTooltip:Show()
 	end)
 	orig:SetScript("OnLeave", function(self)
-		self.bg:SetColorTexture(1, 1, 1, 0.06)
+		if self.bg then self.bg:SetColorTexture(1, 1, 1, 0.06) end
 		GameTooltip:Hide()
 	end)
 	orig:SetScript("OnClick", function() ns.OpenOriginal() end)
 
 	-- 검색창 (글자가 있으면 오른쪽에 × 버튼)
 	local function SearchBox(width, hintText, onChanged, onClear)
-		local box = CreateFrame("EditBox", nil, frame)
-		box:SetSize(width, 22)
-		box:SetAutoFocus(false)
-		box:SetTextInsets(8, 22, 0, 0)
-		UI.SetFont(box, 12)
-		box:SetTextColor(1, 1, 1)
-		local bg = UI.Solid(box, "BACKGROUND", { 1, 1, 1, 0.07 })
-		bg:SetAllPoints()
-		local hint = UI.Text(box, 12, C.sub)
-		hint:SetPoint("LEFT", 8, 0)
-		hint:SetText(hintText)
-		box.hint = hint
-		local x = CreateFrame("Button", nil, box)
-		x:SetSize(20, 20)
-		x:SetPoint("RIGHT", -1, 0)
-		x.text = UI.Text(x, 13, C.sub, "CENTER")
-		x.text:SetAllPoints()
-		x.text:SetText(L.CLEAR_MARK)
-		x:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 1, 1) end)
-		x:SetScript("OnLeave", function(self) self.text:SetTextColor(C.sub[1], C.sub[2], C.sub[3]) end)
+		local box = UI.SearchBox(frame, width, hintText)
+		local hint, x = box.hint, box.clear
 		x:SetScript("OnClick", function()
 			box:SetText("")
 			box:ClearFocus()
 			onClear()
 		end)
 		x:Hide()
-		box.clear = x
-		box:SetScript("OnTextChanged", function(self)
+		box:SetScript("OnTextChanged", function(self, ...)
+			-- 게임 검색창이면 템플릿 처리(돋보기 색 등)를 먼저
+			if box.native and SearchBoxTemplate_OnTextChanged then pcall(SearchBoxTemplate_OnTextChanged, self, ...) end
 			local empty = self:GetText() == ""
 			if empty then hint:Show() x:Hide() else hint:Hide() x:Show() end
 			onChanged(self)
@@ -998,14 +956,15 @@ local function BuildFrame()
 
 	-- 왼쪽 칸 이름 검색 (던전·보스)
 	searchBox = SearchBox(COL1 - 4, L.SEARCH, ApplyFilter, ApplyFilter)
-	searchBox:SetPoint("TOPLEFT", 14, -32)
+	searchBox:SetPoint("TOPLEFT", 14, -32 - Y - S)
 	frame.searchBox, frame.searchHint = searchBox, searchBox.hint
 
 	-- 아이템 이름 검색 (탭 오른쪽). 입력이 멈추면 0.3초 뒤에 찾는다
 	itemBox = SearchBox(176, L.ITEM_SEARCH, function(self)
 		if self:GetText():match("^%s*$") then ns.EndItemSearch() else searchDelay = 0.3 end
 	end, function() ns.EndItemSearch() end)
-	itemBox:SetPoint("RIGHT", orig, "LEFT", -8, 0)
+	itemBox:SetPoint("TOPRIGHT", -12, -32 - Y - S) -- 둘째 줄 오른쪽 끝
+	frame.crumb:SetPoint("RIGHT", itemBox, "LEFT", -12, 0)
 	frame.itemBox = itemBox
 
 	-- 세 칸
@@ -1033,13 +992,8 @@ local function BuildFrame()
 	-- 난이도 버튼 (전리품 제목 오른쪽): 얼라이언스/호드, 가죽/사슬/판금 등
 	local prevDiff
 	for i = 1, 8 do
-		local b = CreateFrame("Button", nil, c3)
-		b:SetSize(48, 18)
+		local b = UI.Button(c3, 48, 18, "", 11)
 		if prevDiff then b:SetPoint("LEFT", prevDiff, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT", 64, -4) end
-		b.bg = UI.Solid(b, "BACKGROUND", { 1, 1, 1, 0.06 })
-		b.bg:SetAllPoints()
-		b.text = UI.Text(b, 11, C.sub, "CENTER")
-		b.text:SetAllPoints()
 		b:SetScript("OnClick", function(self) if self.diff then ns.SelectDifficulty(self.diff) end end)
 		b:Hide()
 		diffButtons[i] = b
@@ -1116,13 +1070,7 @@ end
 -- ---------------------------------------------------------------------------
 -- 탭 버튼 모양
 local function UpdateTabButtons()
-	for _, b in ipairs(tabButtons) do
-		local on = b.tabKey == state.tab
-		local c = on and C.gold or C.sub
-		b.text:SetTextColor(c[1], c[2], c[3])
-		if on then b.bg:SetColorTexture(C.select[1], C.select[2], C.select[3], C.select[4]) b.bar:Show()
-		else b.bg:SetColorTexture(1, 1, 1, 0.06) b.bar:Hide() end
-	end
+	for _, b in ipairs(tabButtons) do b:SetOn(b.tabKey == state.tab) end
 end
 
 -- 탭 하나의 목록을 채운다. 마지막으로 본 칸/항목이 있으면 그것을 다시 고른다
@@ -1173,7 +1121,6 @@ function ns.SelectTab(key)
 	RebuildItems()
 	UpdateDiffButtons()
 	frame.crumb:SetText(L.LOADING)
-	frame.crumbSub:SetText("")
 	if loadedTabs[t.key] then FillData() return end
 	Data:Load(function(ok, err)
 		if Data.tab ~= t then return end -- 불러오는 사이 다른 탭을 눌렀다
@@ -1237,10 +1184,30 @@ local function SetupMinimap()
 	ns.MinimapIcon = Icon
 end
 
-local function ToggleMinimap()
+-- 미니맵 버튼 보이기/숨기기 (show 가 nil 이면 바꾸기)
+function ns.SetMinimapShown(show)
+	if show == nil then show = db.minimap.hide end
+	db.minimap.hide = not show
 	if not ns.MinimapIcon then return end
-	db.minimap.hide = not db.minimap.hide
 	if db.minimap.hide then ns.MinimapIcon:Hide("MiniAtlasLootCompact") else ns.MinimapIcon:Show("MiniAtlasLootCompact") end
+end
+local function ToggleMinimap() ns.SetMinimapShown() end
+
+-- 창 크기 (0.5 ~ 2), 창 위치 초기화, 창 모양 ("native" | "flat", /reload 후 적용)
+function ns.SetScale(s)
+	if type(s) ~= "number" then return end
+	s = math.floor(math.max(0.5, math.min(2, s)) * 100 + 0.5) / 100
+	db.scale = s
+	if frame then frame:SetScale(s) end
+	return s
+end
+function ns.ResetPosition()
+	db.point = nil
+	if frame then frame:ClearAllPoints() frame:SetPoint("CENTER") end
+end
+function ns.SetSkin(skin)
+	db.skin = (skin == "flat") and "flat" or "native"
+	print("|cffffd100Mini AtlasLoot Compact|r "..(db.skin == "flat" and L.SKIN_FLAT or L.SKIN_NATIVE))
 end
 
 -- ---------------------------------------------------------------------------
@@ -1265,6 +1232,7 @@ boot:SetScript("OnEvent", function(self, _, name)
 	MiniAtlasLootCompactDB = MiniAtlasLootCompactDB or {}
 	db = MiniAtlasLootCompactDB
 	CopyDefaults(db, DEFAULTS)
+	UI.skin = db.skin == "flat" and "flat" or "native"
 	SetupMinimap()
 end)
 
@@ -1275,18 +1243,19 @@ SlashCmdList.MINIATLASLOOTCOMPACT = function(msg)
 	if msg == "mmb" then
 		ToggleMinimap()
 	elseif msg == "reset" then
-		db.point = nil
-		if frame then frame:ClearAllPoints() frame:SetPoint("CENTER") end
+		ns.ResetPosition()
 	elseif msg:match("^scale") then
 		local s = tonumber(msg:match("scale%s+([%d%.]+)"))
-		if s and s >= 0.5 and s <= 2 then
-			db.scale = s
-			if frame then frame:SetScale(s) end
-		end
+		if s and s >= 0.5 and s <= 2 then ns.SetScale(s) end
+	elseif msg == "설정" or msg == "options" or msg == "config" then
+		ns.Options.Toggle()
 	elseif msg == "검수" or msg == "check" then
 		ns.NameCheck.Run()
 	elseif msg == "툴팁" or msg == "tooltip" then
 		ns.SourceTip.Toggle()
+	elseif msg == "스킨" or msg == "skin" then
+		-- 창은 처음 열 때 한 번 만들어서, 바꾼 모양은 /reload 후에 보인다
+		ns.SetSkin(db.skin == "flat" and "native" or "flat")
 	elseif msg == "help" or msg == "?" then
 		print("|cffffd100Mini AtlasLoot Compact|r "..L.SLASH_HELP)
 	else

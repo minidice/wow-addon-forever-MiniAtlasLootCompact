@@ -2,6 +2,18 @@
 
 새 버전은 이 파일 맨 위에 덧붙입니다. (한글 / English)
 
+## 1.1.1 (2026-12-02)
+
+- **와우 기본 창 모양**: 창, 칸, 탭, 검색창, 버튼을 게임의 창 템플릿으로 (금테 창, 움푹한 칸, 위쪽 탭, 빨간 버튼). 예전 단순한 모양은 `/alk 스킨` 으로 고를 수 있습니다
+- **설정 창**: 창 첫 줄 오른쪽 `설정` 버튼 (또는 `/alk 설정`). 창 모양, 툴팁 출처 줄 한글, 미니맵 버튼, 창 크기, 창 위치를 눌러서 바꿉니다
+- **배치**: 첫 줄에 탭(창 왼쪽 끝부터, 줄 높이 조금 늘림)과 `AtlasLoot 원본`·`설정`(오른쪽, 단순 모양은 그 왼쪽에 제목), 둘째 줄 오른쪽에 아이템 검색. 고른 던전의 영어 이름·레벨 줄은 뺐습니다 (목록 레벨과 툴팁에 있음)
+
+## 1.1.1 (2026-12-02)
+
+- **WoW-style window**: the window, columns, tabs, search boxes and buttons use the game's own frame templates. The old flat look is still available with `/alk skin`
+- **Options window**: `Options` button on the first row (or `/alk options`) for the window look, Korean tooltip line, minimap button, scale and position
+- **Layout**: tabs (from the left edge, slightly taller row) and `AtlasLoot 원본`/`Options` (right; the flat look puts the title next to them) on the first row, item search on the right of the second row. The English name and level line under the title is gone (the list and tooltips already show them)
+
 ## 1.1.0 (2026-12-02)
 
 - **아제로스 상업 관리국 (평판)**: 평판 > 기타 진영에 새 페이지 (호드는 듀로타 보급 물류)

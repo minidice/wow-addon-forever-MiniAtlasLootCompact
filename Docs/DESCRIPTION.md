@@ -67,6 +67,8 @@ AtlasLoot Continued 의 전리품 데이터를 그대로 읽어서, **모든 던
 | `/alk reset` | 창 위치 초기화 |
 | `/alk 검수` | 보스·던전 한글 이름을 게임 이름과 비교 (한국어 클라이언트, 인스턴스 밖) |
 | `/alk 툴팁` | 아이템 툴팁의 출처 줄 한글 켜기/끄기 |
+| `/alk 스킨` | 창 모양 바꾸기: 와우 기본 창 / 단순한 색 상자 (`/reload` 후 적용) |
+| `/alk 설정` | 설정 창 (창 모양, 툴팁, 미니맵 버튼, 창 크기·위치). 창의 `설정` 버튼과 같음 |
 
 미니맵 버튼: 왼쪽 클릭 = 창, 오른쪽 클릭 = 원본 AtlasLoot 창.
 
@@ -151,6 +153,8 @@ because they have no Korean translation yet. This addon shows those names **in K
 | `/alk reset` | Reset window position |
 | `/alk check` (or `/alk 검수`) | Compare the Korean boss and dungeon names with the game's names (Korean client only, outside instances) |
 | `/alk tooltip` (or `/alk 툴팁`) | Turn the Korean source line in item tooltips on/off (Korean client only) |
+| `/alk skin` (or `/alk 스킨`) | Switch the window look: WoW style / flat (after `/reload`) |
+| `/alk options` (or `/alk 설정`) | Options window (look, tooltip, minimap button, scale, position); same as the `Options` button |
 
 Minimap button: left click = window, right click = original AtlasLoot window.
 

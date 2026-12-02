@@ -105,6 +105,20 @@
 > **지울 때**: `Extra_Commerce.lua`, toc 의 그 한 줄과 X-Credits 의 Backorder 부분, `tests/test12.py`, `tools/make_commerce.py`, README·DESCRIPTION 의 상업 관리국 줄
 > (`Labels.lua` 의 FAVOR 문구는 남겨도 무해. `tests/test.py` 와 test8 은 파일이 없으면 건너뛴다). 게임에서 볼 것: 평판 이름이 한글로 오는지, 도안 아래 결과물 줄. 검증: `tests/test12.py`.
 
+> **창 모양 스킨 (2026-12-02, v1.1.1)**: NeedRoll 의 "native" 스킨처럼 게임 창 템플릿으로. `UI.lua` 의 `UI.Window`(ButtonFrameTemplate, 초상화·자체 Inset 숨김,
+> 제목 줄 22px 만큼 아래로 `f.top`), `UI.Inset`(InsetFrameTemplate), `UI.Tab`(PanelTopTabButtonTemplate, PanelTemplates_SelectTab), `UI.Button`(UIPanelButtonTemplate, 켜짐 = LockHighlight + 금색 글자),
+> `UI.SearchBox`(SearchBoxTemplate, Instructions/clearButton). 각 부품은 템플릿이나 기대한 부품이 없으면 flat(예전 색 상자). 기본 native, `/alk 스킨` 으로 flat (`db.skin`, /reload 후).
+> 템플릿 글자도 `UI.SetFont`. 목록 줄·아이템 칸·스크롤바는 그대로. 게임에서 볼 것: 탭 높이와 둘째 줄(제목·검색) 겹침, 칸 테두리, 버튼 크기. 검증: `tests/test13.py`.
+
+> **던전 레벨 = 파티 찾기 → 되돌림 (2026-12-02)**: AtlasLoot `LevelRange` 는 Forever 에서 클래식 값이라 파티 찾기와 다른 던전이 있다
+> (영주의 전당 13-18 vs 13-20, 그림자송곳니 성채 22-30 vs 20-30). `GetLFGDungeonInfo` 의 최소·최대·권장으로 맞춰 봤으나 게임에서 영주의 전당이 `13` 으로만 나와
+> (파티 찾기 화면이 쓰는 값이 이 함수가 아닌 듯) 되돌렸다. 지금은 AtlasLoot 값 그대로. 다시 하려면 파티 찾기 화면이 어디서 숫자를 가져오는지 먼저 확인.
+
+> **설정 창 · 배치 (2026-12-02, v1.1.1)**: `Options.lua` (`ns.Options.Toggle`, 창 이름 MiniAtlasLootCompactOptions, ESC 로 닫힘). 줄마다 UI.Button 짝(SetOn):
+> 창 모양(`ns.SetSkin`, /reload 후, `지금 적용` = ReloadUI), 툴팁 출처 줄(`db.sourceTip`), 미니맵(`ns.SetMinimapShown`), 창 크기 ±0.05(`ns.SetScale`, 0.5~2), 위치(`ns.ResetPosition`).
+> 큰 창 배치: 첫 줄 = 탭(창 왼쪽 끝 x = 12, 줄 높이 +8px = S, 단순 탭 26px) ... (단순 모양 제목) AtlasLoot 원본 · 설정, 둘째 줄 = 검색 · 고른 이름(아이템 검색 중이면 상태도 같은 줄 회색) ... 아이템 검색.
+> 고른 것의 영어 이름·레벨 줄(crumbSub)은 없앰 (목록 레벨, 툴팁에 있음). 검증: `tests/test14.py`.
+
 1. **탭 추가**: 던전·공격대 / 전문기술 / 평판 / PvP / 수집품
    - 모듈: `AtlasLootContinued_DungeonsAndRaids`, `_Crafting`, `_Factions`, `_PvP`, `_Collections`
    - 각 모듈의 data 파일 구조가 던전과 다를 수 있으니 먼저 확인 (Faction/Profession/Set 버튼 타입: 원본 `Button/*_type.lua`)
