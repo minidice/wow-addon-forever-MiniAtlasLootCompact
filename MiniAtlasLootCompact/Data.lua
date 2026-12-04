@@ -190,7 +190,7 @@ end
 -- 맨 아래 공용 목록 줄의 키 앞부분, 탭(모듈)마다 찾은 공용 목록, 가운데 칸 한 줄 만들기 (아래에서 정의)
 local SHARED_PREFIX = "__shared:"
 local sharedByModule = {}
-local bossEntry
+local bossEntry, addedRows
 
 -- 왼쪽 칸 목록. { {header=true, text=...}, {key=..., kr=..., en=..., level={a,b,c}, isNew=bool, numBosses=n}, ... }
 function Data:BuildContentList()
@@ -459,10 +459,10 @@ function Data:BuildBossList(key)
 			tinsert(entry.extra and extras or bosses, entry)
 		end
 	end
-	-- 원본에 없는 줄 (Data.EXTRA): 원본 줄 뒤 번호를 쓴다
-	local byKey = self.EXTRA[self.MODULE]
-	for n, x in ipairs(byKey and byKey[key] or {}) do
-		tinsert(bosses, { index = #c.items + n, en = x.en, kr = x.name, added = true })
+	-- 원본에 없는 줄 (Data.EXTRA, Data.AddRows): 원본 줄 뒤 번호를 쓴다. below 면 "기타 목록" 아래에
+	for n, x in ipairs(addedRows(self, key, c)) do
+		local e = { index = #c.items + n, en = x.en, kr = x.name, added = true, extra = x.below and true or false }
+		tinsert(e.extra and extras or bosses, e)
 	end
 	local list = {}
 	local numbered = self.tab.numbered
@@ -608,13 +608,36 @@ Data.EXTRA = {
 	},
 }
 
+-- 칸마다 원본에 없는 줄을 만드는 함수. 다른 파일이 Data.AddRows(module, fn) 로 등록한다 (지금은 Extra_Recipes.lua).
+--   fn(content, key) -> { { en =, name =, below = bool (가운데 칸 "기타 목록" 아래에), place = 검색 머리글 앞 이름,
+--                           items = { { itemID =, note = } | { header = true, text =, icon = }, ... } }, ... } 또는 nil
+-- 같은 줄을 여러 칸에 줄 때(같은 MapID 의 날개들) 같은 표를 돌려주면 아이템 검색에서 한 번만 나온다.
+Data.ROWS = {}
+function Data.AddRows(module, fn)
+	Data.ROWS[module] = Data.ROWS[module] or {}
+	tinsert(Data.ROWS[module], fn)
+end
+
+-- key 칸(원본 c)에 원본 줄 뒤로 붙는 줄들: Data.EXTRA 먼저, 그다음 Data.AddRows 순서
+function addedRows(self, key, c) -- luacheck: ignore (위에서 local 로 선언)
+	local rows = {}
+	local byKey = self.EXTRA[self.MODULE]
+	for _, x in ipairs(byKey and byKey[key] or {}) do tinsert(rows, x) end
+	for _, fn in ipairs(Data.ROWS[self.MODULE] or {}) do
+		local ok, r = pcall(fn, c, key)
+		if ok and type(r) == "table" then
+			for _, x in ipairs(r) do tinsert(rows, x) end
+		end
+	end
+	return rows
+end
+
 -- key 칸의 bossIndex 번째 줄이 원본에 없는 줄이면 그 정의
 function Data:ExtraEntry(key, bossIndex)
-	local byKey = self.EXTRA[self.MODULE]
-	local extra = byKey and byKey[key]
-	local c = extra and self:GetContent(key)
-	if not c or type(bossIndex) ~= "number" then return nil end
-	return extra[bossIndex - #c.items]
+	if type(bossIndex) ~= "number" or resolve(key) ~= key then return nil end
+	local c = self:GetContent(key)
+	if not c or bossIndex <= #c.items then return nil end
+	return addedRows(self, key, c)[bossIndex - #c.items]
 end
 
 -- 도안(제조법 아이템)이면 만들어지는 아이템 ID. 원본 Recipe 표: [도안] = { 전문기술, 숙련도, 제작 주문 }
@@ -664,8 +687,17 @@ function Data:BuildItemList(key, bossIndex, npcID, diff)
 	local x = self:ExtraEntry(key, bossIndex)
 	if x then
 		local list = {}
-		for _, s in ipairs(x.sets) do
+		for _, s in ipairs(x.sets or {}) do
 			tinsert(list, setEntry(s[2], s[1], s[3], s[4] and ns.L.ROLE[s[4]]))
+		end
+		-- 아이템 목록 줄 (Data.AddRows): 원본 칸 번호 없이 flat = true.
+		-- 아이콘 보기는 보스 아래 덧붙임처럼 머리글(전문기술)은 한 줄, 아이템은 두 칸씩 (BuildItemGrid)
+		for _, it in ipairs(x.items or {}) do
+			if it.header then
+				tinsert(list, { header = true, text = it.text, en = it.en, icon = it.icon, flat = true })
+			else
+				tinsert(list, { itemID = it.itemID, note = it.note, made = recipeMade(it.itemID), flat = true })
+			end
 		end
 		return list
 	end
@@ -736,19 +768,50 @@ function Data:BuildItemList(key, bossIndex, npcID, diff)
 			end
 		end
 	end
+	-- 원본에 없는 줄 가운데 perBoss 인 것(던전 공용 도안)은 보스마다 전리품 아래에도 한 번 더 (일반몹·세트 같은 덧붙인 목록은 빼고).
+	-- 보스 전리품 위에 "전리품", 그 아래에 줄 이름 머리글. 이 항목들은 tail = true (원본 배치 밖, 아이템 검색에서는 뺀다)
+	local b = c.items[bossIndex]
+	if type(b) == "table" and not b.ExtraList and resolve(key) == key then
+		-- 이 보스 전리품에 이미 있는 아이템은 덧붙임에서 뺀다 (예: 스니드 표의 Plans: Veteran's Gloves). 비게 된 전문기술 머리글도 뺀다
+		local own = {}
+		for _, e in ipairs(list) do if e.itemID then own[e.itemID] = true end end
+		local tail = {}
+		for _, x in ipairs(addedRows(self, key, c)) do
+			if x.perBoss and x.items and #x.items > 0 then
+				local part, head = {}, nil
+				for _, it in ipairs(x.items) do
+					if it.header then
+						head = { header = true, text = it.text, en = it.en, icon = it.icon, tail = true }
+					elseif not own[it.itemID] then
+						if head then tinsert(part, head) head = nil end
+						tinsert(part, { itemID = it.itemID, note = it.note, made = recipeMade(it.itemID), tail = true })
+					end
+				end
+				if #part > 0 then
+					tinsert(tail, { header = true, text = x.name, en = x.en, tail = true, section = true })
+					for _, e in ipairs(part) do tinsert(tail, e) end
+				end
+			end
+		end
+		if #tail > 0 then
+			if #list > 0 then tinsert(list, 1, { header = true, text = L.LOOT, en = "Loot", lead = true }) end
+			for _, e in ipairs(tail) do tinsert(list, e) end
+		end
+	end
 	return list
 end
 
 -- 한 줄 아래에 붙는 하위 줄: 펼친 세트의 부위, 도안/제작 주문이 만드는 아이템. open = { [setKey] = true }
 -- 하위 줄은 piece = true (한 칸 들여쓰기). 세트 줄과 헷갈리지 않게 setID 대신 ofSet 을 쓴다
-local function children(e, open)
+local function children(e, open, noMade)
 	local out = {}
 	if e.setID and open and open[e.setKey] then
 		for _, id in ipairs(Data.SetItems(e.setID, e.part)) do
 			tinsert(out, { itemID = id, piece = true, ofSet = e.setKey })
 		end
 	end
-	if e.made then tinsert(out, { itemID = e.made, piece = true, madeBy = e.spellID or e.itemID }) end
+	-- noMade(e) 가 참이면 넣지 않는다: 아이콘 보기에서 원본 AtlasLoot 처럼 눌러서 보는 도안 (true 면 전부)
+	if e.made and not (noMade == true or (type(noMade) == "function" and noMade(e))) then tinsert(out, { itemID = e.made, piece = true, madeBy = e.spellID or e.itemID }) end
 	return out
 end
 Data.Children = children
@@ -757,6 +820,8 @@ Data.Children = children
 function Data.ExpandSets(items, open)
 	local out = {}
 	for _, e in ipairs(items or {}) do
+		-- 덧붙임 묶음(던전 공용 도안) 머리글 앞에 빈 줄 하나: 전리품과 띄운다
+		if e.section and #out > 0 then tinsert(out, { header = true, text = "", spacer = true }) end
 		tinsert(out, e)
 		if not e.header then
 			for _, c in ipairs(children(e, open)) do tinsert(out, c) end
@@ -766,11 +831,11 @@ function Data.ExpandSets(items, open)
 end
 
 -- 아이콘 보기 한 줄 + 그 줄 두 칸의 하위 줄들 (두 칸씩)
-local function addGridRow(grid, left, right, open)
+local function addGridRow(grid, left, right, open, noMade)
 	tinsert(grid, { left = left, right = right })
 	-- 하위 줄은 제 칸(왼쪽/오른쪽) 아래에만. 섞어서 두 칸씩 채우면 남의 아이템 밑에 그려진다
-	local ls = left and children(left, open) or {}
-	local rs = right and children(right, open) or {}
+	local ls = left and children(left, open, noMade) or {}
+	local rs = right and children(right, open, noMade) or {}
 	for i = 1, math.max(#ls, #rs) do tinsert(grid, { left = ls[i], right = rs[i], pieces = true }) end
 end
 
@@ -780,11 +845,17 @@ end
 --   각 페이지는 실제로 채워진 줄까지만 만든다. 31 이상인 칸은 그 페이지 끝에 두 칸씩 이어 붙인다.
 --   하위 줄(펼친 세트 부위, 만들어지는 아이템)은 그 줄 바로 아래에 두 칸씩 끼워 넣는다.
 local ROWS = 15
-function Data.BuildItemGrid(items, open)
+local flatInto
+function Data.BuildItemGrid(items, open, noMade)
 	local pages, pageOrder = {}, {}
+	-- lead = 맨 위 한 줄 머리글, tail = 원본 배치 뒤에 붙는 덧붙임(던전 공용 도안), flat = 칸 번호 없는 목록(던전 공용 도안 줄):
+	-- 머리글은 한 줄, 아이템은 두 칸씩
+	local lead, tail = {}, {}
 	for _, e in ipairs(items or {}) do
 		local idx = e.index
-		if type(idx) == "number" then
+		if e.lead then tinsert(lead, e)
+		elseif e.tail or e.flat then tinsert(tail, e)
+		elseif type(idx) == "number" then
 			local p = math.floor(idx / 100)
 			local slot = idx % 100
 			if not pages[p] then
@@ -802,6 +873,7 @@ function Data.BuildItemGrid(items, open)
 	sort(pageOrder)
 
 	local grid = {}
+	for _, e in ipairs(lead) do tinsert(grid, e) end
 	for n, p in ipairs(pageOrder) do
 		local pg = pages[p]
 		if #pageOrder > 1 then
@@ -811,23 +883,24 @@ function Data.BuildItemGrid(items, open)
 		for r = 1, ROWS do
 			if pg.slots[r] or pg.slots[r + ROWS] then last = r end
 		end
-		for r = 1, last do addGridRow(grid, pg.slots[r], pg.slots[r + ROWS], open) end
-		for i = 1, #pg.extra, 2 do addGridRow(grid, pg.extra[i], pg.extra[i + 1], open) end
+		for r = 1, last do addGridRow(grid, pg.slots[r], pg.slots[r + ROWS], open, noMade) end
+		for i = 1, #pg.extra, 2 do addGridRow(grid, pg.extra[i], pg.extra[i + 1], open, noMade) end
 	end
 	-- index 가 없는 항목(드묾)은 맨 끝에
 	local loose = {}
 	for _, e in ipairs(items or {}) do
-		if type(e.index) ~= "number" then tinsert(loose, e) end
+		if type(e.index) ~= "number" and not e.lead and not e.tail and not e.flat then tinsert(loose, e) end
 	end
-	for i = 1, #loose, 2 do addGridRow(grid, loose[i], loose[i + 1], open) end
+	for i = 1, #loose, 2 do addGridRow(grid, loose[i], loose[i + 1], open, noMade) end
+	flatInto(grid, tail, open, noMade)
 	return grid
 end
 
 -- 아이콘 보기용 (검색 결과처럼 원본 배치가 없는 목록): 머리글은 한 줄, 그 아래 항목은 두 칸씩
-function Data.BuildFlatGrid(list, open)
-	local grid, buf = {}, {}
+function flatInto(grid, list, open, noMade) -- luacheck: ignore (위에서 local 로 선언)
+	local buf = {}
 	local function flush()
-		for i = 1, #buf, 2 do addGridRow(grid, buf[i], buf[i + 1], open) end
+		for i = 1, #buf, 2 do addGridRow(grid, buf[i], buf[i + 1], open, noMade) end
 		buf = {}
 	end
 	for _, e in ipairs(list or {}) do
@@ -835,6 +908,9 @@ function Data.BuildFlatGrid(list, open)
 	end
 	flush()
 	return grid
+end
+function Data.BuildFlatGrid(list, open, noMade)
+	return flatInto({}, list, open, noMade)
 end
 
 -- ---------------------------------------------------------------------------
@@ -854,9 +930,10 @@ function Data:GetSearchIndex()
 	-- 원본이 표 하나를 여러 칸에 같이 붙인 공용 목록(예: 던전 10곳의 "열쇠")은 검색 결과에 한 번만.
 	-- 같은 표(같은 Lua 테이블)를 쓰는 칸 수를 먼저 센다. 첫 칸(목록 순서상 맨 위)으로 가고, 머리글에 "던전 N곳 공용"
 	local shareCount, sharedDone = {}, {}
+	-- 원본 표, 원본에 없는 줄이면 그 정의 (같은 MapID 날개들이 같이 쓰는 도안 줄은 같은 표)
 	local function itemTable(key, index)
 		local c = self:GetContent(key)
-		local t = c and c.items[index]
+		local t = c and (c.items[index] or self:ExtraEntry(key, index))
 		return type(t) == "table" and t or nil
 	end
 	-- 화면의 가운데 칸 기준으로 센다 (맨 아래로 옮긴 공용 목록은 그 줄 한 곳에만 있다)
@@ -881,8 +958,11 @@ function Data:GetSearchIndex()
 				local t = not b.header and itemTable(d.key, b.index)
 				local shared = t and (shareCount[t] or 0) > 1
 				if not b.header and not (shared and sharedDone[t]) then
+					-- 여러 칸이 같이 쓰는 원본에 없는 줄은 그 줄이 정한 이름(던전 이름)을 앞에 둔다
+					local place = shared and b.added and t.place
 					local g = { key = d.key, boss = b.index, entries = {}, diffOf = {}, diffName = {},
-						text = shared and format(L.SHARED_LIST, b.kr, shareCount[t])
+						text = place and (place.."  "..L.ARROW.."  "..b.kr)
+							or shared and format(L.SHARED_LIST, b.kr, shareCount[t])
 							or (b.kr == d.kr) and d.kr or (d.kr.."  "..L.ARROW.."  "..b.kr) }
 					local seen, curDiff = {}, nil
 					local function add(e, k)
@@ -900,7 +980,10 @@ function Data:GetSearchIndex()
 						local items = self:BuildItemList(d.key, b.index, b.npcID, df.id)
 						if not items then idx.complete = false end
 						for _, e in ipairs(items or {}) do
-							if e.setID then
+							-- 보스 아래에 한 번 더 붙인 덧붙임(던전 공용 도안)은 검색에서 뺀다. 그 줄 자체에서 한 번 찾는다
+							if e.tail or e.lead then
+								-- 건너뜀
+							elseif e.setID then
 								add(e, "s"..e.setKey)
 								for _, id in ipairs(Data.SetItems(e.setID, e.part)) do add({ itemID = id, inSet = e.setKey }, "i"..id) end
 							elseif e.spellID then

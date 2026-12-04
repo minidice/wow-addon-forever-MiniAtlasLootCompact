@@ -60,6 +60,7 @@ ns.L = {
 	MM_RIGHT = "|cffffd100오른쪽 클릭|r: AtlasLoot 원본 창",
 	MM_DRAG = "|cffffd100드래그|r: 버튼 위치 옮기기",
 	HELP_ITEM = "|cff888888Shift+클릭: 채팅에 링크 · Ctrl+클릭: 미리보기|r",
+	HELP_RECIPE = "|cff888888클릭: 만드는 아이템 · 재료 보기|r",
 	SLASH_HELP = "/alk - 창 열기, /alk mmb - 미니맵 버튼 표시/숨김, /alk scale 0.9 - 창 크기, /alk reset - 창 위치 초기화, /alk 검수 - 보스·던전 이름을 게임 이름과 비교, /alk 툴팁 - 아이템 툴팁의 출처 줄 한글 켜기/끄기, /alk 스킨 - 창 모양 바꾸기 (와우 기본 / 단순), /alk 설정 - 설정 창",
 	-- 설정 창 (Options.lua)
 	OPTIONS = "설정",
@@ -86,6 +87,11 @@ ns.L = {
 	-- 상업 관리국 페이지 (Extra_Commerce.lua): 상인의 호의 가격, 요구 숙련도
 	FAVOR = "호의 %d",
 	FAVOR_SKILL = "호의 %d · 숙련도 %d",
+	-- 던전 공용 도안 줄 (Extra_Recipes.lua): 줄 이름, 요구 숙련도, 그 몹만 떨굴 때
+	DUNGEON_RECIPES = "던전 공용 도안",
+	RECIPE_SKILL = "숙련도 %d",
+	RECIPE_FROM = "%s 처치",
+	RECIPE_SEEN = "%s 드랍 기록",
 	-- /alk 검수 (Check.lua)
 	CHECK_START = "이름 검수 시작: 보스 NPC %d명, 던전 %d곳. 게임에 이름을 묻는 중… (몇 초 걸림)",
 	CHECK_DONE = "보스 %d명 중 같음 %d, 이름 일부 %d, |cffff8080다름 %d|r, 답 없음 %d",
@@ -167,7 +173,7 @@ ns.FACTION_KR = {
 	[470] = "톱니항", [730] = "스톰파이크 경비대", [729] = "서리늑대 부족", [890] = "은빛날개 파수대",
 	[889] = "전쟁노래 침략자", [509] = "아라소르 연맹", [510] = "모독자", [1090] = "키린 토",
 	[2740] = "키린 토", [2787] = "대지 고리회", [2765] = "하이잘의 수호자",
-	[2747] = "나무껍질 굴", [2758] = "밤발톱 드루이드", [2827] = "화약심지", [2819] = "감시자",
+	[2747] = "나무껍질 굴", [2758] = "한밤발톱 드루이드", [2827] = "화약심지", [2819] = "감시자",
 }
 
 -- ---------------------------------------------------------------------------
@@ -202,6 +208,7 @@ if not ns.KO then
 		MM_RIGHT = "|cffffd100Right-click|r: original AtlasLoot window",
 		MM_DRAG = "|cffffd100Drag|r: move button",
 		HELP_ITEM = "|cff888888Shift+click: link in chat · Ctrl+click: preview|r",
+		HELP_RECIPE = "|cff888888Click: crafted item and reagents|r",
 		SLASH_HELP = "/alk - open window, /alk mmb - show/hide minimap button, /alk scale 0.9 - window scale, /alk reset - reset window position, /alk skin - switch window look (WoW style / flat), /alk options - options window",
 		OPTIONS = "Options",
 		OPTIONS_TITLE = "Mini AtlasLoot Compact options",
@@ -225,6 +232,10 @@ if not ns.KO then
 		SHARED_PLACES = "Shared by %d dungeons",
 		FAVOR = "%d Favor",
 		FAVOR_SKILL = "%d Favor · skill %d",
+		DUNGEON_RECIPES = "Dungeon Recipes",
+		RECIPE_SKILL = "skill %d",
+		RECIPE_FROM = "from %s",
+		RECIPE_SEEN = "seen from %s",
 		CHECK_START = "Name check: %d boss NPCs, %d dungeons. Asking the game for names... (takes a few seconds)",
 		CHECK_DONE = "%d bosses: same %d, partly %d, |cffff8080different %d|r, no answer %d",
 		CHECK_MORE = "  ... %d more (all in the file)",

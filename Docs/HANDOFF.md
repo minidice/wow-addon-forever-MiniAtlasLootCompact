@@ -119,6 +119,31 @@
 > 큰 창 배치: 첫 줄 = 탭(창 왼쪽 끝 x = 12, 줄 높이 +8px = S, 단순 탭 26px) ... (단순 모양 제목) AtlasLoot 원본 · 설정, 둘째 줄 = 검색 · 고른 이름(아이템 검색 중이면 상태도 같은 줄 회색) ... 아이템 검색.
 > 고른 것의 영어 이름·레벨 줄(crumbSub)은 없앰 (목록 레벨, 툴팁에 있음). 검증: `tests/test14.py`.
 
+> **던전 공용 도안 (2026-12-04, v1.2.0, 게임 확인 전)**: 던전 탭 가운데 칸 맨 아래 `기타 목록` 아래 `던전 공용 도안` 줄 (원본에 없는 줄). NeedRoll 이 보스 전리품 밑에 도안을 따로 보여 주는 것을 보고 추가.
+> 데이터: 원본 `AtlasLootContinued_Data/source-forever-recipes.lua` ("어느 전리품 페이지에도 없는 Forever 도안"의 `zones` = 나오는 던전, `drops` = 몹+지역).
+> 원본은 `Sources:SetRecipeData` 로 Sources.lua 지역 변수에 넣고 툴팁에만 쓴다. 원본 Sources 가 AtlasLoot ADDON_LOADED 때(우리 애드온보다 먼저) 이 모듈을 불러오므로 게임 안에서 가로챌 수 없다
+> → `tools/make_recipes.py` 가 도안 번호·던전 지역 번호·몹 영어 이름과 원본 `Data/Recipe.lua` 의 전문기술 번호·숙련도를 `Extra_RecipeData.lua` 로 옮긴다 (원본 던전 MapID 와 맞는 지역만, AtlasLoot 업데이트 때 다시 돌림).
+> `Extra_Recipes.lua` 가 `Data.AddRows`(Data.lua, 칸마다 원본에 없는 줄을 만드는 함수 등록. `Data.EXTRA` 다음 번호, `below` 면 기타 목록 아래, `items` = 아이템/머리글 줄)로 등록.
+> 원본 데이터가 보스가 아니라 던전 단위라 던전에 한 줄. 같은 MapID(수도원 4곳, 검은바위 첨탑 상·하, 혈투의 전장 3곳)는 같은 표를 같이 써서 아이템 검색에 한 번(`던전 › 던전 공용 도안`).
+> 혈투의 전장·검은바위 첨탑의 몹 전용 도안은 날개를 가리지 않고 모든 날개에 나온다 (줄 아래 `<몹> 처치` 로 구분). 몹 이름은 영어 그대로 (한글 공식명 미확인).
+> **보스마다도 (같은 날, 사용자 요청)**: 줄 정의에 `perBoss = true` → `BuildItemList` 가 보스(ExtraList 아닌 원본 줄)마다 맨 위 `전리품` 머리글(`lead`), 원본 전리품, 그 아래 `던전 공용 도안` 머리글(`section`) + 같은 목록(`tail`)을 붙인다.
+> 아이콘 보기는 `BuildItemGrid` 가 lead 를 맨 위, tail 을 원본 배치 뒤에 한 줄 머리글 + 두 칸씩. 아이템 검색은 tail/lead 를 빼서(보스마다 나오면 결과가 넘침) 던전 줄에서 한 번만.
+> 원본 데이터에 어느 보스인지가 없어서 던전의 모든 보스에 같은 목록. NeedRoll 의 보스별 도안은 파일 머리말대로 "손으로 관리하는 묶음 줄"이고, 던전 안에서 앞쪽 보스 묶음과 뒤쪽 보스 묶음(부위별: 바지/투구/장갑 등)으로 나뉜다. "막보스만 다름"은 틀림 (검은심연 나락은 첫 두 보스만 바지 95~100, 나머지 6명이 투구 125). 웹 검색(2026-12-04): 검은심연 나락 바지 묶음이 첫 두 보스에서 확인됨(space4games), 아탈학카르 신전은 보스마다 다르다는 표(pewpewshop, 자료 수집 중)로 NeedRoll 과 어긋남. 확정 자료가 없어 사용자 결정으로 던전의 모든 보스에 그 던전 도안 전부를 보여 준다.
+> 지울 때: `Extra_Recipes.lua`, `Extra_RecipeData.lua`, toc 두 줄, `tools/make_recipes.py`, `tests/test15.py`, README·DESCRIPTION 의 한 줄. 검증: `tests/test15.py`.
+> **아이콘 보기 도안 = 원본처럼 누르면 창 (같은 날, 사용자 요청)**: 아이콘 보기에서는 도안·제작 주문 아래 만드는 아이템 줄을 빼고(그 줄이 반대쪽 열을 한 칸씩 밀었음),
+> 그냥 누르면 원본 `AtlasLoot.Button:ExtraItemFrame_GetFrame(칸, Recipe.GetRecipeDataForExtraFrame / Profession.GetDataForExtraFrame)` 창을 그 칸 아래에 연다 (다시 누르면 닫힘, Shift/Ctrl 은 그대로 링크·미리보기).
+> 다시 그리기·보기 전환·스크롤로 칸 내용이 바뀔 때·창 닫을 때 `ExtraItemFrame_ClearFrame`. 원본 함수가 없거나 그 도안의 창 데이터가 없으면 그 도안만 예전처럼 아래 줄 (`BuildItemGrid(items, open, noMade)` 의 noMade 함수).
+> 목록 보기는 그대로 아래 줄. 아이콘 보기 빈칸의 다른 원인은 원본 칸 번호(1~15 왼쪽, 16~30 오른쪽, 원작자가 종류별로 번호를 비움, 클래식 data.lua 도 같음) — 그대로 둔다. 검증: `tests/test16.py`.
+> **보스 표에 붙은 공용 묶음 도안 (같은 날, 사용자 지적: 죽음의 폐광 스니드에만 붙은 Forever 도안 3개)**: 원본 data-forever.lua 는 Forever 묶음 도안을
+> 와우헤드 드랍 기록이 있는 보스 한두 명 표에만 넣는다 (예: Plans: Veteran's Gloves = 스니드·쿠키). 같은 부위 묶음이 던전 보스 여러 명에 흩어져 있어 공용 드랍으로 본다.
+> `make_recipes.py` 가 data-forever.lua 의 던전 보스 표를 훑어 다음 규칙에 맞는 도안을 그 던전 `던전 공용 도안` 에 넣는다: 아이템 번호 ≥ 200000, 대장기술·가죽세공·재봉술,
+> 이름이 `Blueprint` 아님(캠핑 도면 = 보스 고유), ExtraList(일반몹) 표 제외. 이번 데이터로 94개 들어가고 34개 빠짐(Blueprint·Schematic·Formula·일반몹 전용).
+> 데이터 줄 5번째 칸 `{ {NPC, 영어 이름}, ... }` → 줄 아래 `숙련도 80  ·  스니드, 쿠키 드랍 기록` (`L.RECIPE_SEEN`, 보스 이름은 NPC_KR → 사전).
+> 보스를 누르면 그 보스 전리품에 이미 있는 도안은 아래 `던전 공용 도안` 에서 빼고(중복 안 함), 빼고 나서 빈 전문기술 머리글도 안 붙인다.
+> **아이콘 보기 `던전 공용 도안` 줄 (같은 날, 사용자 요청)**: 원본 칸 번호 없이(`flat`) 보스 아래 덧붙임처럼 전문기술 머리글 한 줄 + 두 칸씩 (예전엔 가짜 칸 번호로 왼쪽/오른쪽 열에 섞였음). 목록 보기는 그대로.
+> 같은 날: 평판 `한밤발톱 드루이드`(2758, Nightclaw Druids) 번역 고침 (`밤발톱` 이었음, 게임 koKR 지명 `한밤발톱 동굴`).
+> **AtlasLoot 13046 (2026-12-03 업데이트) 뒤 실패하는 테스트**: test4(기타 목록 묶음 없음), test5(퀘스트 아이콘 붙은 탭 이름 9개), test7(NPC 14371 셴드랄라 배급원이 보스로), test11(공용 열쇠 목록이 없어짐). 이번 변경 전에도 같음, 따로 고칠 것.
+
 1. **탭 추가**: 던전·공격대 / 전문기술 / 평판 / PvP / 수집품
    - 모듈: `AtlasLootContinued_DungeonsAndRaids`, `_Crafting`, `_Factions`, `_PvP`, `_Collections`
    - 각 모듈의 data 파일 구조가 던전과 다를 수 있으니 먼저 확인 (Faction/Profession/Set 버튼 타입: 원본 `Button/*_type.lua`)

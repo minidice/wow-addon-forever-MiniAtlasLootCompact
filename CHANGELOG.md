@@ -2,6 +2,30 @@
 
 새 버전은 이 파일 맨 위에 덧붙입니다. (한글 / English)
 
+## 1.2.0 (2026-12-04)
+
+- **던전 공용 도안**: 던전 가운데 칸 맨 아래 `기타 목록` 아래에 `던전 공용 도안` 줄을 새로 만들었습니다 (원본 AtlasLoot 에 없는 줄)
+  - Forever 신규 도안 가운데 원본 던전 페이지에 없는 것을 던전마다 모아 전문기술(대장기술·가죽세공·재봉술 등)별로 보여 줍니다 (17개 던전)
+  - 아이템 줄 아래에 요구 숙련도와 특정 몹만 떨구면 그 몹 이름을 보여 줍니다
+  - 원본 보스 표에 한두 보스로만 올라가 있던 Forever 묶음 도안(예: 죽음의 폐광 스니드의 도안 3개)도 공용 드랍이라 이 줄에 넣고 `스니드, 쿠키 드랍 기록` 처럼 표시합니다. 전부 획득 시 귀속입니다
+  - 보스를 누르면 `전리품` 아래에 `던전 공용 도안` 으로 같은 목록이 나옵니다. 그 보스 전리품에 이미 있는 도안은 다시 나오지 않습니다
+  - 원본은 이 정보를 툴팁에만 씁니다. 데이터: AtlasLoot Continued `source-forever-recipes.lua`, Forever 던전 페이지
+- **아이콘 보기에서 도안 누르기**: 원본 AtlasLoot 처럼 도안을 누르면 만드는 아이템·재료 창이 열립니다 (다시 누르면 닫힘). 목록 보기는 예전처럼 아래 줄
+- **아이콘 보기 정리**: 도안 아래 줄 때문에 반대쪽 칸이 밀리던 것이 없어졌고, `던전 공용 도안` 은 전문기술 머리글 아래 두 칸씩 놓입니다
+- **평판 이름**: `한밤발톱 드루이드` 가 `밤발톱 드루이드` 로 나오던 것을 고쳤습니다
+
+## 1.2.0 (2026-12-04)
+
+- **Dungeon Recipes**: a new `Dungeon Recipes` row under `Other` at the bottom of the middle column of each dungeon (AtlasLoot has no such row)
+  - Forever recipes that no AtlasLoot dungeon page lists, gathered per dungeon and grouped by profession (17 dungeons)
+  - Required skill under each recipe, and the mob that drops it when only one mob does
+  - Forever recipe bands that AtlasLoot puts on only one or two boss tables (for example Sneed's three recipes in the Deadmines) are shared drops, so they join this row too, marked `seen from Sneed, Cookie`. All of them bind on pickup
+  - Clicking a boss shows the same list under `Loot` as `Dungeon Recipes`, without the recipes already in that boss's loot
+  - AtlasLoot only uses this data in tooltips. Data: AtlasLoot Continued `source-forever-recipes.lua` and its Forever dungeon pages
+- **Recipes in icon view**: clicking a recipe opens the crafted item and reagents frame, as in AtlasLoot (click again to close). List view keeps the line under the recipe
+- **Icon view layout**: crafted-item lines no longer push the other column down, and `Dungeon Recipes` shows profession headers with two recipes per row
+- **Faction name**: Nightclaw Druids is now `한밤발톱 드루이드` in Korean (was `밤발톱 드루이드`)
+
 ## 1.1.1 (2026-12-02)
 
 - **와우 기본 창 모양**: 창, 칸, 탭, 검색창, 버튼을 게임의 창 템플릿으로 (금테 창, 움푹한 칸, 위쪽 탭, 빨간 버튼). 예전 단순한 모양은 `/alk 스킨` 으로 고를 수 있습니다

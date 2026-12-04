@@ -68,9 +68,13 @@ r = lua.eval('''function(ns)
         if row.left and row.left.index and (row.left.index % 100) > 15 and (row.left.index % 100) <= 30 then res.badLeft = row.left.index end
         if row.right and row.right.index and (row.right.index % 100) <= 15 then res.badRight = row.right.index end
       end
-      -- 모든 아이템이 격자에 한 번씩
+      -- 모든 아이템이 격자에 한 번씩 (덧붙임 머리글 "전리품"/"던전 공용 도안"/전문기술은 한 줄 머리글로)
       local n = 0
-      for _, row in ipairs(g) do if row.left then n = n + 1 end if row.right then n = n + 1 end end
+      for _, row in ipairs(g) do
+        if row.left then n = n + 1 end
+        if row.right then n = n + 1 end
+        if row.header and (row.lead or row.tail or row.flat) then n = n + 1 end
+      end
       if n ~= #items then res.lost = (res.lost or 0) + (#items - n) end
     end end
     return res

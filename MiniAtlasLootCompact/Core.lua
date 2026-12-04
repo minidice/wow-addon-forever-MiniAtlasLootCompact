@@ -274,6 +274,39 @@ local function DressUp(itemIDs)
 	end
 end
 
+-- 아이콘 보기의 도안·제작 주문: 원본 AtlasLoot 처럼 누르면 칸 아래에 작은 창(만드는 아이템 · 재료). 다시 누르면 닫힘.
+-- 원본의 창(AtlasLoot.Button:ExtraItemFrame_GetFrame)을 그대로 빌려 쓴다. 없으면(원본이 바뀌면) 예전처럼 아래 줄로 보여 준다
+local popupOwner
+local function RecipePopupLib()
+	local B = _G.AtlasLoot and _G.AtlasLoot.Button
+	if B and type(B.ExtraItemFrame_GetFrame) == "function" and type(B.ExtraItemFrame_ClearFrame) == "function" then return B end
+end
+ns.RecipePopupLib = RecipePopupLib
+local function RecipePopupData(d)
+	if not d or d.header or d.setID then return nil end
+	local list
+	if d.spellID then list = Data.Call("Profession", "GetDataForExtraFrame", d.spellID)
+	elseif d.itemID and d.made then list = Data.Call("Recipe", "GetRecipeDataForExtraFrame", d.itemID) end
+	return type(list) == "table" and #list > 0 and list or nil
+end
+local function ClearRecipePopup()
+	if not popupOwner then return end
+	popupOwner = nil
+	local B = RecipePopupLib()
+	if B then pcall(B.ExtraItemFrame_ClearFrame, B) end
+end
+ns.ClearRecipePopup = ClearRecipePopup
+-- 열었으면 true (원본 창은 같은 칸을 다시 누르면 닫는다)
+local function ToggleRecipePopup(cell, d)
+	local B, list = RecipePopupLib(), RecipePopupData(d)
+	if not B or not list then return false end
+	if popupOwner == cell then ClearRecipePopup() return true end
+	ClearRecipePopup()
+	local ok = pcall(B.ExtraItemFrame_GetFrame, B, cell, list)
+	if ok then popupOwner = cell end
+	return ok
+end
+
 -- 툴팁, Shift/Ctrl 클릭 (두 보기 공통)
 local function ItemButtonScripts(btn)
 	btn.OnEnterExtra = function(self)
@@ -298,19 +331,27 @@ local function ItemButtonScripts(btn)
 			if GameTooltip.SetSpellByID then GameTooltip:SetSpellByID(d.spellID)
 			elseif d.itemID then GameTooltip:SetItemByID(d.itemID) end
 			GameTooltip:AddLine(" ")
+			if self.isCell and RecipePopupLib() then GameTooltip:AddLine(L.HELP_RECIPE) end
 			GameTooltip:AddLine(L.HELP_SPELL)
 		elseif d.itemID then
 			GameTooltip:SetItemByID(d.itemID)
 			GameTooltip:AddLine(" ")
 			if d.madeBy then GameTooltip:AddLine(L.MADE_TT) end
+			if self.isCell and d.made and RecipePopupLib() then GameTooltip:AddLine(L.HELP_RECIPE) end
 			GameTooltip:AddLine(L.HELP_ITEM)
 		end
 		GameTooltip:Show()
 	end
-	btn:SetScript("OnClick", function(self)
+	btn:SetScript("OnClick", function(self, mouseButton)
 		local d = self.data
 		if d and d.go then ns.GoTo(d.go) return end
 		if not d or d.header then return end
+		-- 아이콘 보기: 도안·제작 주문을 그냥 누르면 원본처럼 만드는 아이템 · 재료 창
+		if self.isCell and mouseButton ~= "RightButton"
+			and not (IsShiftKeyDown and IsShiftKeyDown()) and not (IsControlKeyDown and IsControlKeyDown())
+			and ToggleRecipePopup(self, d) then
+			return
+		end
 		if d.setID then
 			if IsControlKeyDown and IsControlKeyDown() then DressUp(Data.SetItems(d.setID, d.part))
 			else ns.ToggleSet(d.setKey) end
@@ -409,6 +450,11 @@ local function CreateItemLine(row)
 end
 
 local function UpdateItemLine(row, d)
+	if d.spacer then -- 덧붙임 묶음 앞 빈 줄
+		row.icon:Hide() row.name:Hide() row.sub:Hide()
+		HideHeader(row)
+		return
+	end
 	if d.header then
 		row.icon:Hide() row.name:Hide() row.sub:Hide()
 		ShowHeader(row, d.text)
@@ -444,6 +490,7 @@ local function CreateCell(parent)
 	cell.sub = UI.Text(cell, 10, C.sub)
 	cell.sub:SetPoint("BOTTOMLEFT", 38, 4)
 	cell.sub:SetPoint("RIGHT", cell, "RIGHT", -4, 0)
+	cell.isCell = true
 	ItemButtonScripts(cell)
 	return cell
 end
@@ -476,6 +523,8 @@ local function CreateGridRow(row)
 end
 
 local function UpdateCell(cell, d)
+	-- 스크롤 등으로 칸 내용이 바뀌면 그 칸에 열린 도안 창은 닫는다
+	if popupOwner == cell and cell.data ~= d then ClearRecipePopup() end
 	cell.data = d
 	if d then FillItem(cell, d) cell:Show() else cell:Hide() end
 	UI.RefreshHover(cell)
@@ -486,6 +535,9 @@ local function UpdateGridRow(row, g)
 	if g.header then
 		UpdateCell(row.L, nil) UpdateCell(row.R, nil)
 		ShowHeader(row, g.text)
+		-- 덧붙임 묶음(던전 공용 도안) 머리글은 줄 아래쪽에: 위 전리품과 띄운다
+		row.head:ClearAllPoints()
+		if g.section then row.head:SetPoint("BOTTOMLEFT", 6, 4) else row.head:SetPoint("LEFT", 6, 0) end
 		return
 	end
 	HideHeader(row)
@@ -547,6 +599,9 @@ end
 local function RebuildItems(keepOffset)
 	local items = state.items
 	local list, grid
+	ClearRecipePopup()
+	-- 아이콘 보기: 원본 창으로 볼 수 있는 도안이면 만드는 아이템 줄을 넣지 않는다 (목록 보기는 그대로)
+	local noMade = RecipePopupLib() and function(e) return RecipePopupData(e) ~= nil end or nil
 	if search then
 		-- 아이템 검색 결과: "던전 › 보스" 머리글(누르면 그 목록으로) + 찾은 아이템
 		local res = search.results
@@ -556,7 +611,7 @@ local function RebuildItems(keepOffset)
 			grid = list
 		else
 			list = Data.ExpandSets(res, search.open)
-			grid = Data.BuildFlatGrid(res, search.open)
+			grid = Data.BuildFlatGrid(res, search.open, noMade)
 		end
 	elseif items.error then
 		list = { { header = true, text = L.ERROR..tostring(items.error) } }
@@ -566,7 +621,7 @@ local function RebuildItems(keepOffset)
 		grid = list
 	else
 		list = Data.ExpandSets(items, state.openSets)
-		grid = Data.BuildItemGrid(items, state.openSets)
+		grid = Data.BuildItemGrid(items, state.openSets, noMade)
 	end
 	itemList:SetData(list, keepOffset)
 	itemGrid:SetData(grid, keepOffset)
@@ -819,6 +874,7 @@ local viewButtons, tabButtons = {}, {}
 function ns.SetItemView(mode)
 	if mode ~= "list" then mode = "icon" end
 	db.itemView = mode
+	ClearRecipePopup()
 	if itemList then
 		if mode == "list" then
 			itemGrid:Hide() itemList:Show() itemList:Refresh()
@@ -1063,6 +1119,7 @@ local function BuildFrame()
 		end
 	end)
 	frame:SetScript("OnShow", function() if state.dungeon then dungeonList:Refresh() end end)
+	frame:HookScript("OnHide", function() ClearRecipePopup() end)
 end
 
 -- ---------------------------------------------------------------------------
