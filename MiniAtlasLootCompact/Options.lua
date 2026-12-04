@@ -1,4 +1,4 @@
--- 설정 창: 창 모양, 아이템 툴팁 출처 줄 한글, 미니맵 버튼, 창 크기, 창 위치.
+-- 설정 창: 창 모양, 아이템 툴팁 (Compact / 기본), 미니맵 버튼, 창 크기, 창 위치.
 -- 큰 창의 "설정" 버튼이나 /alk 설정 (/alk options) 으로 연다. 바꾸면 바로 저장된다 (창 모양만 /reload 후).
 -- 줄마다: 왼쪽 이름, 오른쪽 버튼들 (고른 쪽이 눌린 모양, UI.Button 의 SetOn).
 local _, ns = ...
@@ -65,10 +65,10 @@ local function Build()
 		{ L.OPT_SKIN_FLAT, function() ns.SetSkin("flat") end, function() return db().skin == "flat" end },
 	})
 	y = y - ROW
-	-- 아이템 툴팁 출처 줄 한글 (한국어 클라이언트에서만 하는 일이 있다)
+	-- 아이템 툴팁: Compact (출처 줄 한글 + 던전 공용 도안 "보스 공용" 한 줄) / 기본 (원본 그대로). SourceTip.lua
 	Row(win, y, L.OPT_TIP, {
-		{ L.OPT_ON, function() db().sourceTip = true end, function() return db().sourceTip ~= false end },
-		{ L.OPT_OFF, function() db().sourceTip = false end, function() return db().sourceTip == false end },
+		{ L.OPT_TIP_COMPACT, function() ns.SourceTip.Set(true) end, function() return db().sourceTip ~= false end, width = 76 },
+		{ L.OPT_TIP_DEFAULT, function() ns.SourceTip.Set(false) end, function() return db().sourceTip == false end },
 	})
 	y = y - ROW
 	-- 미니맵 버튼

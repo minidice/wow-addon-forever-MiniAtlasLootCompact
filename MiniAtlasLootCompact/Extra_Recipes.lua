@@ -11,7 +11,7 @@
 local _, ns = ...
 local Data, L = ns.Data, ns.L
 
-local format = string.format
+local format, tinsert = string.format, table.insert
 local MODULE = "AtlasLootContinued_DungeonsAndRaids"
 
 -- 원본 전문기술 번호 (AtlasLoot Data/Profession.lua PROFESSION_NAME) -> 영어 이름, 아이콘
@@ -56,18 +56,71 @@ local function rowFor(mapID)
 		end
 		local note = format(L.RECIPE_SKILL, skill)
 		if npc then note = note.."  ·  "..format(L.RECIPE_FROM, ns.T(npc)) end
-		-- 원본이 보스 표에 한두 보스로만 올린 공용 묶음 도안: 그 보스들 (게임 이름 표 → 사전)
+		-- 원본이 보스 표에 한두 보스로만 올린 공용 묶음 도안: 그 보스들 (게임 이름 표 → 사전).
+		-- moved = 보스를 누르면 그 보스 전리품에서는 빼고 아래 "던전 공용 도안" 에만 (그 보스만 떨구는 것처럼 보이지 않게)
+		local moved
 		if type(bosses) == "table" and #bosses > 0 then
 			local names = {}
 			for _, b in ipairs(bosses) do names[#names + 1] = (ns.NPC_KR and ns.NPC_KR[b[1]]) or ns.T(b[2]) end
 			note = note.."  ·  "..format(L.RECIPE_SEEN, table.concat(names, ", "))
+			moved = true
 		end
-		items[#items + 1] = { itemID = itemID, note = note }
+		items[#items + 1] = { itemID = itemID, note = note, moved = moved }
 	end
 	-- perBoss: 보스마다 전리품 아래에도 같은 목록 (원본 데이터에 어느 보스인지는 없어서 던전의 모든 보스에)
 	built[mapID] = { en = "Dungeon Recipes", name = L.DUNGEON_RECIPES, below = true, perBoss = true,
 		place = placeName(mapID), items = items }
 	return built[mapID]
+end
+
+-- 툴팁 출처 줄(SourceTip.lua)용: 도안 -> "나오는 던전 이름, ..." (던전 목록 순서 = 레벨순, 특정 몹만 떨구는 줄은 빼고),
+-- 만들어지는 아이템 -> 그 도안. 원본 던전 모듈을 불러온 뒤 처음 물을 때 한 번 만든다
+local shared, sharedMade
+local function buildShared()
+	local tab = Data.TAB_BY_KEY and Data.TAB_BY_KEY.dungeons
+	if not tab then return false end
+	-- 화면에서 보고 있는 탭은 건드리지 않게 따로 만든 Data 대리 객체로 읽는다 (SourceTip.Build 와 같은 방법)
+	local D = setmetatable({ tab = tab, MODULE = tab.module }, { __index = Data })
+	if not D:IsLoaded() then return false end
+	local order, n = {}, 0
+	for _, d in ipairs(D:BuildContentList()) do
+		if not d.header and d.mapID and not order[d.mapID] then n = n + 1 order[d.mapID] = n end
+	end
+	local byItem = {}
+	for mapID, rows in pairs(ns.RECIPE_ZONES or {}) do
+		for _, r in ipairs(rows) do
+			if not r[4] then
+				byItem[r[1]] = byItem[r[1]] or {}
+				tinsert(byItem[r[1]], mapID)
+			end
+		end
+	end
+	shared, sharedMade = {}, {}
+	for item, maps in pairs(byItem) do
+		table.sort(maps, function(a, b)
+			local oa, ob = order[a] or math.huge, order[b] or math.huge
+			if oa ~= ob then return oa < ob end
+			return a < b
+		end)
+		local names = {}
+		for _, m in ipairs(maps) do names[#names + 1] = placeName(m) end
+		if #names > 0 then
+			shared[item] = table.concat(names, ", ")
+			local made = Data.RecipeMade and Data.RecipeMade(item)
+			if made then sharedMade[made] = item end
+		end
+	end
+	return true
+end
+
+function ns.RecipeSharedPlaces(itemID)
+	if not shared and not buildShared() then return nil end
+	return shared[itemID]
+end
+
+function ns.RecipeSharedByMade(itemID)
+	if not shared and not buildShared() then return nil end
+	return sharedMade[itemID]
 end
 
 Data.AddRows(MODULE, function(c)

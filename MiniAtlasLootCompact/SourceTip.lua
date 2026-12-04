@@ -1,12 +1,14 @@
 -- 아이템 툴팁의 AtlasLoot 출처 줄("|cFF00ccff던전 - 보스 (드롭률%)|r")을 한글 이름으로 바꾼다.
 -- 원본 Sources 기능은 끄지도 고치지도 않는다. 원본이 툴팁에 줄을 넣는 순간(AddLine) 그 줄의 글자만 바꾼다.
 -- 그래서 원본 설정(켜기/끄기, 드롭률)을 그대로 따르고, 원본과 이 애드온 중 누가 먼저 툴팁에 붙든 상관없다.
--- 원본 Forever 신규 던전·보스는 한글 번역이 없어 영어로 나온다. 클래식 이름은 원본 번역으로 이미 한글이라 그대로 둔다.
--- 한국어 클라이언트에서만. /alk 툴팁 (또는 /alk tooltip) 으로 끄고 켠다 (MiniAtlasLootCompactDB.sourceTip).
+-- 원본 Forever 신규 던전·보스는 한글 번역이 없어 영어로 나온다. 클래식 이름은 원본 번역으로 이미 한글이라 그대로 둔다 (한국어 클라이언트만).
+-- 던전 공용 도안은 보스마다 나오는 출처 줄을 "보스 공용 - 던전, ..." 한 줄로 (아래 SourceTip.Shared, 영어 클라이언트도 영어로).
+-- 툴팁 모양 Compact(기본값) / 기본(원본 그대로): 설정 창, /alk 툴팁 (또는 /alk tooltip) [compact|기본|default]
+-- (MiniAtlasLootCompactDB.sourceTip: false 면 기본, 그 밖에는 Compact).
 local _, ns = ...
 local Data = ns.Data
 
-local type, pairs, ipairs, pcall, tinsert, sort = type, pairs, ipairs, pcall, table.insert, table.sort
+local type, pairs, ipairs, pcall, tinsert, sort, format = type, pairs, ipairs, pcall, table.insert, table.sort, string.format
 
 local SourceTip = {}
 ns.SourceTip = SourceTip
@@ -99,23 +101,75 @@ function SourceTip.Translate(text)
 	return table.concat(out)
 end
 
+-- 던전 공용 도안 (Extra_Recipes.lua 가 있을 때): 원본은 도안 출처를 보스마다 한 줄("던전 - 보스")씩, 또는 "Drops in: 던전, ..." 으로 쓴다.
+-- 한 던전 보스 아무나 떨구는 공용 도안이라 "보스 공용 - 던전, 던전, ..." 한 줄로 모은다 (던전 목록 순서).
+--   도안 툴팁: 원본 전리품 아이콘 줄 가운데 첫 줄을 그 한 줄로, 나머지는 비운다
+--   만들어지는 아이템 툴팁(도안 툴팁 안의 아이템 포함): 원본 전문기술 줄("대장기술 (80)") 아래 도안 출처 줄들을 그 한 줄로 (없으면 붙인다)
+-- 툴팁 줄은 지울 수 없어서 남는 줄은 글자를 비운다. 이미 앞줄에 같은 줄이 있으면 또 쓰지 않는다
+local LOOT_ICON = "|A:ParagonReputation_Bag:0:0|a " -- 원본 ICON_TEXTURE[1] (전리품)
+local RECIPE_ICON = "|T134939:0|t "                -- 원본 RECIPE_ICON (도안 출처)
+
+local function secret(v) return issecretvalue and issecretvalue(v) end
+
+local function itemOf(tt)
+	if not tt.GetItem then return nil end
+	local ok, _, link = pcall(tt.GetItem, tt)
+	if not ok or type(link) ~= "string" or secret(link) then return nil end
+	return tonumber(link:match("item:(%d+)"))
+end
+
+-- 이 툴팁의 앞줄(1 ~ n-1)에 이미 mark 가 있나
+local function written(name, n, mark)
+	for i = 1, n - 1 do
+		local fs = _G[name.."TextLeft"..i]
+		local t = fs and fs.GetText and fs:GetText()
+		if type(t) == "string" and not secret(t) and t:find(mark, 1, true) then return true end
+	end
+	return false
+end
+
+-- 바꿀 글자, 손대지 않으면 nil
+function SourceTip.Shared(tt, text, name, n)
+	if not ns.RecipeSharedPlaces or not name or not n then return nil end
+	local item = itemOf(tt)
+	if not item then return nil end
+	local places = ns.RecipeSharedPlaces(item)
+	if places then
+		-- 도안 자체: 원본 전리품 아이콘 한 줄 ("던전 - 보스 (드롭률)" 또는 "Drops in: ...")
+		if text:sub(1, #LOOT_ICON) ~= LOOT_ICON or text:find("\n", 1, true) or not text:find(COLOR, 1, true) then return nil end
+		local mark = COLOR..format(ns.L.TIP_SHARED, places).."|r"
+		if written(name, n, mark) then return "" end
+		return LOOT_ICON.." "..mark
+	end
+	local recipe = ns.RecipeSharedByMade and ns.RecipeSharedByMade(item)
+	places = recipe and ns.RecipeSharedPlaces(recipe)
+	if not places then return nil end
+	-- 만들어지는 아이템: 원본 전문기술 줄 "|T아이콘|t |cFF00ccff대장기술 (80)[\n도안 출처 줄...]|r"
+	if text:sub(1, #LOOT_ICON) == LOOT_ICON or not text:match("^|T[^\n]-|t%s*|cFF00ccff") or text:sub(-2) ~= "|r" then return nil end
+	local mark = COLOR..format(ns.L.TIP_SHARED, places).."|r"
+	if written(name, n, mark) then return nil end
+	local p = text:find("\n"..RECIPE_ICON, 1, true)
+	local head = p and text:sub(1, p - 1) or text:sub(1, -3)
+	return head.."\n"..RECIPE_ICON.." "..mark.."|r"
+end
+
 function SourceTip.Enabled()
 	local db = MiniAtlasLootCompactDB
-	return ns.KO and not (db and db.sourceTip == false)
+	return not (db and db.sourceTip == false)
 end
 
 -- 툴팁:AddLine 뒤에: 방금 넣은 줄(마지막 왼쪽 글자)이 원본 출처 줄이면 한글로
-local function secret(v) return issecretvalue and issecretvalue(v) end
 local function translateLine(tt, text)
 	if not SourceTip.Enabled() or type(text) ~= "string" then return end
 	-- 인스턴스 안의 비밀 값(secret value)은 건드리지 않는다
-	if secret(text) then return end
-	local new = SourceTip.Translate(text)
-	if not new then return end
+	if secret(text) or not text:find(COLOR, 1, true) then return end
 	local name = tt.GetName and tt:GetName()
-	local fs = name and tt.NumLines and _G[name.."TextLeft"..tt:NumLines()]
+	local n = name and tt.NumLines and tt:NumLines()
+	local fs = n and _G[name.."TextLeft"..n]
 	local cur = fs and fs:GetText()
-	if cur ~= nil and not secret(cur) and cur == text then fs:SetText(new) end
+	if cur == nil or secret(cur) or cur ~= text then return end
+	local new = SourceTip.Shared(tt, text, name, n) or (ns.KO and SourceTip.Translate(text))
+	if new then fs:SetText(new) end
 end
 -- 툴팁 안에서 오류가 나면 아이템에 마우스를 올릴 때마다 오류 창이 뜬다. 오류는 삼키고 원본 줄을 그대로 둔다
 local function afterAddLine(tt, text)
@@ -135,10 +189,15 @@ function SourceTip.Hook()
 end
 SourceTip.Hook()
 
--- /alk 툴팁: 켜기/끄기. 끈 뒤 새로 뜨는 툴팁부터 원본 그대로
-function SourceTip.Toggle()
+-- 툴팁 모양: true = Compact, false = 기본 (원본 그대로). 바꾼 뒤 새로 뜨는 툴팁부터
+function SourceTip.Set(compact)
 	local db = MiniAtlasLootCompactDB
 	if not db then return end
-	db.sourceTip = (db.sourceTip == false)
+	db.sourceTip = compact and true or false
 	print("|cffffd100Mini AtlasLoot Compact|r "..(db.sourceTip and ns.L.TIP_ON or ns.L.TIP_OFF))
+end
+
+-- /alk 툴팁: 둘을 번갈아
+function SourceTip.Toggle()
+	SourceTip.Set(not SourceTip.Enabled())
 end

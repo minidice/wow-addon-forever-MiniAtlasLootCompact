@@ -648,6 +648,7 @@ local function recipeMade(itemID)
 	local made = call("Profession", "GetCreatedItemID", spell)
 	if type(made) == "number" and made ~= itemID then return made end
 end
+Data.RecipeMade = recipeMade
 
 -- 이 줄이 내 진영에서 안 보이는 줄이면 nil, 아니면 (내 진영용으로 바뀐) 값 (원본 Button.lua 의 진영 처리와 같다)
 local function factionValue(e, v)
@@ -772,11 +773,26 @@ function Data:BuildItemList(key, bossIndex, npcID, diff)
 	-- 보스 전리품 위에 "전리품", 그 아래에 줄 이름 머리글. 이 항목들은 tail = true (원본 배치 밖, 아이템 검색에서는 뺀다)
 	local b = c.items[bossIndex]
 	if type(b) == "table" and not b.ExtraList and resolve(key) == key then
-		-- 이 보스 전리품에 이미 있는 아이템은 덧붙임에서 뺀다 (예: 스니드 표의 Plans: Veteran's Gloves). 비게 된 전문기술 머리글도 뺀다
+		local rowsHere = addedRows(self, key, c)
+		-- 덧붙임 줄이 moved 로 표시한 도안(원본이 한두 보스 표에만 올린 공용 묶음, 예: 스니드 표의 Plans: Veteran's Gloves)은
+		-- 보스 전리품에서 빼고 아래 덧붙임에만 둔다 (그 보스만 떨구는 것처럼 보이지 않게). 칸 번호 자리는 빈칸으로 남는다
+		local moved = {}
+		for _, x in ipairs(rowsHere) do
+			if x.perBoss then
+				for _, it in ipairs(x.items or {}) do if it.moved and it.itemID then moved[it.itemID] = true end end
+			end
+		end
+		if next(moved) then
+			for i = #list, 1, -1 do
+				local e = list[i]
+				if e.itemID and not e.spellID and moved[e.itemID] then table.remove(list, i) end
+			end
+		end
+		-- 그 밖에 이 보스 전리품에 이미 있는 아이템은 덧붙임에서 뺀다. 비게 된 전문기술 머리글도 뺀다
 		local own = {}
 		for _, e in ipairs(list) do if e.itemID then own[e.itemID] = true end end
 		local tail = {}
-		for _, x in ipairs(addedRows(self, key, c)) do
+		for _, x in ipairs(rowsHere) do
 			if x.perBoss and x.items and #x.items > 0 then
 				local part, head = {}, nil
 				for _, it in ipairs(x.items) do

@@ -37,14 +37,16 @@ r = lua.eval('''function(ns)
   click(buttons(L.OPT_SKIN_NATIVE)[1])
   out.skinNative = db.skin
   out.skinSaid = said[1]
-  -- 툴팁 출처 줄 (켜기/끄기 두 줄 중 첫째 줄이 툴팁)
+  -- 툴팁: Compact / 기본
+  local tipDef, tipCompact = buttons(L.OPT_TIP_DEFAULT)[1], buttons(L.OPT_TIP_COMPACT)[1]
+  click(tipDef) out.tipOff = db.sourceTip
+  click(tipCompact) out.tipOn = db.sourceTip
+  out.tipSaid = said[#said]
+  -- 미니맵 (켜기/끄기 줄은 이것 하나)
   local offs, ons = buttons(L.OPT_OFF), buttons(L.OPT_ON)
   out.toggleCount = #offs .. "/" .. #ons
-  click(offs[1]) out.tipOff = db.sourceTip
-  click(ons[1]) out.tipOn = db.sourceTip
-  -- 미니맵 (둘째 줄)
-  click(offs[2]) out.mmHidden = db.minimap.hide
-  click(ons[2]) out.mmShown = db.minimap.hide
+  click(offs[1]) out.mmHidden = db.minimap.hide
+  click(ons[1]) out.mmShown = db.minimap.hide
   -- 창 크기 +/-: 0.05 씩, 0.5 ~ 2
   db.scale = 1
   click(buttons("+")[1]) out.scaleUp = db.scale
@@ -62,7 +64,7 @@ r = lua.eval('''function(ns)
   -- 고른 쪽이 눌린 모양 (flat 버튼은 금색 글자 = on)
   db.sourceTip = false
   ns.Options.Refresh()
-  out.offIsOn = offs[1].on == true and ons[1].on == false
+  out.offIsOn = tipDef.on == true and tipCompact.on == false
 
   -- /alk 설정 으로 닫고 열기
   SlashCmdList.MINIATLASLOOTCOMPACT("설정")
@@ -73,8 +75,8 @@ r = lua.eval('''function(ns)
 
 check(r['open'] and r['esc'], 'options button opens the window, ESC closes it')
 check(r['skinFlat'] == 'flat' and r['skinNative'] == 'native' and '/reload' in (r['skinSaid'] or ''), 'window look buttons save the skin and mention /reload (%s)' % r['skinSaid'])
-check(r['toggleCount'] == '2/2', 'two on/off rows: tooltip and minimap (%s)' % r['toggleCount'])
-check(r['tipOff'] is False and r['tipOn'] is True, 'tooltip source line on/off')
+check(r['toggleCount'] == '1/1', 'one on/off row: minimap (%s)' % r['toggleCount'])
+check(r['tipOff'] is False and r['tipOn'] is True and 'Compact' in (r['tipSaid'] or ''), 'tooltip Compact / Default buttons (%s)' % r['tipSaid'])
 check(r['mmHidden'] is True and r['mmShown'] is False, 'minimap button on/off')
 check(abs(r['scaleUp'] - 1.05) < 1e-9 and abs(r['scaleMin'] - 0.5) < 1e-9, 'scale +/- by 0.05, not below 0.5 (%s, %s)' % (r['scaleUp'], r['scaleMin']))
 check(r['pointReset'], 'position reset')

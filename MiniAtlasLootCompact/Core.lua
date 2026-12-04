@@ -20,7 +20,7 @@ local DEFAULTS = {
 	minimap = { hide = false, minimapPos = 200 },
 	scale = 1,
 	itemView = "icon", -- "icon" (2열 x 15행) | "list" (한 줄)
-	sourceTip = true, -- 아이템 툴팁의 AtlasLoot 출처 줄을 한글로 (SourceTip.lua)
+	sourceTip = true, -- 아이템 툴팁 모양: true = Compact (출처 줄 한글, 던전 공용 도안 "보스 공용" 한 줄), false = 기본 (SourceTip.lua)
 	skin = "native", -- 창 모양: "native" (게임 창 템플릿) | "flat" (색 상자). UI.lua
 }
 
@@ -1310,6 +1310,12 @@ SlashCmdList.MINIATLASLOOTCOMPACT = function(msg)
 		ns.NameCheck.Run()
 	elseif msg == "툴팁" or msg == "tooltip" then
 		ns.SourceTip.Toggle()
+	elseif msg:match("^툴팁%s") or msg:match("^tooltip%s") then
+		-- /alk 툴팁 compact | 기본 (default)
+		local arg = msg:match("^%S+%s+(.-)%s*$"):lower()
+		if arg == "compact" or arg == "컴팩트" then ns.SourceTip.Set(true)
+		elseif arg == "기본" or arg == "default" then ns.SourceTip.Set(false)
+		else ns.SourceTip.Toggle() end
 	elseif msg == "스킨" or msg == "skin" then
 		-- 창은 처음 열 때 한 번 만들어서, 바꾼 모양은 /reload 후에 보인다
 		ns.SetSkin(db.skin == "flat" and "native" or "flat")

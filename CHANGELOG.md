@@ -8,8 +8,12 @@
   - Forever 신규 도안 가운데 원본 던전 페이지에 없는 것을 던전마다 모아 전문기술(대장기술·가죽세공·재봉술 등)별로 보여 줍니다 (17개 던전)
   - 아이템 줄 아래에 요구 숙련도와 특정 몹만 떨구면 그 몹 이름을 보여 줍니다
   - 원본 보스 표에 한두 보스로만 올라가 있던 Forever 묶음 도안(예: 죽음의 폐광 스니드의 도안 3개)도 공용 드랍이라 이 줄에 넣고 `스니드, 쿠키 드랍 기록` 처럼 표시합니다. 전부 획득 시 귀속입니다
-  - 보스를 누르면 `전리품` 아래에 `던전 공용 도안` 으로 같은 목록이 나옵니다. 그 보스 전리품에 이미 있는 도안은 다시 나오지 않습니다
+  - 보스를 누르면 `전리품` 아래에 `던전 공용 도안` 으로 같은 목록이 나옵니다. 원본이 그 보스 전리품에 넣어 둔 공용 도안은 전리품에서 빼고 여기에만 보여 줍니다 (그 보스만 떨구는 것처럼 보이지 않게)
   - 원본은 이 정보를 툴팁에만 씁니다. 데이터: AtlasLoot Continued `source-forever-recipes.lua`, Forever 던전 페이지
+- **툴팁 Compact / 기본**: 설정 창의 `툴팁 출처 줄 한글 (켜기/끄기)` 을 `툴팁: Compact / 기본` 으로 바꿨습니다 (`/alk 툴팁`, `/alk 툴팁 기본`, `/alk 툴팁 compact`). 예전에 끄셨으면 기본입니다
+  - Compact (기본값): 출처 줄의 Forever 신규 이름을 한글로, 그리고 던전 공용 도안은 보스마다 나오던 출처 줄(`죽음의 폐광 - 스니드` …)이나 `Drops in: ...` 대신 `보스 공용 - 성난불길 협곡, 통곡의 동굴, ...` 한 줄로 보여 줍니다.
+    만들어지는 아이템 툴팁의 `대장기술 (80)` 아래에도 나옵니다. 영어 클라이언트에서도 `Shared boss drop - ...` 으로 나옵니다
+  - 기본: AtlasLoot 원본 그대로
 - **아이콘 보기에서 도안 누르기**: 원본 AtlasLoot 처럼 도안을 누르면 만드는 아이템·재료 창이 열립니다 (다시 누르면 닫힘). 목록 보기는 예전처럼 아래 줄
 - **아이콘 보기 정리**: 도안 아래 줄 때문에 반대쪽 칸이 밀리던 것이 없어졌고, `던전 공용 도안` 은 전문기술 머리글 아래 두 칸씩 놓입니다
 - **평판 이름**: `한밤발톱 드루이드` 가 `밤발톱 드루이드` 로 나오던 것을 고쳤습니다
@@ -20,8 +24,11 @@
   - Forever recipes that no AtlasLoot dungeon page lists, gathered per dungeon and grouped by profession (17 dungeons)
   - Required skill under each recipe, and the mob that drops it when only one mob does
   - Forever recipe bands that AtlasLoot puts on only one or two boss tables (for example Sneed's three recipes in the Deadmines) are shared drops, so they join this row too, marked `seen from Sneed, Cookie`. All of them bind on pickup
-  - Clicking a boss shows the same list under `Loot` as `Dungeon Recipes`, without the recipes already in that boss's loot
+  - Clicking a boss shows the same list under `Loot` as `Dungeon Recipes`. Shared recipes that AtlasLoot puts in that boss's loot move out of the loot and show only here (so they do not look like that boss's own drop)
   - AtlasLoot only uses this data in tooltips. Data: AtlasLoot Continued `source-forever-recipes.lua` and its Forever dungeon pages
+- **Tooltip Compact / Default**: the `Korean tooltip source line (On/Off)` option is now `Tooltip: Compact / Default` (`/alk tooltip`, `/alk tooltip default`, `/alk tooltip compact`). If you had turned it off, you get Default
+  - Compact (the default): a dungeon recipe's source lines (one per boss, or `Drops in: ...`) become one line, `Shared boss drop - <dungeons>`, also under the profession line of the crafted item's tooltip. On Korean clients the new Forever names are Korean too
+  - Default: AtlasLoot's lines as they are
 - **Recipes in icon view**: clicking a recipe opens the crafted item and reagents frame, as in AtlasLoot (click again to close). List view keeps the line under the recipe
 - **Icon view layout**: crafted-item lines no longer push the other column down, and `Dungeon Recipes` shows profession headers with two recipes per row
 - **Faction name**: Nightclaw Druids is now `한밤발톱 드루이드` in Korean (was `밤발톱 드루이드`)

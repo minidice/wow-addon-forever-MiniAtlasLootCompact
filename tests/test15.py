@@ -91,6 +91,21 @@ r = lua.eval('''function(ns)
   end
   out.sneedOwn, out.sneedTail = tailHas("Sneed", 251360)
   out.smiteOwn, out.smiteTail = tailHas("Mr. Smite", 251360)
+  -- 스니드 화면: 원본 전리품(머리글 아래) 순서와 빈 머리글이 없는지
+  for _, bb in ipairs(D:BuildBossList(dm.key)) do
+    if bb.en == "Sneed" then
+      local s, prevHead = {}, nil
+      out.sneedEmptyHead = nil
+      for _, e in ipairs(D:BuildItemList(dm.key, bb.index, bb.npcID) or {}) do
+        if e.header then
+          if prevHead and not prevHead.lead and not prevHead.section then out.sneedEmptyHead = prevHead.text end
+          prevHead = e
+        else prevHead = nil end
+        s[#s + 1] = e.header and ("[" .. tostring(e.text) .. "]") or tostring(e.itemID)
+      end
+      out.sneedList = table.concat(s, " ")
+    end
+  end
 
   -- 3) 붉은십자군 수도원 4곳은 같은 줄(같은 표)을 같이 쓴다
   local sm = find(796)
@@ -203,7 +218,8 @@ check(r['rowGridHeads'] == '대장기술,가죽세공,재봉술' and not r['cell
       'icon view of the row: profession headers as full rows, recipes two per row (%s, %s pairs)' % (r['rowGridHeads'], r['rowPairs']))
 check(r['dmVeteran'] is not None and '드랍 기록' in r['dmVeteran'] and r['dmVeteran'].startswith('숙련도 80'),
       'boss-listed band recipe joins the dungeon row with its recorded bosses (%s)' % r['dmVeteran'])
-check(r['sneedOwn'] and not r['sneedTail'], 'Sneed: the recipe stays in its loot, not repeated below (%s, %s)' % (r['sneedOwn'], r['sneedTail']))
+check((not r['sneedOwn']) and r['sneedTail'], 'Sneed: the shared recipe leaves its loot and shows under the dungeon recipes (%s, %s)' % (r['sneedOwn'], r['sneedTail']))
+check(r['sneedEmptyHead'] is None, 'Sneed: no empty header left behind (%s): %s' % (r['sneedEmptyHead'], r['sneedList']))
 check((not r['smiteOwn']) and r['smiteTail'], 'Mr. Smite: the recipe shows in the dungeon recipe section (%s, %s)' % (r['smiteOwn'], r['smiteTail']))
 check(r['smN'] == 4 and r['smSame'], 'Scarlet Monastery wings share one row (%s wings)' % r['smN'])
 check(r['npcNote'] is not None and r['npcNote'].startswith('숙련도 265') and '처치' in r['npcNote'],

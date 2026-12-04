@@ -88,6 +88,31 @@ r = lua.eval('''function(ns, ko)
   out.chatKorean = nil
   for _, s in ipairs(said) do if hangul(s) then out.chatKorean = s end end
   out.chatN = #said
+
+  -- 툴팁 Compact 는 영어 클라이언트에서도: 던전 공용 도안 줄이 영어 ("Shared boss drop - <게임이 주는 지역 이름>")
+  ns.SelectTab("dungeons")
+  out.tipOn = ns.SourceTip.Enabled()
+  local places = ns.RecipeSharedPlaces and ns.RecipeSharedPlaces(251340)
+  out.tipPlaces = places
+  hooksecurefunc = function(t, name, f)
+    local orig = t[name]
+    t[name] = function(...) local a, b = orig(...) f(...) return a, b end
+  end
+  local tip = { n = 0, item = 251340 }
+  function tip:GetName() return "EnTip" end
+  function tip:NumLines() return self.n end
+  function tip:GetItem() return "x", "|Hitem:"..self.item..":::|h[x]|h" end
+  function tip:AddLine(text)
+    self.n = self.n + 1
+    _G["EnTipTextLeft"..self.n] = { __text = text,
+      SetText = function(fs, v) fs.__text = v end, GetText = function(fs) return fs.__text end }
+  end
+  local realGT = GameTooltip
+  GameTooltip = tip
+  ns.SourceTip.Hook()
+  GameTooltip = realGT
+  tip:AddLine("|A:ParagonReputation_Bag:0:0|a  |cFF00ccffDrops in: Ragefire Chasm, The Deadmines|r")
+  out.tipLine = EnTipTextLeft1.__text
   return out end''')(ns, ko)
 
 check(r['ko'] is False, 'non-Korean client is detected')
@@ -98,6 +123,8 @@ check(r['dNames'] > 30 and r['dKorean'] is None, 'dungeon names stay as AtlasLoo
 check(r['bKorean'] is None and r['bossNotEn'] is None, 'boss names stay as AtlasLoot gives them (%s / %s)' % (r['bKorean'], r['bossNotEn']))
 check(r['shownKorean'] is None, 'no Korean text anywhere on screen after using all tabs and search (%s)' % r['shownKorean'])
 check(r['page'] in ('none', '6000 Favor'), 'added Commerce page is English too (%s)' % r['page'])
+check(r['tipOn'] and r['tipPlaces'] and not any('가' <= ch <= '힣' for ch in r['tipPlaces']) and r['tipLine'] == '|A:ParagonReputation_Bag:0:0|a  |cFF00ccffShared boss drop - %s|r' % r['tipPlaces'],
+      'tooltip Compact on an English client: one English shared line (%s)' % r['tipLine'])
 check(r['chatN'] >= 2 and r['chatKorean'] is None, 'help and check messages are English (%s)' % r['chatKorean'])
 print('FAILED: %d' % len(fails) if fails else 'ALL OK')
 sys.exit(1 if fails else 0)
