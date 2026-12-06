@@ -9,6 +9,10 @@
   - 보스 레벨 ~20 = 80/75, 21~25 = 95/100, 26~34 = 125, 35~45 = 200/190, 46~ = 250/235. 두 구간에 걸친 보스는 둘 다
   - 예: 검은심연의 나락 가무라·여왕 사레베스는 100, 겔리하스트부터 아쿠마이는 125. 그 던전에 맞는 단계가 없으면 가까운 아래 단계 (그림자송곳니 아루갈 → 100)
   - 특정 몹만 떨구는 도안은 보스 아래에 나오지 않습니다. 가운데 칸 맨 아래 `던전 공용 도안` 줄은 예전처럼 전부
+  - 도안을 떨구지 않는 보스(스니드의 분쇄기, 아루갈의 공허방랑자) 아래에는 도안을 붙이지 않습니다
+- **빠진 도안 채우기**: 같은 숙련도 단계 보스는 그 단계 도안을 다 떨구는데 원본 던전별 목록에는 일부만 있어서, 던전에 있는 단계는 원본이 다른 던전에 올린 같은 단계 도안으로 채웁니다
+  (예: 통곡의 동굴 재봉 75 화장복·100 다리보호구, 검은심연의 나락 125 서클릿 전부). 던전 줄, 보스 아래, 툴팁의 `보스 공용 - 던전, ...` 이 모두 같은 목록입니다
+- **도안 규칙 보기**: 설정 창의 `던전 공용 도안` 줄 `규칙 보기` 버튼. 도안 목록이 보스마다 하나하나 확인한 것이 아니라 어떤 규칙으로 만들어졌는지 글로 보여 줍니다
 - **아제로스 상업 관리국**: AtlasLoot Continued 13061 부터 원본에 평판 페이지가 생겨, 이 애드온이 따로 붙였던 페이지를 지웠습니다 (원본 페이지를 한글 이름으로 보여 줌)
 - **평판 이름**: 새 원본 페이지 `Durotar Supply and Logistics` 를 `듀로타 보급 및 병참국` 으로 보여 줍니다
 
@@ -35,6 +39,10 @@
   - Boss level up to 20 = 80/75, 21-25 = 95/100, 26-34 = 125, 35-45 = 200/190, 46+ = 250/235. A boss spanning two bands gets both
   - Example: in Blackfathom Deeps Ghamoo-ra and Lady Sarevess show 100, Gelihast through Aku'mai show 125. If the dungeon has no recipe of that band, the next lower band (Arugal in Shadowfang Keep: 100)
   - Recipes that only one kind of mob drops no longer show under bosses. The `Dungeon Recipes` row at the bottom of the middle column still lists everything
+  - Bosses that drop no recipes (Sneed's Shredder, Arugal's Voidwalker) get none
+- **Missing recipes filled in**: bosses of one skill band drop every recipe of that band, but AtlasLoot lists only some of them per dungeon, so each band a dungeon has is filled with the recipes of that band AtlasLoot lists for other dungeons
+  (for example Tailoring 75 gowns and 100 leggings in Wailing Caverns, every 125 circlet in Blackfathom Deeps). The dungeon row, the boss lists and the `Shared boss drop - <dungeons>` tooltip line all use the same list
+- **Recipe rules**: a `Rules` button on the `Dungeon Recipes` line of the options window explains in text how the recipe lists are built (by rules, not checked boss by boss)
 - **Azeroth Commerce Authority**: AtlasLoot Continued 13061 has its own reputation page now, so the page this addon added is gone (the AtlasLoot page shows with its Korean name)
 - **Faction name**: the new AtlasLoot page `Durotar Supply and Logistics` is `듀로타 보급 및 병참국` in Korean
 

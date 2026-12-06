@@ -1,4 +1,4 @@
--- 설정 창: 창 모양, 아이템 툴팁 (Compact / 기본), 미니맵 버튼, 창 크기, 창 위치.
+-- 설정 창: 창 모양, 아이템 툴팁 (Compact / 기본), 던전 공용 도안 규칙 보기, 미니맵 버튼, 창 크기, 창 위치.
 -- 큰 창의 "설정" 버튼이나 /alk 설정 (/alk options) 으로 연다. 바꾸면 바로 저장된다 (창 모양만 /reload 후).
 -- 줄마다: 왼쪽 이름, 오른쪽 버튼들 (고른 쪽이 눌린 모양, UI.Button 의 SetOn).
 local _, ns = ...
@@ -9,7 +9,7 @@ local Options = {}
 ns.Options = Options
 
 local W, ROW = 380, 30
-local win
+local win, rules
 local refreshers = {}
 
 local function db() return MiniAtlasLootCompactDB or {} end
@@ -41,8 +41,47 @@ local function Row(parent, y, label, choices)
 	return text, buttons
 end
 
+-- 던전 공용 도안 규칙 창: 도안 목록이 보스마다 하나하나 확인한 것이 아니라 규칙으로 만든 것이라는 설명 (L.RECIPE_RULES)
+local RW = 470
+local function BuildRules()
+	rules = UI.Window("MiniAtlasLootCompactRecipeRules", RW, 0, L.RECIPE_RULES_TITLE, 30)
+	local Y = rules.top or 0
+	rules:SetPoint("CENTER")
+	rules:SetFrameStrata("DIALOG")
+	rules:SetToplevel(true)
+	rules:SetClampedToScreen(true)
+	rules:SetMovable(true)
+	rules:EnableMouse(true)
+	rules:RegisterForDrag("LeftButton")
+	rules:SetScript("OnDragStart", rules.StartMoving)
+	rules:SetScript("OnDragStop", rules.StopMovingOrSizing)
+	tinsert(UISpecialFrames, "MiniAtlasLootCompactRecipeRules")
+	local text = UI.Text(rules, 12, C.text)
+	text:SetPoint("TOPLEFT", 18, -(40 + Y))
+	text:SetWidth(RW - 36)
+	text:SetJustifyV("TOP")
+	if text.SetWordWrap then text:SetWordWrap(true) end
+	if text.SetSpacing then text:SetSpacing(2) end
+	text:SetText(L.RECIPE_RULES)
+	rules.text = text
+	-- 글 높이에 맞춘 창 높이 (높이를 못 재면 넉넉히)
+	local ok, h = pcall(text.GetStringHeight, text)
+	h = (ok and type(h) == "number" and h > 0) and h or 400
+	text:SetHeight(h)
+	rules:SetSize(RW, 40 + Y + h + 24)
+	rules:Hide()
+end
+
+function Options.ToggleRules(show)
+	if not rules then BuildRules() end
+	if show == nil then show = not rules:IsShown() end
+	if show then rules:Show() else rules:Hide() end
+end
+
+function Options.RulesFrame() return rules end
+
 local function Build()
-	local rows = 5
+	local rows = 6
 	win = UI.Window("MiniAtlasLootCompactOptions", W, 0, L.OPTIONS_TITLE, 30) -- 단순 모양의 제목 띠는 30px
 	local Y = win.top or 0
 	win:SetSize(W, 54 + Y + rows * ROW + 46)
@@ -69,6 +108,11 @@ local function Build()
 	Row(win, y, L.OPT_TIP, {
 		{ L.OPT_TIP_COMPACT, function() ns.SourceTip.Set(true) end, function() return db().sourceTip ~= false end, width = 76 },
 		{ L.OPT_TIP_DEFAULT, function() ns.SourceTip.Set(false) end, function() return db().sourceTip == false end },
+	})
+	y = y - ROW
+	-- 던전 공용 도안: 규칙 보기 (따로 뜨는 글 창)
+	Row(win, y, L.DUNGEON_RECIPES, {
+		{ L.OPT_RULES, function() Options.ToggleRules() end, nil, width = 76 },
 	})
 	y = y - ROW
 	-- 미니맵 버튼

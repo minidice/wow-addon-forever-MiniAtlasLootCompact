@@ -77,6 +77,25 @@ ns.L = {
 	OPT_SCALE = "창 크기",
 	OPT_POS = "창 위치",
 	OPT_RESET = "가운데로",
+	OPT_RULES = "규칙 보기",
+	RECIPE_RULES_TITLE = "던전 공용 도안 - 만드는 규칙",
+	RECIPE_RULES = "던전 공용 도안은 보스마다 하나하나 확인해서 적은 목록이 아닙니다. 원본 AtlasLoot 데이터를 읽어 아래 규칙으로 만듭니다.\n\n"
+		.."|cffffd100데이터|r\n"
+		.."· AtlasLoot Continued 의 Forever 도안 출처(어느 던전에서 나오는지)와 원본 던전 보스 표. 원본은 고치지 않고 읽기만 합니다.\n\n"
+		.."|cffffd100던전 줄 (가운데 칸 맨 아래)|r\n"
+		.."· 원본이 그 던전에서 나온다고 적은 도안을 전문기술별로.\n"
+		.."· 같은 숙련도 단계 보스는 그 단계 도안을 다 떨궈서, 원본이 다른 던전에만 올린 같은 단계 도안도 채워 넣습니다.\n"
+		.."· 원본이 한두 보스 표에만 올린 묶음 도안은 그 보스 전리품에서 빼고 여기로 옮깁니다 (\"○○ 드랍 기록\").\n\n"
+		.."|cffffd100보스 아래|r\n"
+		.."· Forever 묶음 도안(대장기술·가죽세공·재봉술)은 던전이 아니라 떨구는 보스의 레벨로 숙련도가 정해집니다.\n"
+		.."    보스 레벨 ~20: 대장 80 / 가죽 75 / 재봉 75\n"
+		.."    21~25: 95 / 100 / 100      26~34: 125\n"
+		.."    35~45: 200 / 200 / 190      46~: 250 / 250 / 235\n"
+		.."· 두 구간에 걸친 보스는 둘 다, 그 던전에 맞는 단계가 없으면 가까운 아래 단계, 레벨을 모르는 보스는 전부.\n"
+		.."· 특정 몹만 떨구는 도안과, 도안을 떨구지 않는 보스(스니드의 분쇄기, 아루갈의 공허방랑자)는 빼고.\n\n"
+		.."|cffffd100툴팁 (Compact)|r\n"
+		.."· 던전 공용 도안은 보스 이름 대신 \"보스 공용 - 던전 이름, ...\" 한 줄.\n\n"
+		.."|cff888888규칙은 와우헤드 Forever 드랍 기록(2026년 12월)으로 확인했습니다. 드랍률이 아주 낮은 도안이나 새 패치에서는 다를 수 있습니다.|r",
 	OPT_ON = "켜기",
 	OPT_OFF = "끄기",
 	SKIN_NATIVE = "창 모양: 와우 기본 창 (/reload 후 적용)",
@@ -225,6 +244,25 @@ if not ns.KO then
 		OPT_SCALE = "Window scale",
 		OPT_POS = "Window position",
 		OPT_RESET = "Center",
+		OPT_RULES = "Rules",
+		RECIPE_RULES_TITLE = "Dungeon Recipes - how the lists are made",
+		RECIPE_RULES = "Dungeon Recipes are not checked boss by boss. They are built from AtlasLoot's data with the rules below.\n\n"
+			.."|cffffd100Data|r\n"
+			.."· AtlasLoot Continued's Forever recipe sources (which dungeon a recipe comes from) and its dungeon boss tables. AtlasLoot is only read, never changed.\n\n"
+			.."|cffffd100Dungeon row (bottom of the middle column)|r\n"
+			.."· The recipes AtlasLoot lists for that dungeon, by profession.\n"
+			.."· Bosses of one skill band drop all recipes of that band, so recipes of the same band that AtlasLoot lists only for other dungeons are filled in.\n"
+			.."· Recipe bands that AtlasLoot puts on only one or two boss tables move out of that boss's loot into this row (\"seen from ...\").\n\n"
+			.."|cffffd100Under a boss|r\n"
+			.."· Forever recipe bands (Blacksmithing, Leatherworking, Tailoring) follow the level of the boss that drops them, not the dungeon.\n"
+			.."    Boss level up to 20: Blacksmithing 80 / Leatherworking 75 / Tailoring 75\n"
+			.."    21-25: 95 / 100 / 100      26-34: 125\n"
+			.."    35-45: 200 / 200 / 190      46+: 250 / 250 / 235\n"
+			.."· A boss spanning two bands gets both; if the dungeon has no recipe of that band, the next lower band; a boss without a level gets all.\n"
+			.."· Left out: recipes only one kind of mob drops, and bosses that drop no recipes (Sneed's Shredder, Arugal's Voidwalker).\n\n"
+			.."|cffffd100Tooltip (Compact)|r\n"
+			.."· A dungeon recipe gets one line, \"Shared boss drop - <dungeons>\", instead of boss names.\n\n"
+			.."|cff888888The rules were checked against Wowhead Forever drop data (December 2026). Very rare drops or new patches may differ.|r",
 		OPT_ON = "On",
 		OPT_OFF = "Off",
 		SKIN_NATIVE = "Window look: WoW style (after /reload)",

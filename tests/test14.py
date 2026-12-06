@@ -55,6 +55,19 @@ r = lua.eval('''function(ns)
   -- 위치 초기화
   db.point = { "TOPLEFT", "TOPLEFT", 10, -10 }
   click(buttons(L.OPT_RESET)[1]) out.pointReset = db.point == nil
+  -- 던전 공용 도안 규칙 보기: 따로 뜨는 글 창, 다시 누르면 닫힘, ESC 로 닫기
+  local rb = buttons(L.OPT_RULES)[1]
+  out.rulesBtn = rb ~= nil
+  if rb then
+    click(rb)
+    local rw = ns.Options.RulesFrame()
+    out.rulesOpen = rw and rw:IsShown()
+    out.rulesText = rw and rw.text and rw.text.__text
+    out.rulesEsc = false
+    for _, n in ipairs(UISpecialFrames) do if n == "MiniAtlasLootCompactRecipeRules" then out.rulesEsc = true end end
+    click(rb)
+    out.rulesClosed = rw and not rw:IsShown()
+  end
   -- 지금 적용 = ReloadUI
   local reloaded = false
   ReloadUI = function() reloaded = true end
@@ -81,6 +94,10 @@ check(r['mmHidden'] is True and r['mmShown'] is False, 'minimap button on/off')
 check(abs(r['scaleUp'] - 1.05) < 1e-9 and abs(r['scaleMin'] - 0.5) < 1e-9, 'scale +/- by 0.05, not below 0.5 (%s, %s)' % (r['scaleUp'], r['scaleMin']))
 check(r['pointReset'], 'position reset')
 check(r['reload'], 'apply now reloads the UI')
+check(r['rulesBtn'] and r['rulesOpen'] and r['rulesEsc'] and r['rulesClosed'], 'recipe rules button opens and closes its text window, ESC closes it')
+t = r['rulesText'] or ''
+check('하나하나' in t and '21~25' in t and '스니드의 분쇄기' in t and '보스 공용' in t,
+      'rules text: not checked boss by boss, level bands, bosses left out, tooltip line')
 check(r['offIsOn'], 'the current choice looks pressed')
 check(r['closed'] and r['reopened'], '/alk 설정 and /alk options toggle the window')
 print('FAILED: %d' % len(fails) if fails else 'ALL OK')

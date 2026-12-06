@@ -282,5 +282,54 @@ check(lv['Theka the Martyr'] in (None, '190/200/235/250'), "Zul'Farrak Theka (45
 check(lv['Dark Coffer#'] == r['want'] and lv['Lord Roccor#'] == r['want'],
       'BRD: boss without a level keeps every recipe, level 51 boss gets the whole 250/235 list (%s, %s / %s)' % (lv['Dark Coffer#'], lv['Lord Roccor#'], r['want']))
 check(lv['Highlord Omokk#'] == 0, 'LBRS: mob-only recipes do not show under a boss (%s)' % lv['Highlord Omokk#'])
+
+# 10) 단계 채우기: 같은 단계 보스는 그 단계 묶음을 다 떨군다 (와우헤드 Forever 보스 페이지). 원본이 다른 던전에 올린 같은 단계 도안으로 채운다.
+#     도안을 하나도 안 떨구는 보스(Sneed's Shredder, Arugal's Voidwalker)는 덧붙임 없음
+fl = lua.eval('''function(ns)
+  local D, out = ns.Data, {}
+  local function tailIDs(key, b)
+    local ids, inTail = {}, false
+    for _, e in ipairs(D:BuildItemList(key, b.index, nil, D:DefaultDifficulty(key, b.index)) or {}) do
+      if e.section then inTail = true end
+      if inTail and e.itemID then ids[e.itemID] = true end
+    end
+    return ids
+  end
+  local function count(t) local n = 0 for _ in pairs(t) do n = n + 1 end return n end
+  for _, d in ipairs(D:BuildDungeonList()) do
+    if not d.header and (d.key == "WailingCavernsForever" or d.key == "TheDeadminesForever" or d.key == "ShadowfangKeepForever" or d.key == "BlackfathomDeepsForever") then
+      for _, b in ipairs(D:BuildBossList(d.key)) do
+        if not b.header then
+          local ids = tailIDs(d.key, b)
+          out[b.en] = count(ids)
+          if b.en == "Mutanus the Devourer" then out.mutLegs = ids[253938] and ids[253948] and true or false end
+          if b.en == "Lord Cobrahn" then out.cobGown = ids[253902] and ids[253912] and true or false end
+          if b.en == "Gelihast" then out.gelCirclet = ids[253976] and ids[253986] and true or false end
+        end
+      end
+      if d.key == "WailingCavernsForever" then
+        for _, row in ipairs(D:BuildBossList(d.key)) do
+          if row.added and row.kr == ns.L.DUNGEON_RECIPES then
+            local n, f = 0, 0
+            for _, e in ipairs(D:BuildItemList(d.key, row.index, nil, D:DefaultDifficulty(d.key, row.index)) or {}) do
+              if e.itemID then n = n + 1 if e.itemID == 253940 then f = f + 1 end end
+            end
+            out.wcRow, out.wcRowLegs = n, f
+          end
+        end
+      end
+    end
+  end
+  out.tip = ns.RecipeSharedPlaces(253940)
+  return out end''')(ns)
+check(fl['mutLegs'] and fl['Mutanus the Devourer'] == 26,
+      'Wailing Caverns Mutanus (22): tailoring 100 leggings filled in, 26 tier-2 recipes (%s, %s)' % (fl['mutLegs'], fl['Mutanus the Devourer']))
+check(fl['cobGown'] and fl['Lord Cobrahn'] == 28, 'Wailing Caverns Cobrahn (20): tailoring 75 gowns filled in, 28 tier-1 recipes (%s, %s)' % (fl['cobGown'], fl['Lord Cobrahn']))
+check(fl['gelCirclet'] and fl['Gelihast'] == 28, 'BFD Gelihast (26): every tailoring 125 circlet, 28 tier-3 recipes (%s, %s)' % (fl['gelCirclet'], fl['Gelihast']))
+check(fl['wcRowLegs'] == 1 and fl['wcRow'] == 54, 'Wailing Caverns row lists the filled recipes once (%s recipes)' % fl['wcRow'])
+check(fl["Sneed's Shredder"] == 0 and fl["Arugal's Voidwalker"] == 0,
+      "no recipes under bosses that drop none (Shredder %s, Voidwalker %s)" % (fl["Sneed's Shredder"], fl["Arugal's Voidwalker"]))
+check(fl['Sneed'] == 28, 'Sneed keeps the full tier-1 list with his moved recipe (%s)' % fl['Sneed'])
+check(fl['tip'] is not None and '통곡의 동굴' in fl['tip'], 'tooltip "보스 공용" places include the filled dungeon (%s)' % fl['tip'])
 print('FAILED: %d' % len(fails) if fails else 'ALL OK')
 sys.exit(1 if fails else 0)

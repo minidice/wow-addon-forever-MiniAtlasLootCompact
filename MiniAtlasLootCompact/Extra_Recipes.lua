@@ -3,7 +3,7 @@
 -- 데이터는 Extra_RecipeData.lua (tools/make_recipes.py 가 원본 source-forever-recipes.lua 에서 만든다).
 -- 원본 데이터가 보스가 아니라 던전 단위라서 던전에 한 줄. 같은 MapID 날개(붉은십자군 수도원 4곳 등)는 같은 줄을 같이 쓴다.
 -- 보스를 누르면 전리품 아래에 "던전 공용 도안" 머리글과 같은 목록이 한 번 더 나온다 (perBoss, 보스 하나만 눌러도 한 번에 보이게).
--- 오른쪽 칸: 전문기술별 머리글 아래 숙련도 순. 특정 몹만 떨구는 도안은 아이템 줄 아래에 그 몹 이름,
+-- 던전에 있는 숙련도 단계는 원본이 다른 던전에 올린 같은 단계 도안으로 채운다 (zoneRows). 오른쪽 칸: 전문기술별 머리글 아래 숙련도 순. 특정 몹만 떨구는 도안은 아이템 줄 아래에 그 몹 이름,
 -- 원본 보스 표에 한두 보스로만 올라간 공용 묶음 도안은 그 보스 이름("스니드, 쿠키 드랍 기록").
 --
 -- 지울 때 (원본 AtlasLoot 이 이 도안들을 던전 페이지에 넣으면): 이 파일, Extra_RecipeData.lua, toc 의 두 줄,
@@ -69,8 +69,21 @@ local function bossTiers(raw)
 	return t
 end
 
+-- 도안을 하나도 떨구지 않는 보스 (와우헤드 Forever 보스 페이지, 2026-12-06): 이 보스 아래에는 덧붙이지 않는다
+--   642 Sneed's Shredder (루팅 9442번, 도안 0), 4627 Arugal's Voidwalker (루팅 3670번, 도안 0)
+local NO_RECIPES = { [642] = true, [4627] = true }
+local function noRecipes(raw)
+	local id = type(raw) == "table" and raw.npcID
+	if type(id) == "table" then
+		for _, v in ipairs(id) do if NO_RECIPES[v] then return true end end
+		return false
+	end
+	return id and NO_RECIPES[id] or false
+end
+
 -- 줄 정의의 forBoss: 이 보스가 떨구는 도안만 (머리글은 Data.lua 가 빈 것을 뺀다). 특정 몹만 떨구는 도안은 보스 것이 아니라 뺀다
 local function forBoss(row, raw)
+	if noRecipes(raw) then return {} end
 	local want = bossTiers(raw)
 	if want then
 		local has, any = row.tiers, false
@@ -93,11 +106,63 @@ local function forBoss(row, raw)
 	return out
 end
 
+-- 단계 채우기: 와우헤드 Forever 보스 페이지를 보면 같은 단계 보스는 그 단계 묶음 도안을 다 떨군다 (단계 1 이면 어느 던전이든
+-- 대장 사슬 셔츠 5 · 가죽 갑옷 6 · 재봉 화장복 6 이 똑같이, 장갑 같은 다른 묶음은 아주 드물게). 원본 던전별 목록은 그중 일부만 있어서
+-- (통곡의 동굴에 재봉 75·100 이 없는 등) 던전에 있는 단계마다 원본이 어느 던전에든 올린 그 단계 도안을 모두 넣는다 (특정 몹 줄 제외).
+-- 결과는 원본 데이터와 같은 순서 (전문기술, 숙련도, 아이템 번호). 채운 줄은 r[6] = true
+local zones
+local function bandTier(r)
+	return not r[4] and BAND[r[2]] and type(r[3]) == "number" and tierOfSkill(r[3]) or nil
+end
+local function zoneRows(mapID)
+	if not zones then
+		zones = {}
+		local union = {}
+		for _, rows in pairs(ns.RECIPE_ZONES or {}) do
+			for _, r in ipairs(rows) do
+				local t = bandTier(r)
+				if t then
+					union[t] = union[t] or {}
+					union[t][r[1]] = union[t][r[1]] or { r[2], r[3] }
+				end
+			end
+		end
+		for m, rows in pairs(ns.RECIPE_ZONES or {}) do
+			local have, tiers, out = {}, {}, {}
+			for _, r in ipairs(rows) do
+				have[r[1]] = true
+				out[#out + 1] = r
+				local t = bandTier(r)
+				if t then tiers[t] = true end
+			end
+			local added
+			for t in pairs(tiers) do
+				for id, ps in pairs(union[t]) do
+					if not have[id] then
+						have[id] = true
+						out[#out + 1] = { id, ps[1], ps[2], nil, nil, true }
+						added = true
+					end
+				end
+			end
+			if added then
+				table.sort(out, function(a, b)
+					if a[2] ~= b[2] then return a[2] < b[2] end
+					if a[3] ~= b[3] then return a[3] < b[3] end
+					return a[1] < b[1]
+				end)
+			end
+			zones[m] = out
+		end
+	end
+	return zones[mapID]
+end
+
 -- MapID 마다 한 번 만든다 (같은 표를 돌려줘야 검색에서 한 번만 나온다)
 local built = {}
 local function rowFor(mapID)
 	if built[mapID] ~= nil then return built[mapID] end
-	local src = ns.RECIPE_ZONES and ns.RECIPE_ZONES[mapID]
+	local src = zoneRows(mapID)
 	if not src or #src == 0 then
 		built[mapID] = false
 		return false
@@ -125,7 +190,7 @@ local function rowFor(mapID)
 		-- tier = 보스 레벨 구간과 맞출 숙련도 단계 (묶음 도안 직업만, 그 밖은 nil = 모든 보스에)
 		local tier = BAND[prof] and type(skill) == "number" and tierOfSkill(skill) or nil
 		if tier then tiers[tier] = true end
-		items[#items + 1] = { itemID = itemID, note = note, moved = moved, tier = tier, npc = npc and true or nil }
+		items[#items + 1] = { itemID = itemID, note = note, moved = moved, tier = tier, npc = npc and true or nil, filled = r[6] }
 	end
 	-- perBoss: 보스마다 전리품 아래에도 (forBoss 로 그 보스 레벨에 맞는 단계만, 특정 몹 도안은 빼고)
 	built[mapID] = { en = "Dungeon Recipes", name = L.DUNGEON_RECIPES, below = true, perBoss = true,
@@ -147,8 +212,8 @@ local function buildShared()
 		if not d.header and d.mapID and not order[d.mapID] then n = n + 1 order[d.mapID] = n end
 	end
 	local byItem = {}
-	for mapID, rows in pairs(ns.RECIPE_ZONES or {}) do
-		for _, r in ipairs(rows) do
+	for mapID in pairs(ns.RECIPE_ZONES or {}) do
+		for _, r in ipairs(zoneRows(mapID)) do
 			if not r[4] then
 				byItem[r[1]] = byItem[r[1]] or {}
 				tinsert(byItem[r[1]], mapID)
