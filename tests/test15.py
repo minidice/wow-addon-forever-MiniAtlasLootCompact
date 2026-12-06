@@ -331,5 +331,41 @@ check(fl["Sneed's Shredder"] == 0 and fl["Arugal's Voidwalker"] == 0,
       "no recipes under bosses that drop none (Shredder %s, Voidwalker %s)" % (fl["Sneed's Shredder"], fl["Arugal's Voidwalker"]))
 check(fl['Sneed'] == 28, 'Sneed keeps the full tier-1 list with his moved recipe (%s)' % fl['Sneed'])
 check(fl['tip'] is not None and '통곡의 동굴' in fl['tip'], 'tooltip "보스 공용" places include the filled dungeon (%s)' % fl['tip'])
+
+# 11) 원본이 도안 대신 만들어지는 아이템을 보스 표에 올린 것 (가죽 투구 여섯 개, 예: 검은심연 Gelihast 의 Brawler's Leather Helm 252512):
+#     공용 드랍이라 전리품에서 빼고 아래 "던전 공용 도안" 에 그 도안(Pattern: Brawler's Leather Helm 252814)을 둔다.
+#     harness 에 원본 Recipe / Profession 표가 없어서 진짜 값을 여기서 읽어 흉내 낸다
+import re
+ADD = os.environ.get('ADDONS_DIR', 'D:/Game/BattleNet/World of Warcraft/_forever_/Interface/AddOns').replace('\\', '/')
+recipe = {int(i): int(sp) for i, sp in re.findall(r'^\s*\[(\d+)\]\s*=\s*\{\s*\d+,\s*\d+,\s*(\d+)\s*\}', open(ADD + '/AtlasLootContinued/Data/Recipe.lua', encoding='utf-8').read(), re.M)}
+created = {int(s): int(i) for s, i in re.findall(r'^\s*\[(\d+)\]\s*=\s*\{\s*(\d+),', open(ADD + '/AtlasLootContinued/Data/Profession.lua', encoding='utf-8').read(), re.M)}
+rmap = lua.table_from({i: recipe[i] for i in range(252814, 252820) if i in recipe})
+cmap = lua.table_from({recipe[i]: created[recipe[i]] for i in range(252814, 252820) if i in recipe and recipe[i] in created})
+hm = lua.eval('''function(ns, rmap, cmap)
+  local D, out = ns.Data, {}
+  local oldR, oldP = AtlasLoot.Data.Recipe, AtlasLoot.Data.Profession.GetCreatedItemID
+  AtlasLoot.Data.Recipe = { GetRecipeData = function(id) local s = rmap[id] if s then return { 3, 125, s } end end }
+  AtlasLoot.Data.Profession.GetCreatedItemID = function(s) return cmap[s] or oldP(s) end
+  for _, d in ipairs(D:BuildDungeonList()) do
+    if not d.header and d.key == "BlackfathomDeepsForever" then
+      for _, b in ipairs(D:BuildBossList(d.key)) do
+        if not b.header and b.en == "Gelihast" then
+          local inTail = false
+          for _, e in ipairs(D:BuildItemList(d.key, b.index, nil, D:DefaultDifficulty(d.key, b.index)) or {}) do
+            if e.section then inTail = true end
+            if e.itemID == 252512 then out.helmLoot = not inTail end
+            if e.itemID == 252814 and inTail then out.patternTail = true end
+            if e.itemID == 6906 and not inTail then out.ownLoot = true end
+          end
+        end
+      end
+    end
+  end
+  AtlasLoot.Data.Recipe, AtlasLoot.Data.Profession.GetCreatedItemID = oldR, oldP
+  out.made = cmap[rmap[252814]]
+  return out end''')(ns, rmap, cmap)
+check(hm['made'] == 252512, 'Pattern: Brawler\'s Leather Helm makes item 252512 (%s)' % hm['made'])
+check(not hm['helmLoot'] and hm['patternTail'] and hm['ownLoot'],
+      'Gelihast: the boss-listed crafted helm leaves the loot, its pattern shows under the dungeon recipes, own loot stays (%s, %s, %s)' % (hm['helmLoot'], hm['patternTail'], hm['ownLoot']))
 print('FAILED: %d' % len(fails) if fails else 'ALL OK')
 sys.exit(1 if fails else 0)

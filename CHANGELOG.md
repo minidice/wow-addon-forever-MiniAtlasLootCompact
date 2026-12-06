@@ -10,6 +10,7 @@
   - 예: 검은심연의 나락 가무라·여왕 사레베스는 100, 겔리하스트부터 아쿠마이는 125. 그 던전에 맞는 단계가 없으면 가까운 아래 단계 (그림자송곳니 아루갈 → 100)
   - 특정 몹만 떨구는 도안은 보스 아래에 나오지 않습니다. 가운데 칸 맨 아래 `던전 공용 도안` 줄은 예전처럼 전부
   - 도안을 떨구지 않는 보스(스니드의 분쇄기, 아루갈의 공허방랑자) 아래에는 도안을 붙이지 않습니다
+  - 원본이 도안 대신 만들어지는 가죽 투구(싸움꾼의 가죽 투구 등 여섯 개)를 여러 보스 표에 올린 것도 공용 드랍으로 봅니다: 보스 전리품에서 빼고 그 도안을 `던전 공용 도안` 에, 투구 툴팁은 보스마다 나오던 줄 대신 `보스 공용 - 던전, ...` 한 줄
 - **빠진 도안 채우기**: 같은 숙련도 단계 보스는 그 단계 도안을 다 떨구는데 원본 던전별 목록에는 일부만 있어서, 던전에 있는 단계는 원본이 다른 던전에 올린 같은 단계 도안으로 채웁니다
   (예: 통곡의 동굴 재봉 75 화장복·100 다리보호구, 검은심연의 나락 125 서클릿 전부). 던전 줄, 보스 아래, 툴팁의 `보스 공용 - 던전, ...` 이 모두 같은 목록입니다
 - **도안 규칙 보기**: 설정 창의 `던전 공용 도안` 줄 `규칙 보기` 버튼. 도안 목록이 보스마다 하나하나 확인한 것이 아니라 어떤 규칙으로 만들어졌는지 글로 보여 줍니다
@@ -40,6 +41,7 @@
   - Example: in Blackfathom Deeps Ghamoo-ra and Lady Sarevess show 100, Gelihast through Aku'mai show 125. If the dungeon has no recipe of that band, the next lower band (Arugal in Shadowfang Keep: 100)
   - Recipes that only one kind of mob drops no longer show under bosses. The `Dungeon Recipes` row at the bottom of the middle column still lists everything
   - Bosses that drop no recipes (Sneed's Shredder, Arugal's Voidwalker) get none
+  - The six crafted leather helms (Brawler's Leather Helm and others) that AtlasLoot puts on several boss tables instead of their patterns count as the same shared drop: they leave the boss loot, their pattern shows under `Dungeon Recipes`, and the helm tooltip gets one `Shared boss drop - <dungeons>` line instead of one line per boss
 - **Missing recipes filled in**: bosses of one skill band drop every recipe of that band, but AtlasLoot lists only some of them per dungeon, so each band a dungeon has is filled with the recipes of that band AtlasLoot lists for other dungeons
   (for example Tailoring 75 gowns and 100 leggings in Wailing Caverns, every 125 circlet in Blackfathom Deeps). The dungeon row, the boss lists and the `Shared boss drop - <dungeons>` tooltip line all use the same list
 - **Recipe rules**: a `Rules` button on the `Dungeon Recipes` line of the options window explains in text how the recipe lists are built (by rules, not checked boss by boss)

@@ -776,17 +776,28 @@ function Data:BuildItemList(key, bossIndex, npcID, diff)
 		local rowsHere = addedRows(self, key, c)
 		-- 덧붙임 줄이 moved 로 표시한 도안(원본이 한두 보스 표에만 올린 공용 묶음, 예: 스니드 표의 Plans: Veteran's Gloves)은
 		-- 보스 전리품에서 빼고 아래 덧붙임에만 둔다 (그 보스만 떨구는 것처럼 보이지 않게). 칸 번호 자리는 빈칸으로 남는다
-		local moved = {}
+		-- 원본이 도안 대신 그 도안으로 만드는 아이템을 보스 표에 올린 것도 (가죽 투구 여섯 개: 여러 던전 보스 표에 같은 투구) 같은 공용 드랍이라
+		-- 전리품에서 빼고 아래 덧붙임에 그 도안을 둔다
+		local moved, madeBy = {}, {}
 		for _, x in ipairs(rowsHere) do
 			if x.perBoss then
-				for _, it in ipairs(x.items or {}) do if it.moved and it.itemID then moved[it.itemID] = true end end
+				for _, it in ipairs(x.items or {}) do
+					if it.itemID and not it.header then
+						if it.moved then moved[it.itemID] = true end
+						local m = recipeMade(it.itemID)
+						if m and m ~= it.itemID then madeBy[m] = it.itemID end
+					end
+				end
 			end
 		end
-		local taken = {} -- 이 보스 표에서 뺀 것: 레벨 단계가 달라도 아래 덧붙임에는 둔다
-		if next(moved) then
+		local taken = {} -- 이 보스 표에서 뺀 것(도안): 레벨 단계가 달라도 아래 덧붙임에는 둔다
+		if next(moved) or next(madeBy) then
 			for i = #list, 1, -1 do
 				local e = list[i]
-				if e.itemID and not e.spellID and moved[e.itemID] then taken[e.itemID] = true table.remove(list, i) end
+				if e.itemID and not e.spellID then
+					if moved[e.itemID] then taken[e.itemID] = true table.remove(list, i)
+					elseif madeBy[e.itemID] then taken[madeBy[e.itemID]] = true table.remove(list, i) end
+				end
 			end
 		end
 		-- 그 밖에 이 보스 전리품에 이미 있는 아이템은 덧붙임에서 뺀다. 비게 된 전문기술 머리글도 뺀다

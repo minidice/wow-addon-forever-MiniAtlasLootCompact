@@ -69,6 +69,16 @@ r = lua.eval('''function(ns)
   tip:AddLine(PROF.." |cFF00ccff대장기술 (80)\\n"..line(RI, "The Deadmines - Sneed").."\\n"..line(RI, "The Deadmines - Cookie").."|r")
   out.collapse = text(1)
 
+  -- 4b) 원본이 만들어지는 아이템을 보스 표에 올린 것 (가죽 투구): 아이템의 보스별 전리품 줄 -> "보스 공용" 한 줄, 전문기술 줄은 도안 출처만 뺀다
+  local helm = D.RecipeMade(252814)
+  out.helmPlaces = ns.RecipeSharedPlaces(252814)
+  tip:Clear(helm)
+  tip:AddLine("Brawler's Leather Helm")
+  tip:AddLine(line(LOOT, "Blackfathom Deeps - Gelihast"))
+  tip:AddLine(line(LOOT, "Blackfathom Deeps - Lorgus Jett"))
+  tip:AddLine(PROF.." |cFF00ccff가죽세공 (125)\\n"..line(RI, "Drops in: Blackfathom Deeps").."|r")
+  out.helm1, out.helm2, out.helm3 = text(2), text(3), text(4)
+
   -- 5) 특정 몹만 떨구는 도안은 공용이 아니다 (원본 줄 그대로, 이름만 한글)
   local mobOnly
   local plain = {}
@@ -121,6 +131,9 @@ check(r['made1'] == '|T136241:0|t  |cFF00ccff대장기술 (80)\n|T134939:0|t  |c
 check(r['made2'] == '', 'recipe line after it on the same tooltip is emptied (%r)' % r['made2'])
 check(r['collapse'] == '|T136241:0|t  |cFF00ccff대장기술 (80)\n|T134939:0|t  |cFF00ccff보스 공용 - %s|r|r' % r['placesBand'],
       'crafted item: the per-boss recipe lines become one (%r)' % r['collapse'])
+check(r['helm1'] == '|A:ParagonReputation_Bag:0:0|a  |cFF00ccff보스 공용 - %s|r' % r['helmPlaces'] and r['helm2'] == '',
+      'boss-listed crafted item: its boss lines become one shared line (%r, %r)' % (r['helm1'], r['helm2']))
+check(r['helm3'] == '|T136241:0|t  |cFF00ccff가죽세공 (125)|r', 'boss-listed crafted item: profession line keeps only the profession (%r)' % r['helm3'])
 check(r['mobOnly'] is not None and r['mobPlaces'] is None and '보스 공용' not in r['mob'],
       'mob-only recipe keeps its own line (%s: %s)' % (r['mobOnly'], r['mob']))
 check(r['off'].endswith('The Deadmines - Sneed|r'), 'turned off: original line (%s)' % r['off'])

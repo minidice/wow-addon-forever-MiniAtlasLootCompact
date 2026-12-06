@@ -144,12 +144,21 @@ function SourceTip.Shared(tt, text, name, n)
 	local recipe = ns.RecipeSharedByMade and ns.RecipeSharedByMade(item)
 	places = recipe and ns.RecipeSharedPlaces(recipe)
 	if not places then return nil end
-	-- 만들어지는 아이템: 원본 전문기술 줄 "|T아이콘|t |cFF00ccff대장기술 (80)[\n도안 출처 줄...]|r"
-	if text:sub(1, #LOOT_ICON) == LOOT_ICON or not text:match("^|T[^\n]-|t%s*|cFF00ccff") or text:sub(-2) ~= "|r" then return nil end
 	local mark = COLOR..format(ns.L.TIP_SHARED, places).."|r"
-	if written(name, n, mark) then return nil end
+	-- 만들어지는 아이템이 원본 보스 표에 올라간 것 (가죽 투구 여섯 개 = 그 도안의 공용 드랍): 보스마다 나오는 전리품 줄을 "보스 공용" 한 줄로
+	if text:sub(1, #LOOT_ICON) == LOOT_ICON then
+		if text:find("\n", 1, true) or not text:find(COLOR, 1, true) then return nil end
+		if written(name, n, mark) then return "" end
+		return LOOT_ICON.." "..mark
+	end
+	-- 만들어지는 아이템: 원본 전문기술 줄 "|T아이콘|t |cFF00ccff대장기술 (80)[\n도안 출처 줄...]|r"
+	if not text:match("^|T[^\n]-|t%s*|cFF00ccff") or text:sub(-2) ~= "|r" then return nil end
 	local p = text:find("\n"..RECIPE_ICON, 1, true)
 	local head = p and text:sub(1, p - 1) or text:sub(1, -3)
+	if written(name, n, mark) then
+		-- 위에 이미 "보스 공용" 이 있으면 도안 출처 줄만 뺀다
+		return p and head.."|r" or nil
+	end
 	return head.."\n"..RECIPE_ICON.." "..mark.."|r"
 end
 
