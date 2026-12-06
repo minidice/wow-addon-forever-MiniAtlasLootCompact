@@ -86,9 +86,6 @@ ns.L = {
 	-- 아이템 이름 검색: 여러 던전이 같이 쓰는 목록(열쇠 등)의 머리글
 	SHARED_LIST = "%s  ·  %d곳 공용",
 	SHARED_PLACES = "던전 %d곳 공용 목록",
-	-- 상업 관리국 페이지 (Extra_Commerce.lua): 상인의 호의 가격, 요구 숙련도
-	FAVOR = "호의 %d",
-	FAVOR_SKILL = "호의 %d · 숙련도 %d",
 	-- 던전 공용 도안 줄 (Extra_Recipes.lua): 줄 이름, 요구 숙련도, 그 몹만 떨굴 때
 	DUNGEON_RECIPES = "던전 공용 도안",
 	RECIPE_SKILL = "숙련도 %d",
@@ -177,6 +174,7 @@ ns.FACTION_KR = {
 	[889] = "전쟁노래 침략자", [509] = "아라소르 연맹", [510] = "모독자", [1090] = "키린 토",
 	[2740] = "키린 토", [2787] = "대지 고리회", [2765] = "하이잘의 수호자",
 	[2747] = "나무껍질 굴", [2758] = "한밤발톱 드루이드", [2827] = "화약심지", [2819] = "감시자",
+	[2586] = "아제로스 상업 관리국", [2587] = "듀로타 보급 및 병참국",
 }
 
 -- ---------------------------------------------------------------------------
@@ -235,8 +233,6 @@ if not ns.KO then
 		TIP_OFF = "Tooltip: Default. AtlasLoot's source lines are left as they are.",
 		SHARED_LIST = "%s  ·  shared by %d pages",
 		SHARED_PLACES = "Shared by %d dungeons",
-		FAVOR = "%d Favor",
-		FAVOR_SKILL = "%d Favor · skill %d",
 		DUNGEON_RECIPES = "Dungeon Recipes",
 		RECIPE_SKILL = "skill %d",
 		RECIPE_FROM = "from %s",

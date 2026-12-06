@@ -66,17 +66,13 @@ r = lua.eval('''function(ns, ko)
   for _, f in ipairs(__frames) do scan(f, 0) end
   out.shownKorean = bad
 
-  -- 원본에 없는 평판 페이지(Extra_Commerce.lua, 있으면): 영어 이름과 "6000 Favor"
+  -- 원본 상업 관리국 평판 페이지: 영어 이름 그대로
+  ns.SelectTab("factions")
   out.page = "none"
-  if D.PAGES and D.PAGES.AtlasLootContinued_Factions then
-    D:SetTab("factions")
-    local bad
-    for _, b in ipairs(D:BuildBossList("__page:Commerce")) do if hangul(b.kr) then bad = b.kr end end
-    local rew = D:BuildItemList("__page:Commerce", 1) or {}
-    for _, e in ipairs(rew) do if hangul(e.note) then bad = e.note end end
-    out.page = bad or (rew[1] and rew[1].note) or "empty"
-    D:SetTab("dungeons")
+  for _, d in ipairs(D:BuildContentList()) do
+    if d.key == "DurotarSupplyAndLogistics" then out.page = d.kr end
   end
+  ns.SelectTab("dungeons")
 
   -- 슬래시 도움말, 검수 경고도 영어
   local said = {}
@@ -122,7 +118,8 @@ check(r['font'], 'English UI uses the game default font')
 check(r['dNames'] > 30 and r['dKorean'] is None, 'dungeon names stay as AtlasLoot gives them (%s)' % r['dKorean'])
 check(r['bKorean'] is None and r['bossNotEn'] is None, 'boss names stay as AtlasLoot gives them (%s / %s)' % (r['bKorean'], r['bossNotEn']))
 check(r['shownKorean'] is None, 'no Korean text anywhere on screen after using all tabs and search (%s)' % r['shownKorean'])
-check(r['page'] in ('none', '6000 Favor'), 'added Commerce page is English too (%s)' % r['page'])
+# harness 에는 원본 Faction_GetFactionName 이 없어 페이지 키가 이름으로 나온다 (게임에서는 게임이 주는 진영 이름)
+check(r['page'] != 'none' and not any('가' <= ch <= '힣' for ch in r['page']), 'Commerce faction page has no Korean name (%s)' % r['page'])
 check(r['tipOn'] and r['tipPlaces'] and not any('가' <= ch <= '힣' for ch in r['tipPlaces']) and r['tipLine'] == '|A:ParagonReputation_Bag:0:0|a  |cFF00ccffShared boss drop - %s|r' % r['tipPlaces'],
       'tooltip Compact on an English client: one English shared line (%s)' % r['tipLine'])
 check(r['chatN'] >= 2 and r['chatKorean'] is None, 'help and check messages are English (%s)' % r['chatKorean'])

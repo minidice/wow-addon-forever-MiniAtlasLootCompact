@@ -2,6 +2,16 @@
 
 새 버전은 이 파일 맨 위에 덧붙입니다. (한글 / English)
 
+## 1.2.1 (2026-12-06)
+
+- **보스마다 레벨에 맞는 도안만**: 보스를 누르면 나오는 `던전 공용 도안` 에 그 보스 레벨에 맞는 숙련도 도안만 보여 줍니다
+  - Forever 묶음 도안(대장기술·가죽세공·재봉술)은 던전이 아니라 떨구는 보스의 레벨로 숙련도가 정해집니다 (와우헤드 Forever 드랍 기록)
+  - 보스 레벨 ~20 = 80/75, 21~25 = 95/100, 26~34 = 125, 35~45 = 200/190, 46~ = 250/235. 두 구간에 걸친 보스는 둘 다
+  - 예: 검은심연의 나락 가무라·여왕 사레베스는 100, 겔리하스트부터 아쿠마이는 125. 그 던전에 맞는 단계가 없으면 가까운 아래 단계 (그림자송곳니 아루갈 → 100)
+  - 특정 몹만 떨구는 도안은 보스 아래에 나오지 않습니다. 가운데 칸 맨 아래 `던전 공용 도안` 줄은 예전처럼 전부
+- **아제로스 상업 관리국**: AtlasLoot Continued 13061 부터 원본에 평판 페이지가 생겨, 이 애드온이 따로 붙였던 페이지를 지웠습니다 (원본 페이지를 한글 이름으로 보여 줌)
+- **평판 이름**: 새 원본 페이지 `Durotar Supply and Logistics` 를 `듀로타 보급 및 병참국` 으로 보여 줍니다
+
 ## 1.2.0 (2026-12-04)
 
 - **던전 공용 도안**: 던전 가운데 칸 맨 아래 `기타 목록` 아래에 `던전 공용 도안` 줄을 새로 만들었습니다 (원본 AtlasLoot 에 없는 줄)
@@ -17,6 +27,16 @@
 - **아이콘 보기에서 도안 누르기**: 원본 AtlasLoot 처럼 도안을 누르면 만드는 아이템·재료 창이 열립니다 (다시 누르면 닫힘). 목록 보기는 예전처럼 아래 줄
 - **아이콘 보기 정리**: 도안 아래 줄 때문에 반대쪽 칸이 밀리던 것이 없어졌고, `던전 공용 도안` 은 전문기술 머리글 아래 두 칸씩 놓입니다
 - **평판 이름**: `한밤발톱 드루이드` 가 `밤발톱 드루이드` 로 나오던 것을 고쳤습니다
+
+## 1.2.1 (2026-12-06)
+
+- **Boss recipes by level**: clicking a boss now shows only the `Dungeon Recipes` whose skill matches the boss level
+  - Forever recipe bands (Blacksmithing, Leatherworking, Tailoring) follow the level of the boss that drops them, not the dungeon (Wowhead Forever drop data)
+  - Boss level up to 20 = 80/75, 21-25 = 95/100, 26-34 = 125, 35-45 = 200/190, 46+ = 250/235. A boss spanning two bands gets both
+  - Example: in Blackfathom Deeps Ghamoo-ra and Lady Sarevess show 100, Gelihast through Aku'mai show 125. If the dungeon has no recipe of that band, the next lower band (Arugal in Shadowfang Keep: 100)
+  - Recipes that only one kind of mob drops no longer show under bosses. The `Dungeon Recipes` row at the bottom of the middle column still lists everything
+- **Azeroth Commerce Authority**: AtlasLoot Continued 13061 has its own reputation page now, so the page this addon added is gone (the AtlasLoot page shows with its Korean name)
+- **Faction name**: the new AtlasLoot page `Durotar Supply and Logistics` is `듀로타 보급 및 병참국` in Korean
 
 ## 1.2.0 (2026-12-04)
 

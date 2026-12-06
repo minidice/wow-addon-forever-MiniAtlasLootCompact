@@ -237,5 +237,50 @@ check(r['spacers'] == 1 and r['spacerOk'], 'list view: one blank row right befor
 check(r['extraTail'] is False, 'trash/extra lists do not get the recipe section (%s)' % r['extraTail'])
 check(r['stratLead'] is False, 'bosses of a dungeon without data are unchanged')
 check(r['removedOk'], 'without the registration only the row disappears')
+
+# 9) 보스 레벨 구간: 묶음 도안은 떨구는 보스 레벨로 숙련도 단계가 정해진다 (와우헤드 Forever "Dropped by" 로 확인).
+#    ~20 = 80/75, 21~25 = 95/100, 26~34 = 125, 35~45 = 200/190, 46~ = 250/235. 걸치면 둘 다, 그 단계가 없으면 가까운 아래 단계
+lv = lua.eval('''function(ns)
+  local D, out = ns.Data, {}
+  local function skills(key, b)
+    local s, seen, inTail, n = {}, {}, false, 0
+    for _, e in ipairs(D:BuildItemList(key, b.index, nil, D:DefaultDifficulty(key, b.index)) or {}) do
+      if e.section then inTail = true end
+      if inTail and e.itemID then
+        n = n + 1
+        local k = tonumber((e.note or ""):match("(%d+)"))
+        if k and not seen[k] then seen[k] = true s[#s + 1] = k end
+      end
+    end
+    table.sort(s)
+    return table.concat(s, "/"), n
+  end
+  local want = { ["BlackfathomDeepsForever"] = { "Ghamoo-ra", "Gelihast" }, ["ShadowfangKeepForever"] = { "Archmage Arugal", "Fel Steed / Shadow Charger", "Rethilgore" },
+    ["WailingCavernsForever"] = { "Lord Cobrahn", "Mutanus the Devourer" }, ["Zul'FarrakForever"] = { "Dustwraith", "Sandfury Executioner", "Theka the Martyr" },
+    ["BlackrockDepthsForever"] = { "Dark Coffer", "Lord Roccor" }, ["LowerBlackrockSpireForever"] = { "Highlord Omokk" } }
+  for _, d in ipairs(D:BuildDungeonList()) do
+    local names = not d.header and want[d.key]
+    if names then
+      for _, b in ipairs(D:BuildBossList(d.key)) do
+        for _, nm in ipairs(names) do
+          if not b.header and b.en == nm then local s, n = skills(d.key, b) out[nm] = s out[nm.."#"] = n end
+        end
+      end
+    end
+  end
+  return out end''')(ns)
+check(lv['Ghamoo-ra'] == '95/100', 'BFD Ghamoo-ra (25): 95/100 recipes only, no 125 (%s)' % lv['Ghamoo-ra'])
+check(lv['Gelihast'] == '125', 'BFD Gelihast (26): 125 recipes only (%s)' % lv['Gelihast'])
+check(lv['Archmage Arugal'] == '95/100', 'SFK Arugal (26): no 125 in the dungeon, so the next lower tier 95/100 (%s)' % lv['Archmage Arugal'])
+check(lv['Fel Steed / Shadow Charger'] == '75/80/95/100', 'SFK Fel Steed (19-21): both tiers (%s)' % lv['Fel Steed / Shadow Charger'])
+check(lv['Rethilgore'] == '75/80', 'SFK Rethilgore (20): 80/75 only (%s)' % lv['Rethilgore'])
+check(lv['Lord Cobrahn'] == '75/80' and lv['Mutanus the Devourer'] == '95/100',
+      'Wailing Caverns: level 20 boss 80/75, level 22 boss 95/100 (%s, %s)' % (lv['Lord Cobrahn'], lv['Mutanus the Devourer']))
+check(lv['Dustwraith'] == '190/200' and lv['Sandfury Executioner'] == '235/250',
+      "Zul'Farrak: level 45 boss 200/190, level 46 boss 250/235 (%s, %s)" % (lv['Dustwraith'], lv['Sandfury Executioner']))
+check(lv['Theka the Martyr'] in (None, '190/200/235/250'), "Zul'Farrak Theka (45-46): both tiers (%s)" % lv['Theka the Martyr'])
+check(lv['Dark Coffer#'] == r['want'] and lv['Lord Roccor#'] == r['want'],
+      'BRD: boss without a level keeps every recipe, level 51 boss gets the whole 250/235 list (%s, %s / %s)' % (lv['Dark Coffer#'], lv['Lord Roccor#'], r['want']))
+check(lv['Highlord Omokk#'] == 0, 'LBRS: mob-only recipes do not show under a boss (%s)' % lv['Highlord Omokk#'])
 print('FAILED: %d' % len(fails) if fails else 'ALL OK')
 sys.exit(1 if fails else 0)

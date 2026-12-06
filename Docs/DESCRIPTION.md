@@ -38,8 +38,7 @@ AtlasLoot Continued 의 전리품 데이터를 그대로 읽어서, **모든 던
 ## 주요 기능
 
 - **탭 5개**: 던전·공격대 / 전문기술 / 평판 / PvP / 수집품. 각 탭은 처음 누를 때 해당 AtlasLoot 모듈을 불러옵니다.
-- **아제로스 상업 관리국 (평판)**: 원본에 없는 Forever 평판 페이지. 보상과 직업별 상인의 호의 도안을 호의 가격 · 요구 숙련도와 함께 보여 줍니다.
-- **던전 공용 도안**: Forever 신규 도안 중 원본 던전 페이지에 없는 것을 던전마다 한 줄로 모아 전문기술별로 보여 줍니다 (요구 숙련도, 떨구는 몹). 보스를 눌러도 전리품 아래에 같이 나옵니다.
+- **던전 공용 도안**: Forever 신규 도안 중 원본 던전 페이지에 없는 것을 던전마다 한 줄로 모아 전문기술별로 보여 줍니다 (요구 숙련도, 떨구는 몹). 보스를 눌러도 전리품 아래에 그 보스 레벨에 맞는 숙련도 도안만 같이 나옵니다 (Forever 묶음 도안은 떨구는 보스 레벨로 숙련도가 갈림).
 - **진영·방어구 종류 전환**: 얼라이언스/호드, 사슬/판금 등이 나뉜 표는 전리품 칸 위 버튼으로 바꿉니다.
 - **전리품 보기 2가지**: 아이콘 보기(원본과 같은 배치)와 목록 보기. 고른 방식은 저장됩니다.
 - **세트 펼치기**: 수집품의 세트 이름을 누르면 부위가 펼쳐집니다.
@@ -85,7 +84,6 @@ AtlasLoot 이 크게 업데이트되면 내부 구조가 바뀌어 동작하지 
 - 전리품 데이터와 클래식 한글 번역: **AtlasLoot Continued** (Okrah, Lag and contributors), GPL v2.
   이 애드온은 원본 데이터를 게임 안에서 읽기만 하고, 원본 파일은 고치지 않습니다.
 - 이 애드온도 **GPL v2** 로 배포합니다.
-- 아제로스 상업 관리국 페이지의 아이템 번호와 상인의 호의 가격: **Backorder: Azeroth Commerce Rep Tracker** (Legend) 가 게임에서 확인한 값.
 - World of Warcraft 는 Blizzard Entertainment 의 상표입니다.
 
 ---
@@ -125,8 +123,7 @@ because they have no Korean translation yet. This addon shows those names **in K
 ## Features
 
 - **Five tabs**: Dungeons & Raids / Crafting / Factions / PvP / Collections. Each tab loads its AtlasLoot module on first use.
-- **Azeroth Commerce Authority (Factions)**: a Forever reputation page AtlasLoot does not have. Rewards and the Merchant's Favor recipes of each profession, with favor price and required skill.
-- **Dungeon Recipes**: Forever recipes that no AtlasLoot dungeon page lists, gathered per dungeon and grouped by profession (required skill, the mob that drops it). Each boss also shows them under its loot.
+- **Dungeon Recipes**: Forever recipes that no AtlasLoot dungeon page lists, gathered per dungeon and grouped by profession (required skill, the mob that drops it). Each boss also shows the ones for its level under its loot (Forever recipe skill follows the level of the boss that drops it).
 - **Faction and armor-type switch**: tables split by Alliance/Horde or mail/plate get buttons above the loot column.
 - **Two loot views**: icon view (same layout as the original) and list view. Your choice is saved.
 - **Expandable sets**: click a set in Collections to show its pieces.
@@ -172,5 +169,4 @@ A major AtlasLoot update may change its internals and break this addon.
 - Loot data and classic Korean translations: **AtlasLoot Continued** (Okrah, Lag and contributors), GPL v2.
   This addon only reads the original data in game and never modifies its files.
 - This addon is also released under **GPL v2**.
-- Item IDs and Merchant's Favor prices of the Commerce Authority page: as confirmed in game by **Backorder: Azeroth Commerce Rep Tracker** (Legend).
 - World of Warcraft is a trademark of Blizzard Entertainment.

@@ -36,6 +36,63 @@ local function placeName(mapID)
 	end
 end
 
+-- 보스 레벨 구간 (와우헤드 Forever "Dropped by" 로 확인, 2026-12-06):
+-- Forever 묶음 도안(대장기술·가죽세공·재봉술)은 던전이 아니라 떨구는 보스의 레벨로 숙련도 단계가 정해진다.
+--   단계 1 = 대장 80 / 가죽 75 / 재봉 75     보스 레벨 ~20  (성난불길 협곡, 통곡의 동굴 앞쪽, 죽음의 폐광, 그림자송곳니 앞쪽)
+--   단계 2 = 대장 95 / 가죽 100 / 재봉 100   21~25          (통곡 뒤쪽, 밴클리프, 그림자송곳니 뒤쪽, 검은심연 앞쪽 둘, 감옥 Targorr)
+--   단계 3 = 125                              26~34          (검은심연 뒤쪽, 감옥, 놈리건, 가시덩굴 우리, 수도원 묘지·도서관 Loksey)
+--   단계 4 = 대장 200 / 가죽 200 / 재봉 190  35~45          (도서관 Doan, 무기고, 대성당, 가시덩굴 구릉, 울다만, 줄파락 45)
+--   단계 5 = 대장 250 / 가죽 250 / 재봉 235  46~            (울다만 Archaedas, 줄파락, 마라우돈, 아탈학카르 신전, 검은바위 나락)
+-- 레벨이 구간에 걸치면(19-21, 45-46) 둘 다. 그 던전에 보스 단계의 도안이 없으면 가까운 아래 단계(없으면 위)
+-- (예: 그림자송곳니 Arugal 26 → 단계 3 이 없어 단계 2, 와우헤드도 100 짜리만).
+-- 묶음 도안 직업 (대장기술, 가죽세공, 재봉술)
+local BAND = { [2] = true, [3] = true, [8] = true }
+local function tierOfLevel(lv)
+	if lv <= 20 then return 1 elseif lv <= 25 then return 2 elseif lv <= 34 then return 3 elseif lv <= 45 then return 4 end
+	return 5
+end
+local function tierOfSkill(skill)
+	if skill <= 80 then return 1 elseif skill <= 100 then return 2 elseif skill <= 150 then return 3
+	elseif skill <= 210 then return 4 elseif skill <= 260 then return 5 end
+end
+
+-- 보스 표(원본)의 레벨 -> { [단계] = true } (레벨이 없으면 nil = 거르지 않음)
+local function bossTiers(raw)
+	local lv = type(raw) == "table" and raw.Level
+	local lo, hi
+	if type(lv) == "number" then lo, hi = lv, lv
+	elseif type(lv) == "table" and type(lv[1]) == "number" then lo, hi = lv[1], type(lv[2]) == "number" and lv[2] or lv[1]
+	else return nil end
+	if lo >= 900 then return nil end -- 999 = 해골(레벨 불명)
+	local t = {}
+	for i = tierOfLevel(lo), tierOfLevel(hi) do t[i] = true end
+	return t
+end
+
+-- 줄 정의의 forBoss: 이 보스가 떨구는 도안만 (머리글은 Data.lua 가 빈 것을 뺀다). 특정 몹만 떨구는 도안은 보스 것이 아니라 뺀다
+local function forBoss(row, raw)
+	local want = bossTiers(raw)
+	if want then
+		local has, any = row.tiers, false
+		for i in pairs(want) do if has[i] then any = true end end
+		if not any then
+			-- 가까운 아래 단계, 없으면 위 단계
+			local lo = math.huge
+			for i in pairs(want) do if i < lo then lo = i end end
+			local pick
+			for i = lo - 1, 1, -1 do if has[i] then pick = i break end end
+			if not pick then for i = lo + 1, 5 do if has[i] then pick = i break end end end
+			want = pick and { [pick] = true } or {}
+		end
+	end
+	local out = {}
+	for _, it in ipairs(row.items) do
+		if it.header then out[#out + 1] = it
+		elseif not it.npc and (not want or not it.tier or want[it.tier]) then out[#out + 1] = it end
+	end
+	return out
+end
+
 -- MapID 마다 한 번 만든다 (같은 표를 돌려줘야 검색에서 한 번만 나온다)
 local built = {}
 local function rowFor(mapID)
@@ -45,7 +102,7 @@ local function rowFor(mapID)
 		built[mapID] = false
 		return false
 	end
-	local items, lastProf = {}, nil
+	local items, lastProf, tiers = {}, nil, {}
 	for _, r in ipairs(src) do
 		local itemID, prof, skill, npc, bosses = r[1], r[2], r[3], r[4], r[5]
 		if prof ~= lastProf then
@@ -65,11 +122,14 @@ local function rowFor(mapID)
 			note = note.."  ·  "..format(L.RECIPE_SEEN, table.concat(names, ", "))
 			moved = true
 		end
-		items[#items + 1] = { itemID = itemID, note = note, moved = moved }
+		-- tier = 보스 레벨 구간과 맞출 숙련도 단계 (묶음 도안 직업만, 그 밖은 nil = 모든 보스에)
+		local tier = BAND[prof] and type(skill) == "number" and tierOfSkill(skill) or nil
+		if tier then tiers[tier] = true end
+		items[#items + 1] = { itemID = itemID, note = note, moved = moved, tier = tier, npc = npc and true or nil }
 	end
-	-- perBoss: 보스마다 전리품 아래에도 같은 목록 (원본 데이터에 어느 보스인지는 없어서 던전의 모든 보스에)
+	-- perBoss: 보스마다 전리품 아래에도 (forBoss 로 그 보스 레벨에 맞는 단계만, 특정 몹 도안은 빼고)
 	built[mapID] = { en = "Dungeon Recipes", name = L.DUNGEON_RECIPES, below = true, perBoss = true,
-		place = placeName(mapID), items = items }
+		place = placeName(mapID), items = items, tiers = tiers, forBoss = forBoss }
 	return built[mapID]
 end
 

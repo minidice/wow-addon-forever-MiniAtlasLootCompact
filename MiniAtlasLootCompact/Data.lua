@@ -156,7 +156,7 @@ local function isVisible(c, avail)
 end
 
 -- ---------------------------------------------------------------------------
--- 원본에 없는 왼쪽 칸 페이지. 다른 파일이 Data.AddPage 로 등록한다 (지금은 Extra_Commerce.lua).
+-- 원본에 없는 왼쪽 칸 페이지. 다른 파일이 Data.AddPage 로 등록한다 (지금은 없음. 예전 Extra_Commerce.lua 는 원본이 페이지를 넣어 지움).
 -- 등록한 파일만 지우면 페이지도 사라진다.
 --   page = { key = "__page:...", en = 문자열|함수, name = 문자열|함수 (화면 이름), group = 원본 묶음 영어 이름
 --            (그 묶음 끝에, 없으면 맨 아래 새 묶음), isNew = bool,
@@ -782,10 +782,11 @@ function Data:BuildItemList(key, bossIndex, npcID, diff)
 				for _, it in ipairs(x.items or {}) do if it.moved and it.itemID then moved[it.itemID] = true end end
 			end
 		end
+		local taken = {} -- 이 보스 표에서 뺀 것: 레벨 단계가 달라도 아래 덧붙임에는 둔다
 		if next(moved) then
 			for i = #list, 1, -1 do
 				local e = list[i]
-				if e.itemID and not e.spellID and moved[e.itemID] then table.remove(list, i) end
+				if e.itemID and not e.spellID and moved[e.itemID] then taken[e.itemID] = true table.remove(list, i) end
 			end
 		end
 		-- 그 밖에 이 보스 전리품에 이미 있는 아이템은 덧붙임에서 뺀다. 비게 된 전문기술 머리글도 뺀다
@@ -794,9 +795,15 @@ function Data:BuildItemList(key, bossIndex, npcID, diff)
 		local tail = {}
 		for _, x in ipairs(rowsHere) do
 			if x.perBoss and x.items and #x.items > 0 then
+				-- forBoss: 이 보스 레벨에 맞는 숙련도 단계만 (Extra_Recipes.lua). 이 보스 표에서 옮긴 것은 단계와 상관없이
+				local mine = x.forBoss and x.forBoss(x, b) or x.items
+				local keep = {}
+				for _, it in ipairs(mine) do keep[it] = true end
 				local part, head = {}, nil
 				for _, it in ipairs(x.items) do
-					if it.header then
+					if not keep[it] and not (it.itemID and taken[it.itemID]) then
+						-- 이 보스 것이 아님
+					elseif it.header then
 						head = { header = true, text = it.text, en = it.en, icon = it.icon, tail = true }
 					elseif not own[it.itemID] then
 						if head then tinsert(part, head) head = nil end
