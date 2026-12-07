@@ -2,6 +2,20 @@
 
 새 버전은 이 파일 맨 위에 덧붙입니다. (한글 / English)
 
+## 1.2.3 (2026-12-08)
+
+- **마법사 두루마리**: 던전 무기에 마법사 두루마리를 쓰면 무엇으로 바뀌는지 보여 주는 줄을 `기타 목록` 에 새로 만들었습니다 (원본 AtlasLoot 던전 페이지에 없는 줄)
+  - 그림자송곳니 성채: 실버레인의 칼날 + 사브르의 두루마리 → 냉기화염 사브르
+  - 붉은십자군 수도원 도서관: 최면의 단검 + 칼날의 두루마리 → Narpas Sword
+  - 스칼로맨스: 마녀의 비수 + 지혜의 두루마리 → Wit's Edge
+
+## 1.2.3 (2026-12-08)
+
+- **Mage Scrolls**: a new row (not on AtlasLoot's dungeon pages) with the Mage scroll that changes a dungeon weapon, and the weapon it becomes
+  - Shadowfang Keep: Blade of Silverlaine + Scroll of the Saber → Coldflame Saber
+  - Scarlet Monastery Library: Hypnotic Blade + Scroll of the Blade → Narpas Sword
+  - Scholomance: Witchblade + Scroll of Wit → Wit's Edge
+
 ## 1.2.2 (2026-12-07)
 
 - **직업퀘스트 보상**: 아탈학카르 신전의 `기타 목록` 에 50레벨 직업 퀘스트 보상 줄을 새로 만들었습니다 (원본 AtlasLoot 에 없는 줄). 9개 직업을 `직업 · 퀘스트 · 보스` 머리글로 나누고 내 직업이 맨 위에 나옵니다

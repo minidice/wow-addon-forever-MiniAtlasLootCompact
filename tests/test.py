@@ -31,7 +31,7 @@ lua.globals().__LOADMOD=load_module
 # capture boot frame
 lua.execute('''local orig=CreateFrame; __frames={}; CreateFrame=function(t,n,parent,...) local f=orig(t) if type(parent)=="table" then rawset(f,"__parent",parent) end table.insert(__frames,f) if type(n)=="string" then _G[n]=f end return f end''')
 ns=lua.table()
-for f in ['Dict','Labels','Data','UI','Core','Options','Check','SourceTip','Extra_ClassQuests','Extra_RecipeData','Extra_Recipes']:
+for f in ['Dict','Labels','Data','UI','Core','Options','Check','SourceTip','Extra_ClassQuests','Extra_MageScrolls','Extra_RecipeData','Extra_Recipes']:
     path=os.path.join(ADDON,'%s.lua')%f
     # 원본에 없는 페이지 파일(Extra_*.lua)은 지웠을 수 있다
     if f.startswith('Extra_') and not os.path.exists(path): continue

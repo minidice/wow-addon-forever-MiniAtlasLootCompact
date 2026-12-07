@@ -608,7 +608,7 @@ Data.EXTRA = {
 	},
 }
 
--- 칸마다 원본에 없는 줄을 만드는 함수. 다른 파일이 Data.AddRows(module, fn) 로 등록한다 (지금은 Extra_ClassQuests.lua, Extra_Recipes.lua).
+-- 칸마다 원본에 없는 줄을 만드는 함수. 다른 파일이 Data.AddRows(module, fn) 로 등록한다 (지금은 Extra_ClassQuests.lua, Extra_MageScrolls.lua, Extra_Recipes.lua).
 --   fn(content, key) -> { { en =, name =, below = bool (가운데 칸 "기타 목록" 아래에), place = 검색 머리글 앞 이름,
 --                           items = { { itemID =, note = } | { header = true, text =, icon = }, ... } }, ... } 또는 nil
 -- 같은 줄을 여러 칸에 줄 때(같은 MapID 의 날개들) 같은 표를 돌려주면 아이템 검색에서 한 번만 나온다.
