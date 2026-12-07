@@ -2,6 +2,14 @@
 
 새 버전은 이 파일 맨 위에 덧붙입니다. (한글 / English)
 
+## 1.2.2 (2026-12-07)
+
+- **직업퀘스트 보상**: 아탈학카르 신전의 `기타 목록` 에 50레벨 직업 퀘스트 보상 줄을 새로 만들었습니다 (원본 AtlasLoot 에 없는 줄). 9개 직업을 `직업 · 퀘스트 · 보스` 머리글로 나누고 내 직업이 맨 위에 나옵니다
+
+## 1.2.2 (2026-12-07)
+
+- **Class Quest Rewards**: the Temple of Atal'Hakkar gets a row (not in AtlasLoot) with the level 50 class quest rewards, one `class · quest · boss` header per class, your own class first
+
 ## 1.2.1 (2026-12-06)
 
 - **보스마다 레벨에 맞는 도안만**: 보스를 누르면 나오는 `던전 공용 도안` 에 그 보스 레벨에 맞는 숙련도 도안만 보여 줍니다

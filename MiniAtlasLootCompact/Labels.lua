@@ -112,6 +112,9 @@ ns.L = {
 	RECIPE_FROM = "%s 처치",
 	RECIPE_SEEN = "%s 드랍 기록",
 	TIP_SHARED = "보스 공용 - %s",
+	-- 아탈학카르 신전 직업 퀘스트 줄 (Extra_ClassQuests.lua): 줄 이름, 머리글(직업 · 퀘스트 · 보스)
+	CLASS_QUESTS = "직업퀘스트 보상",
+	CLASS_QUEST_HEAD = "%s  ·  %s  ·  %s",
 	-- /alk 검수 (Check.lua)
 	CHECK_START = "이름 검수 시작: 보스 NPC %d명, 던전 %d곳. 게임에 이름을 묻는 중… (몇 초 걸림)",
 	CHECK_DONE = "보스 %d명 중 같음 %d, 이름 일부 %d, |cffff8080다름 %d|r, 답 없음 %d",
@@ -278,6 +281,8 @@ if not ns.KO then
 		RECIPE_FROM = "from %s",
 		RECIPE_SEEN = "seen from %s",
 		TIP_SHARED = "Shared boss drop - %s",
+		CLASS_QUESTS = "Class Quest Rewards",
+		CLASS_QUEST_HEAD = "%s  ·  %s  ·  %s",
 		CHECK_START = "Name check: %d boss NPCs, %d dungeons. Asking the game for names... (takes a few seconds)",
 		CHECK_DONE = "%d bosses: same %d, partly %d, |cffff8080different %d|r, no answer %d",
 		CHECK_MORE = "  ... %d more (all in the file)",

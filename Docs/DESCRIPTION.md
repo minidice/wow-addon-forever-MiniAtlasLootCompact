@@ -39,6 +39,7 @@ AtlasLoot Continued 의 전리품 데이터를 그대로 읽어서, **모든 던
 
 - **탭 5개**: 던전·공격대 / 전문기술 / 평판 / PvP / 수집품. 각 탭은 처음 누를 때 해당 AtlasLoot 모듈을 불러옵니다.
 - **던전 공용 도안**: Forever 신규 도안 중 원본 던전 페이지에 없는 것을 던전마다 한 줄로 모아 전문기술별로 보여 줍니다 (요구 숙련도, 떨구는 몹). 보스를 눌러도 전리품 아래에 그 보스 레벨에 맞는 숙련도 도안만 같이 나옵니다 (Forever 묶음 도안은 떨구는 보스 레벨로 숙련도가 갈림). 원본 목록에 빠진 같은 단계 도안도 채워 넣습니다.
+- **직업퀘스트 보상**: 아탈학카르 신전에 50레벨 직업 퀘스트 보상을 직업마다 나눠 보여 줍니다 (내 직업이 맨 위)
 - **진영·방어구 종류 전환**: 얼라이언스/호드, 사슬/판금 등이 나뉜 표는 전리품 칸 위 버튼으로 바꿉니다.
 - **전리품 보기 2가지**: 아이콘 보기(원본과 같은 배치)와 목록 보기. 고른 방식은 저장됩니다.
 - **세트 펼치기**: 수집품의 세트 이름을 누르면 부위가 펼쳐집니다.
@@ -124,6 +125,7 @@ because they have no Korean translation yet. This addon shows those names **in K
 
 - **Five tabs**: Dungeons & Raids / Crafting / Factions / PvP / Collections. Each tab loads its AtlasLoot module on first use.
 - **Dungeon Recipes**: Forever recipes that no AtlasLoot dungeon page lists, gathered per dungeon and grouped by profession (required skill, the mob that drops it). Each boss also shows the ones for its level under its loot (Forever recipe skill follows the level of the boss that drops it). Recipes of the same band missing from a dungeon's AtlasLoot list are filled in.
+- **Class Quest Rewards**: level 50 class quest rewards in the Temple of Atal'Hakkar, grouped by class (your own class first)
 - **Faction and armor-type switch**: tables split by Alliance/Horde or mail/plate get buttons above the loot column.
 - **Two loot views**: icon view (same layout as the original) and list view. Your choice is saved.
 - **Expandable sets**: click a set in Collections to show its pieces.
