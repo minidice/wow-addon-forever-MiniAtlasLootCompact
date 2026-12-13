@@ -41,10 +41,16 @@ AtlasLoot Continued 의 전리품 데이터를 그대로 읽어서, **모든 던
 - **던전 공용 도안**: Forever 신규 도안 중 원본 던전 페이지에 없는 것을 던전마다 한 줄로 모아 전문기술별로 보여 줍니다 (요구 숙련도, 떨구는 몹). 보스를 눌러도 전리품 아래에 그 보스 레벨에 맞는 숙련도 도안만 같이 나옵니다 (Forever 묶음 도안은 떨구는 보스 레벨로 숙련도가 갈림). 원본 목록에 빠진 같은 단계 도안도 채워 넣습니다.
 - **직업퀘스트 보상**: 아탈학카르 신전에 50레벨 직업 퀘스트 보상을 직업마다 나눠 보여 줍니다 (내 직업이 맨 위)
 - **마법사 두루마리**: 그림자송곳니 성채 · 붉은십자군 수도원 도서관 · 스칼로맨스에 던전 무기를 바꾸는 마법사 두루마리와 그 결과물을 보여 줍니다
+- **신규 공격대 보충 드랍**: 하이잘 정상 · 지하굴 · 오닉시아의 둥지에서 원본 AtlasLoot 드랍표에 아직 없는 아이템을 `(임시) 보충 드랍` 줄과 보스 전리품 아래에 보여 줍니다 (와우헤드·ForeverDungeonJournal·wowtbc.gg 기록, 원본에 들어온 아이템은 저절로 빠짐)
 - **진영·방어구 종류 전환**: 얼라이언스/호드, 사슬/판금 등이 나뉜 표는 전리품 칸 위 버튼으로 바꿉니다.
 - **전리품 보기 2가지**: 아이콘 보기(원본과 같은 배치)와 목록 보기. 고른 방식은 저장됩니다.
+- **아이템 필터**: 부위 · 방어구 종류 · 무기 종류로 전리품과 검색 결과를 거릅니다. `내 직업` 한 번으로 내가 쓸 수 있는 것만 볼 수 있습니다.
 - **세트 펼치기**: 수집품의 세트 이름을 누르면 부위가 펼쳐집니다.
 - **던전 세트 2 (Forever)**: 수집품 > 던전 세트에 Forever 티어 0.5 세트를 직업·역할별(근접/방어/치유/주문)로 (예: 성령의 철권). 원본은 Forever 에서 이 세트를 보여 주지 않습니다.
+- **티어 토큰 → 티어 부위**: 신규 공격대 티어 1 토큰을 누르면 바꿀 수 있는 직업별 티어 부위가 아래에 펼쳐집니다. 원본은 토큰과 세트를 잇지 않습니다
+- **전설 탈드라미르**: Forever 첫 전설 치유 지팡이를 수집품 > 전설 아이템과 하이잘 정상에 `전설: 탈드라미르` 줄로 보여 줍니다 (진행 단계, 의식 그릇 6개와 도안 · 희귀 재료, 와우헤드 가이드 기준)
+- **오닉시아 머리 보상**: 오닉시아의 둥지 `기타 목록` 아래 `퀘스트 보상` 줄에 오닉시아의 머리 퀘스트(내 진영)와 보상 셋
+- **던전 드랍 세트**: 수집품 > 던전 세트에 `성장 던전 세트` · `스칼로맨스 세트` · `60 던전 세트` 세 줄. 데피아즈 가죽, 스칼로맨스 네 세트, 검투사 같은 티어 아닌 세트를 드랍 던전과 함께, 원본에 없는 Forever 신규 던전 세트(로데론의 폐허, 달라란, 크롤도크 보루, 알카즈 감옥)도
 - **도안 결과물**: 제작 주문과 도안 아이템 바로 아래 줄에 만들어지는 아이템이 나오고, Shift+클릭으로 링크할 수 있습니다.
 - **던전·보스 검색**: 보스 이름으로 찾으면 던전 아래에 그 보스 줄이 나오고, 누르면 바로 그 보스로 갑니다.
 - **아이템 이름 검색**: 지금 탭 전체에서 아이템을 찾아 `던전 › 보스` 별로 보여 줍니다.
@@ -128,10 +134,16 @@ because they have no Korean translation yet. This addon shows those names **in K
 - **Dungeon Recipes**: Forever recipes that no AtlasLoot dungeon page lists, gathered per dungeon and grouped by profession (required skill, the mob that drops it). Each boss also shows the ones for its level under its loot (Forever recipe skill follows the level of the boss that drops it). Recipes of the same band missing from a dungeon's AtlasLoot list are filled in.
 - **Class Quest Rewards**: level 50 class quest rewards in the Temple of Atal'Hakkar, grouped by class (your own class first)
 - **Mage Scrolls**: Mage scrolls that change a dungeon weapon, and the weapon it becomes (Shadowfang Keep, Scarlet Monastery Library, Scholomance)
+- **Extra raid drops**: for Hyjal Summit, the Barrow Deeps and Onyxia's Lair, items AtlasLoot does not list yet show in a `(Temp) Extra Drops` row and under each boss's loot (Wowhead, ForeverDungeonJournal and wowtbc.gg data; items drop out once AtlasLoot lists them)
 - **Faction and armor-type switch**: tables split by Alliance/Horde or mail/plate get buttons above the loot column.
 - **Two loot views**: icon view (same layout as the original) and list view. Your choice is saved.
+- **Item filter**: filter loot and search results by slot, armor type and weapon type. `My class` shows only what your class can use.
 - **Expandable sets**: click a set in Collections to show its pieces.
 - **Dungeon Set 2 (Forever)**: Collections > Dungeon Sets lists the Forever Tier 0.5 sets per class and role (melee/tank/healer/caster), e.g. Soulforge Fists. AtlasLoot does not show these sets on Forever.
+- **Tier tokens → tier pieces**: click a new-raid Tier 1 token to see the tier pieces it turns into, by class. AtlasLoot does not link tokens to sets
+- **Legendary Taldramir**: Forever's first legendary healing staff in a `Legendary: Taldramir` row under Collections > Legendarys and Hyjal Summit (stages, the six ritual vessels with recipes and rare reagents, from the Wowhead guide)
+- **Head of Onyxia rewards**: a `Quest Rewards` row under `Other` in Onyxia's Lair with your faction's Head of Onyxia quest and its three rewards
+- **Dungeon drop sets**: three rows on Collections > Dungeon Sets (`Leveling Dungeon Sets`, `Scholomance Sets`, `Level 60 Dungeon Sets`) list non-tier sets such as Defias Leather, the four Scholomance sets and The Gladiator with the dungeon they drop in, plus the new Forever dungeon sets AtlasLoot lacks (Ruins of Lordaeron, City of Dalaran, Krol'dok Stronghold, Alcaz Prison)
 - **Crafted results**: recipes and recipe items show the item they create on the line below, linkable with Shift+click.
 - **Dungeon and boss search**: a matching boss appears under its dungeon; click it to jump there.
 - **Item name search**: searches the whole current tab and groups results by `Dungeon › Boss`.

@@ -118,6 +118,27 @@ ns.L = {
 	-- 던전 마법사 두루마리 줄 (Extra_MageScrolls.lua): 줄 이름, 결과물 아래 글
 	MAGE_SCROLLS = "마법사 두루마리",
 	MAGE_SCROLL_RESULT = "변경된 결과물",
+	-- Forever 신규 공격대 보충 드랍 줄 (Extra_Raids.lua): 줄 이름(보스 아래 머리글도), 일반몹 머리글
+	TEMP_EXTRA = "(임시) 보충 드랍",
+	TEMP_TRASH = "일반몹",
+	-- 전설 탈드라미르 줄 (Extra_Legendary.lua): 줄 이름, 머리글 넷, 아이템 아래 글
+	LEGEND_TALDRAMIR = "전설: 탈드라미르",
+	LEGEND_STAGES = "진행 단계 (와우헤드 가이드, 일부 미확인)",
+	LEGEND_VESSELS = "의식 그릇 6개 (전문기술 300)",
+	LEGEND_RECIPES = "그릇 도안",
+	LEGEND_REAGENTS = "그릇 희귀 재료",
+	LEGEND_NOTE = {
+		NYTHUS = "꿈결속자 니투스 드랍 · 시작", SEED = "하이잘 영원의 샘 퀘스트", BOUGH = "달빛 정화 퀘스트",
+		RITUAL = "달의 숲 지하굴 의식", WILDKING = "야생왕 처치 후 퀘스트",
+		ALCHEMY = "연금술", BLACKSMITHING = "대장기술", ENCHANTING = "마법부여",
+		ENGINEERING = "기계공학", LEATHERWORKING = "가죽세공", TAILORING = "재봉술",
+	},
+	-- 공격대 퀘스트 보상 줄 (Extra_RaidQuests.lua): 줄 이름, 머리글(퀘스트 · 전할 곳), 시작 아이템 아래 글, 보상 머리글
+	RAID_QUESTS = "퀘스트 보상",
+	RAID_QUEST_HEAD = "%s  ·  %s",
+	RAID_QUEST_TO = { BOLVAR = "스톰윈드 볼바르에게 전하기", THRALL = "오그리마 스랄에게 전하기" },
+	RAID_QUEST_START = "퀘스트 시작",
+	RAID_QUEST_CHOICE = "보상 (하나 선택)",
 	-- /alk 검수 (Check.lua)
 	CHECK_START = "이름 검수 시작: 보스 NPC %d명, 던전 %d곳. 게임에 이름을 묻는 중… (몇 초 걸림)",
 	CHECK_DONE = "보스 %d명 중 같음 %d, 이름 일부 %d, |cffff8080다름 %d|r, 답 없음 %d",
@@ -145,6 +166,19 @@ ns.L = {
 	-- Forever 티어 0.5 (수집품 > 던전 세트 아래 줄) 와 역할별 부위 묶음
 	FOREVER_T05 = "던전 세트 2 (Forever)",
 	ROLE = { MELEE = "근접", TANK = "방어", HEALER = "치유", CASTER = "주문" },
+	-- 수집품 > 던전 세트 아래 던전 드랍 세트 줄, 세트 이름 뒤 드랍 던전, 원본에 없는 세트의 레벨
+	SETS_LEVELING = "성장 던전 세트", SETS_SCHOLO = "스칼로맨스 세트", SETS_DUNGEON60 = "60 던전 세트",
+	SET_PLACE = {
+		DEADMINES = "죽음의 폐광", WAILING = "통곡의 동굴", LORDAERON = "로데론의 폐허", DALARAN = "달라란",
+		SCARLET = "붉은십자군 수도원", KROLDOK = "크롤도크 보루", ALCAZ = "알카즈 감옥",
+		STRATHOLME = "스트라솔름", DUNGEONS60 = "60 던전 여러 곳", BRD = "검은바위 나락",
+		LBRS = "검은바위 첨탑 하층", UBRS = "검은바위 첨탑 상층",
+	},
+	SET_LEVELS = "레벨 %d~%d",
+	-- Forever 티어 1 토큰: 누르면 직업별 티어 부위
+	CLASS = { WARRIOR = "전사", PALADIN = "성기사", HUNTER = "사냥꾼", ROGUE = "도적", PRIEST = "사제",
+		SHAMAN = "주술사", MAGE = "마법사", WARLOCK = "흑마법사", DRUID = "드루이드" },
+	HELP_TOKEN = "|cff888888클릭: 직업별 티어 부위 펼치기/접기|r",
 	HELP_SET = "|cff888888클릭: 부위 펼치기/접기 · Ctrl+클릭: 미리보기|r",
 	HELP_SPELL = "|cff888888Shift+클릭: 채팅에 제작 링크 · Ctrl+클릭: 미리보기|r",
 	-- 왼쪽 검색: 보스 이름이 맞으면 던전 아래에 보스 줄
@@ -165,6 +199,26 @@ ns.L = {
 	SUB_MARK = "└ ",        -- 왼쪽 검색의 보스 줄 앞
 	ARROW = "›",            -- "던전 › 보스"
 	CLEAR_MARK = "×",       -- 검색창 지우기 버튼
+	-- 아이템 필터 (Filter.lua, 전리품 칸 위 버튼)
+	FILTER = "필터",
+	FILTER_ON = "|cffffd100필터 %d|r", -- 켜져 있으면 숨긴 수
+	FILTER_ALL = "전체 체크",
+	FILTER_CLEAR = "전체 해제",
+	FILTER_CLASS = "내 직업",
+	FILTER_HIDDEN = "필터: %d개 숨김",
+	FILTER_EMPTY = "필터에 맞는 아이템이 없습니다",
+	FILTER_SLOT = "부위", FILTER_ARMOR = "방어구", FILTER_WEAPON = "무기", FILTER_OTHER = "기타",
+	FILTER_KEYS = {
+		head = "머리", neck = "목", shoulder = "어깨", back = "등", chest = "가슴", wrist = "손목", hands = "손",
+		waist = "허리", legs = "다리", feet = "발", finger = "손가락", trinket = "장신구",
+		onehand = "한손", mainhand = "주장비", offhand = "보조장비", twohand = "양손", ranged = "원거리",
+		cloth = "천", leather = "가죽", mail = "사슬", plate = "판금", shield = "방패",
+		libram = "성서", idol = "우상", totem = "토템",
+		axe1 = "한손 도끼", axe2 = "양손 도끼", mace1 = "한손 둔기", mace2 = "양손 둔기",
+		sword1 = "한손 도검", sword2 = "양손 도검", polearm = "장창", staff = "지팡이", fist = "장착 무기",
+		dagger = "단검", bow = "활", crossbow = "석궁", gun = "총", thrown = "투척 무기", wand = "마법봉", fishing = "낚싯대",
+		other = "장비 아님",
+	},
 }
 
 -- 평판 단계 (원본 "f529rep8" 의 rep 숫자)
@@ -288,6 +342,24 @@ if not ns.KO then
 		CLASS_QUEST_HEAD = "%s  ·  %s  ·  %s",
 		MAGE_SCROLLS = "Mage Scrolls",
 		MAGE_SCROLL_RESULT = "Result",
+		TEMP_EXTRA = "(Temp) Extra Drops",
+		TEMP_TRASH = "Trash",
+		LEGEND_TALDRAMIR = "Legendary: Taldramir",
+		LEGEND_STAGES = "Stages (Wowhead guide, partly unconfirmed)",
+		LEGEND_VESSELS = "Six ritual vessels (profession 300)",
+		LEGEND_RECIPES = "Vessel recipes",
+		LEGEND_REAGENTS = "Vessel rare reagents",
+		LEGEND_NOTE = {
+			NYTHUS = "Nythus the Dreambound drop · start", SEED = "Well of Eternity quest, Hyjal", BOUGH = "Moonlight cleansing quest",
+			RITUAL = "Barrow Dens ritual, Moonglade", WILDKING = "Quest after The Wild King",
+			ALCHEMY = "Alchemy", BLACKSMITHING = "Blacksmithing", ENCHANTING = "Enchanting",
+			ENGINEERING = "Engineering", LEATHERWORKING = "Leatherworking", TAILORING = "Tailoring",
+		},
+		RAID_QUESTS = "Quest Rewards",
+		RAID_QUEST_HEAD = "%s  ·  %s",
+		RAID_QUEST_TO = { BOLVAR = "to Bolvar, Stormwind", THRALL = "to Thrall, Orgrimmar" },
+		RAID_QUEST_START = "Starts the quest",
+		RAID_QUEST_CHOICE = "Rewards (choose one)",
 		CHECK_START = "Name check: %d boss NPCs, %d dungeons. Asking the game for names... (takes a few seconds)",
 		CHECK_DONE = "%d bosses: same %d, partly %d, |cffff8080different %d|r, no answer %d",
 		CHECK_MORE = "  ... %d more (all in the file)",
@@ -309,6 +381,17 @@ if not ns.KO then
 		SET_PIECES = "%d pieces",
 		FOREVER_T05 = "Dungeon Set 2 (Forever)",
 		ROLE = { MELEE = "Melee", TANK = "Tank", HEALER = "Healer", CASTER = "Caster" },
+		SETS_LEVELING = "Leveling Dungeon Sets", SETS_SCHOLO = "Scholomance Sets", SETS_DUNGEON60 = "Level 60 Dungeon Sets",
+		SET_PLACE = {
+			DEADMINES = "The Deadmines", WAILING = "Wailing Caverns", LORDAERON = "Ruins of Lordaeron", DALARAN = "City of Dalaran",
+			SCARLET = "Scarlet Monastery", KROLDOK = "Krol'dok Stronghold", ALCAZ = "Alcaz Prison",
+			STRATHOLME = "Stratholme", DUNGEONS60 = "several level 60 dungeons", BRD = "Blackrock Depths",
+			LBRS = "Lower Blackrock Spire", UBRS = "Upper Blackrock Spire",
+		},
+		SET_LEVELS = "Level %d-%d",
+		CLASS = { WARRIOR = "Warrior", PALADIN = "Paladin", HUNTER = "Hunter", ROGUE = "Rogue", PRIEST = "Priest",
+			SHAMAN = "Shaman", MAGE = "Mage", WARLOCK = "Warlock", DRUID = "Druid" },
+		HELP_TOKEN = "|cff888888Click: show/hide the tier pieces by class|r",
 		HELP_SET = "|cff888888Click: show/hide pieces · Ctrl+click: preview|r",
 		HELP_SPELL = "|cff888888Shift+click: link the recipe in chat · Ctrl+click: preview|r",
 		MORE = "... %d more",
@@ -327,6 +410,25 @@ if not ns.KO then
 		SUB_MARK = "- ",
 		ARROW = ">",
 		CLEAR_MARK = "x",
+		FILTER = "Filter",
+		FILTER_ON = "|cffffd100Filter %d|r",
+		FILTER_ALL = "Select all",
+		FILTER_CLEAR = "Clear all",
+		FILTER_CLASS = "My class",
+		FILTER_HIDDEN = "filter: %d hidden",
+		FILTER_EMPTY = "No items match the filter",
+		FILTER_SLOT = "Slot", FILTER_ARMOR = "Armor", FILTER_WEAPON = "Weapon", FILTER_OTHER = "Other",
+		FILTER_KEYS = {
+			head = "Head", neck = "Neck", shoulder = "Shoulder", back = "Back", chest = "Chest", wrist = "Wrist", hands = "Hands",
+			waist = "Waist", legs = "Legs", feet = "Feet", finger = "Finger", trinket = "Trinket",
+			onehand = "One-Hand", mainhand = "Main Hand", offhand = "Off Hand", twohand = "Two-Hand", ranged = "Ranged",
+			cloth = "Cloth", leather = "Leather", mail = "Mail", plate = "Plate", shield = "Shield",
+			libram = "Libram", idol = "Idol", totem = "Totem",
+			axe1 = "1H Axe", axe2 = "2H Axe", mace1 = "1H Mace", mace2 = "2H Mace",
+			sword1 = "1H Sword", sword2 = "2H Sword", polearm = "Polearm", staff = "Staff", fist = "Fist",
+			dagger = "Dagger", bow = "Bow", crossbow = "Crossbow", gun = "Gun", thrown = "Thrown", wand = "Wand", fishing = "Fishing Pole",
+			other = "Not gear",
+		},
 	}
 	ns.SLOT = {
 		INVTYPE_HEAD = "Head", INVTYPE_NECK = "Neck", INVTYPE_SHOULDER = "Shoulder", INVTYPE_BODY = "Shirt",

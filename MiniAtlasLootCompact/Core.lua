@@ -1,6 +1,7 @@
 -- Mini AtlasLoot Compact: 던전 | 보스 | 아이템 3단 창, 미니맵 버튼, 슬래시 명령어
 local ADDON, ns = ...
 local UI, Data, L, T = ns.UI, ns.Data, ns.L, ns.T
+local Filter = ns.Filter
 local C = UI.C
 
 local CreateFrame, GameTooltip = CreateFrame, GameTooltip
@@ -22,6 +23,7 @@ local DEFAULTS = {
 	itemView = "icon", -- "icon" (2열 x 15행) | "list" (한 줄)
 	sourceTip = true, -- 아이템 툴팁 모양: true = Compact (출처 줄 한글, 던전 공용 도안 "보스 공용" 한 줄), false = 기본 (SourceTip.lua)
 	skin = "native", -- 창 모양: "native" (게임 창 템플릿) | "flat" (색 상자). UI.lua
+	filter = { off = {}, open = false }, -- 아이템 필터: 꺼진 칸, 판 열림 (Filter.lua)
 }
 
 local db
@@ -33,8 +35,11 @@ local nameQueue, lastNameEvent = {}, 0 -- 이름을 서버에 물어볼 아이�
 local function Now() return GetTime and GetTime() or 0 end
 -- dungeon/boss = 왼쪽/가운데 칸에서 고른 것 (탭이 바뀌어도 이름은 그대로 둔다)
 -- diff = 오른쪽 칸 난이도(진영, 방어구 종류), openSets = 펼친 세트
+-- hidden = 필터로 숨긴 줄 수 (제목 줄과 필터 버튼에)
 local state = { tab = "dungeons", dungeon = nil, boss = nil, dungeons = {}, bosses = {}, items = {},
-	diff = nil, diffs = {}, openSets = {} }
+	diff = nil, diffs = {}, openSets = {}, hidden = 0 }
+-- 아이템 필터 버튼, 펼침 판, 판 안의 칸 버튼들
+local filterButton, filterPanel, filterToggles = nil, nil, {}
 -- 탭마다 마지막으로 본 것 (탭을 다시 누르면 그대로 돌아온다)
 local tabCache = {}
 
@@ -338,6 +343,7 @@ local function ItemButtonScripts(btn)
 			GameTooltip:AddLine(" ")
 			if d.madeBy then GameTooltip:AddLine(L.MADE_TT) end
 			if self.isCell and d.made and RecipePopupLib() then GameTooltip:AddLine(L.HELP_RECIPE) end
+			if not d.piece and Data.TIER_TOKENS[d.itemID] then GameTooltip:AddLine(L.HELP_TOKEN) end
 			GameTooltip:AddLine(L.HELP_ITEM)
 		end
 		GameTooltip:Show()
@@ -366,6 +372,12 @@ local function ItemButtonScripts(btn)
 			return
 		end
 		if not d.itemID then return end
+		-- 티어 토큰: 그냥 누르면 직업별 티어 부위를 펼치고 접는다 (Shift/Ctrl 은 아이템 그대로)
+		if not d.piece and Data.TIER_TOKENS[d.itemID] and mouseButton ~= "RightButton"
+			and not (IsShiftKeyDown and IsShiftKeyDown()) and not (IsControlKeyDown and IsControlKeyDown()) then
+			ns.ToggleSet(Data.TokenKey(d.itemID))
+			return
+		end
 		local _, link = GetItemInfo(d.itemID)
 		if link and HandleModifiedItemClick then HandleModifiedItemClick(link) end
 	end)
@@ -413,6 +425,10 @@ local function FillItem(cell, d)
 	cell.icon:SetTexture(texture or (GetItemIcon and GetItemIcon(d.itemID)) or 134400)
 	if name then
 		local r, g, b = QualityColor(quality)
+		if not d.piece and Data.TIER_TOKENS[d.itemID] then -- 티어 토큰: 세트처럼 [+]/[-]
+			local open = search and search.open or state.openSets
+			name = (open[Data.TokenKey(d.itemID)] and L.SET_CLOSE or L.SET_OPEN).." "..name
+		end
 		cell.name:SetText(name)
 		cell.name:SetTextColor(r, g, b)
 		if cell.iconBorder then cell.iconBorder:SetColorTexture(r * 0.8, g * 0.8, b * 0.8, 1) end
@@ -548,6 +564,14 @@ end
 -- ---------------------------------------------------------------------------
 -- 선택
 -- ---------------------------------------------------------------------------
+-- 필터로 숨긴 줄이 있으면 제목 뒤에 회색으로
+local function HiddenText()
+	if Filter.IsActive() and (state.hidden or 0) > 0 then
+		return "   |cff888888"..format(L.FILTER_HIDDEN, state.hidden).."|r"
+	end
+	return ""
+end
+
 local function UpdateTitle()
 	if search then
 		local sub = ""
@@ -559,7 +583,7 @@ local function UpdateTitle()
 		end
 		-- 상태(이름 받는 중, 결과 너무 많음)는 같은 줄 뒤에 회색으로
 		frame.crumb:SetText(format(L.ITEM_SEARCH_TITLE, (search.q:gsub("|", "||")), search.count)
-			..(sub ~= "" and ("   |cff888888"..sub.."|r") or ""))
+			..(sub ~= "" and ("   |cff888888"..sub.."|r") or "")..HiddenText())
 		return
 	end
 	local d
@@ -573,7 +597,7 @@ local function UpdateTitle()
 	local bossName
 	for _, b in ipairs(state.bosses) do if state.boss and b.index == state.boss then bossName = b.kr break end end
 	if bossName == d.kr then bossName = nil end -- "열쇠 › 열쇠" 처럼 같은 이름은 한 번만
-	frame.crumb:SetText(d.kr..(bossName and ("  |cff888888"..L.ARROW.."|r  "..bossName) or ""))
+	frame.crumb:SetText(d.kr..(bossName and ("  |cff888888"..L.ARROW.."|r  "..bossName) or "")..HiddenText())
 end
 
 -- 난이도 버튼 (오른쪽 칸 위). 고를 것이 2개 이상일 때만 보인다
@@ -595,11 +619,39 @@ local function UpdateDiffButtons()
 	end
 end
 
+-- 필터 버튼 글자(켜져 있으면 숨긴 수)와 판 안 칸 버튼 모양
+local function UpdateFilterButton()
+	if not filterButton then return end
+	filterButton.text:SetText(Filter.IsActive() and format(L.FILTER_ON, state.hidden or 0) or L.FILTER)
+	local sw = filterButton.text.GetStringWidth and filterButton.text:GetStringWidth()
+	if sw and sw > 0 then filterButton:SetWidth(math.max(56, sw + (filterButton.bg and 12 or 20))) end
+	filterButton:SetOn(filterPanel and filterPanel:IsShown() or false)
+	for _, b in ipairs(filterToggles) do b:SetOn(Filter.IsOn(b.filterKey)) end
+end
+
+-- 필터가 켜져 있으면 걸러서 두 칸씩 당겨 채운다 (원본 배치 대신). 다 걸러지면 안내 한 줄
+local function FilteredView(items, open, noMade)
+	local f
+	f, state.hidden = Filter.Apply(items)
+	-- 아이템 없이 글만 있는 페이지(안내 머리글뿐)는 필터 탓이 아니므로 그대로
+	if #f == 0 and state.hidden == 0 then f = items end
+	if #f == 0 then
+		local list = { { header = true, text = L.FILTER_EMPTY } }
+		return list, list
+	end
+	return Data.ExpandSets(f, open), Data.BuildFlatGrid(f, open, noMade)
+end
+
 -- 지금 고른 칸/항목/난이도로 오른쪽 칸을 다시 만든다 (펼친 세트 반영)
-local function RebuildItems(keepOffset)
+-- refilter = 늦게 온 아이템 정보로 다시 거르기만 할 때 (열어 둔 도안 창은 그 칸이 그대로면 둔다)
+local function RebuildItems(keepOffset, refilter)
 	local items = state.items
 	local list, grid
-	ClearRecipePopup()
+	if not refilter then ClearRecipePopup() end
+	local filtering = Filter.IsActive()
+	if filtering then for k in pairs(Filter.unknown) do Filter.unknown[k] = nil end end -- 지금 그리는 목록의 모르는 아이템만 남긴다
+	Data.PieceFilter = filtering and Filter.Pass or nil -- 펼친 세트 부위도 거른다
+	state.hidden = 0
 	-- 아이콘 보기: 원본 창으로 볼 수 있는 도안이면 만드는 아이템 줄을 넣지 않는다 (목록 보기는 그대로)
 	local noMade = RecipePopupLib() and function(e) return RecipePopupData(e) ~= nil end or nil
 	if search then
@@ -609,6 +661,8 @@ local function RebuildItems(keepOffset)
 			list = { { header = true, text = search.short and L.SEARCH_SHORT or L.SEARCH_NONE } }
 			if not search.short and search.q:find("[\128-\255]") then list[2] = { header = true, text = L.SEARCH_EN } end
 			grid = list
+		elseif filtering then
+			list, grid = FilteredView(res, search.open, noMade)
 		else
 			list = Data.ExpandSets(res, search.open)
 			grid = Data.BuildFlatGrid(res, search.open, noMade)
@@ -619,12 +673,28 @@ local function RebuildItems(keepOffset)
 	elseif #items == 0 then
 		list = { { header = true, text = L.EMPTY } }
 		grid = list
+	elseif filtering then
+		list, grid = FilteredView(items, state.openSets, noMade)
 	else
 		list = Data.ExpandSets(items, state.openSets)
 		grid = Data.BuildItemGrid(items, state.openSets, noMade)
 	end
 	itemList:SetData(list, keepOffset)
 	itemGrid:SetData(grid, keepOffset)
+	UpdateFilterButton()
+end
+
+-- 필터를 바꾸면 오른쪽 칸과 제목을 다시 (맨 위부터)
+local function FilterChanged()
+	if not frame then return end
+	RebuildItems()
+	UpdateTitle()
+end
+function ns.FilterSet(key, on) Filter.Set(key, on) FilterChanged() end
+function ns.FilterAll(on) Filter.SetAll(on) FilterChanged() end
+function ns.FilterMyClass()
+	Filter.SetClass(UnitClass and select(2, UnitClass("player")))
+	FilterChanged()
 end
 
 function ns.SelectBoss(index, diff)
@@ -904,6 +974,70 @@ local function Column(parent, x, width, title)
 	return p
 end
 
+-- 아이템 필터 판 (전리품 칸 위쪽). 첫 줄 = 전체 체크 / 전체 해제 / 내 직업, 다음 줄부터 묶음 이름 + 칸 버튼 (넘치면 다음 줄)
+local COL3 = W - (12 + COL1 + 8 + COL2 + 8) - 12
+local function BuildFilterPanel(parent)
+	local p = CreateFrame("Frame", nil, parent)
+	p:SetPoint("TOPLEFT", parent, "TOPLEFT", 6, -26)
+	p:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -6, -26)
+	local bg = UI.Solid(p, "BACKGROUND", { 0, 0, 0, 0.3 })
+	bg:SetAllPoints()
+	local width = COL3 - 12
+	local BH = UI.IsNative() and 22 or 18 -- 게임 버튼 템플릿은 22 보다 낮게 안 된다
+	local LABEL_W = 56
+	local x, y = 4, -4
+	local function add(text, onClick, left)
+		local b = UI.Button(p, 40, 18, text, 11)
+		local tw = b.text.GetStringWidth and b.text:GetStringWidth() or 0
+		if not tw or tw <= 0 then tw = 30 end
+		local bw = math.floor(tw + (b.bg and 12 or 20))
+		b:SetWidth(bw)
+		if x + bw > width and x > left then x = left y = y - BH - 2 end
+		b:SetPoint("TOPLEFT", x, y)
+		x = x + bw + 3
+		b:SetScript("OnClick", onClick)
+		return b
+	end
+	add(L.FILTER_ALL, function() ns.FilterAll(true) end, 4)
+	add(L.FILTER_CLEAR, function() ns.FilterAll(false) end, 4)
+	add(L.FILTER_CLASS, function() ns.FilterMyClass() end, 4)
+	for _, g in ipairs(Filter.GROUPS) do
+		x, y = LABEL_W, y - BH - 6
+		local label = UI.Text(p, 11, C.gold)
+		label:SetPoint("TOPLEFT", 6, y - math.floor((BH - 11) / 2))
+		label:SetText(L["FILTER_"..g.key:upper()])
+		for _, k in ipairs(g.keys) do
+			local b = add(Filter.Label(k), function(self) ns.FilterSet(self.filterKey, not Filter.IsOn(self.filterKey)) end, LABEL_W)
+			b.filterKey = k
+			filterToggles[#filterToggles + 1] = b
+		end
+	end
+	p:SetHeight(-y + BH + 4)
+	p:Hide()
+	return p
+end
+
+-- 판이 열리면 아이템 목록은 판 아래부터 (덮지 않고 밀어낸다)
+local function PlaceItemLists()
+	local c3 = frame.c3
+	local open = filterPanel:IsShown()
+	for _, list in ipairs({ itemList, itemGrid }) do
+		list:ClearAllPoints()
+		if open then list:SetPoint("TOPLEFT", filterPanel, "BOTTOMLEFT", -4, -4)
+		else list:SetPoint("TOPLEFT", c3, "TOPLEFT", 2, -26) end
+		list:SetPoint("BOTTOMRIGHT", c3, "BOTTOMRIGHT", -2, 4)
+	end
+end
+
+function ns.ToggleFilterPanel(show)
+	if not filterPanel then return end
+	if show == nil then show = not filterPanel:IsShown() end
+	if show then filterPanel:Show() else filterPanel:Hide() end
+	db.filter.open = show and true or false
+	PlaceItemLists()
+	UpdateFilterButton()
+end
+
 local function BuildFrame()
 	frame = UI.Window("MiniAtlasLootCompactFrame", W, H, L.TITLE, 64)
 	-- 게임 창 모양은 제목 줄만큼 아래부터 (Y). 탭 줄은 S 만큼 더 높게 (둘째 줄부터 그만큼 아래로). 창도 그만큼 길게
@@ -1027,7 +1161,7 @@ local function BuildFrame()
 	local c1 = Column(frame, 12, COL1, L.DUNGEONS)
 	local c2 = Column(frame, 12 + COL1 + 8, COL2, L.BOSSES)
 	local c3 = Column(frame, 12 + COL1 + 8 + COL2 + 8, nil, L.LOOT)
-	frame.c1, frame.c2 = c1, c2
+	frame.c1, frame.c2, frame.c3 = c1, c2, c3
 
 	local function place(list, parent)
 		list:SetPoint("TOPLEFT", parent, "TOPLEFT", 2, -26)
@@ -1045,6 +1179,13 @@ local function BuildFrame()
 	vIcon:SetPoint("RIGHT", vList, "LEFT", -4, 0)
 	ns.SetItemView(db.itemView)
 
+	-- 아이템 필터 버튼 (보기 전환 버튼 왼쪽). 누르면 전리품 칸 위쪽에 판이 펼쳐진다
+	filterButton = UI.Button(c3, 56, 18, L.FILTER, 11)
+	filterButton:SetPoint("RIGHT", vIcon, "LEFT", -8, 0)
+	filterButton:SetScript("OnClick", function() ns.ToggleFilterPanel() end)
+	filterPanel = BuildFilterPanel(c3)
+	ns.ToggleFilterPanel(db.filter.open)
+
 	-- 난이도 버튼 (전리품 제목 오른쪽): 얼라이언스/호드, 가죽/사슬/판금 등
 	local prevDiff
 	for i = 1, 8 do
@@ -1060,7 +1201,7 @@ local function BuildFrame()
 	local ev = CreateFrame("Frame", nil, frame)
 	ev:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 	ev:RegisterEvent("PLAYER_REGEN_ENABLED")
-	local dirty = false
+	local dirty, filterDirty, filterTimer = false, false, 0
 	ev:SetScript("OnEvent", function(_, event, itemID, success)
 		if event == "PLAYER_REGEN_ENABLED" then
 			Data:ForgetIncompleteIndex() -- 전투 중 못 읽은 표가 있던 검색 목록은 다시 모은다
@@ -1071,6 +1212,11 @@ local function BuildFrame()
 			pendingItems[itemID] = nil
 			if success == false then failedItems[itemID] = true end
 			dirty = true
+		end
+		-- 필터가 몰라서 보여 둔 아이템의 정보가 오면 다시 거른다 (OnUpdate 에서 묶어서 한 번)
+		if itemID and Filter.unknown[itemID] then
+			Filter.unknown[itemID] = nil
+			if success == false then Filter.failed[itemID] = true else filterDirty = true end
 		end
 		if itemID and waiting[itemID] then
 			waiting[itemID] = nil
@@ -1112,6 +1258,13 @@ local function BuildFrame()
 			end
 			titleTimer = titleTimer + elapsed
 			if titleTimer >= 1 then titleTimer = 0 UpdateTitle() end
+		end
+		if filterDirty then
+			filterTimer = filterTimer + elapsed
+			if filterTimer >= 0.5 then
+				filterTimer, filterDirty = 0, false
+				if Filter.IsActive() and frame:IsShown() then RebuildItems(true, true) UpdateTitle() end
+			end
 		end
 		if dirty and frame:IsShown() then
 			dirty = false
@@ -1289,6 +1442,7 @@ boot:SetScript("OnEvent", function(self, _, name)
 	MiniAtlasLootCompactDB = MiniAtlasLootCompactDB or {}
 	db = MiniAtlasLootCompactDB
 	CopyDefaults(db, DEFAULTS)
+	Filter.Init(db.filter)
 	UI.skin = db.skin == "flat" and "flat" or "native"
 	SetupMinimap()
 end)
@@ -1325,3 +1479,6 @@ SlashCmdList.MINIATLASLOOTCOMPACT = function(msg)
 		ns.Toggle()
 	end
 end
+
+-- 다른 애드온(Mini AtlasLoot Compact Quest Plugin)이 탭을 붙일 수 있게 공개
+_G.MiniAtlasLootCompact = ns

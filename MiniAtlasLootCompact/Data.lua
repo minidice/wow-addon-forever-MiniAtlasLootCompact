@@ -231,6 +231,8 @@ function Data:BuildContentList()
 			if type(c.FactionID) == "number" and ns.FACTION_KR[c.FactionID] and kr == en then
 				kr = ns.FACTION_KR[c.FactionID]
 			end
+			-- 원본 이름과 게임 이름이 다른 칸 (Data.CONTENT_KR, 한국어 화면만)
+			if ns.KO and Data.CONTENT_KR[key] then kr = Data.CONTENT_KR[key] end
 			local lr = c.LevelRange
 			tinsert(groups[typ], {
 				key = key,
@@ -553,8 +555,50 @@ ns.FactionName = factionName -- 평판 이름 (게임 언어), 모르면 nil
 
 -- 세트 부위 아이템 ID 목록 (원본은 숫자, 가끔 "item:123:..." 문자열)
 -- 역할별 부위가 따로 있는 세트(티어 0.5 등)는 원본 목록이 0 으로 나뉜다. part = 몇 번째 묶음 (없으면 전부)
+-- 원본 세트 표(ItemSet.lua)에 없는 Forever 신규 던전 세트. 원본에 들어오면 원본 것을 쓴다.
+-- 세트 번호·부위·레벨은 와우헤드 Forever 세트 목록 (2026-12-11), 드랍 던전은 원본 던전 드랍표.
+--   [세트 번호] = { 영어 이름, 방어구 종류(영문 subType), 최소 레벨, 최대 레벨, { 부위 … }, 한글 이름 (비공식, 사용자 표기) }
+Data.OWN_SETS = {
+	[2133] = { "Rotmender's Raiment", "Cloth", 22, 24, { 286978, 286980, 271207, 271214, 286979 }, "부패치유사의 의복" },           -- 로데론의 폐허
+	[2134] = { "Violet Sorcerer's Vestments", "Cloth", 32, 35, { 273051, 286988, 286987, 286989, 273044 }, "보랏빛 마술사의 예복" },   -- 달라란
+	[2135] = { "Krol'dok Battlegear", "Plate", 45, 46, { 275006, 287014, 275005, 287013, 287012 }, "크롤도크 전투 장비" },         -- 크롤도크 보루
+	[2136] = { "Defias Enforcer's Garb", "Leather", 53, 55, { 287019, 276741, 287020, 276746, 287021 }, "데피아즈단 집행자의 의복" },     -- 알카즈 감옥
+}
+local GetItemIconByID = (C_Item and C_Item.GetItemIconByID) or _G.GetItemIcon
+
+-- Forever 티어 1 토큰 (Corrupted <부위> of the Warden/Sentinel/Harbinger): 누르면 아래에 직업별 티어 부위.
+-- 원본 AtlasLoot 은 토큰과 세트(수집품 > 티어 세트 > 티어 1)를 따로 보여 주고 둘을 잇지 않는다. 부위 아이템은 원본 세트 표에서 읽는다.
+-- 계열마다 세 직업, 세트 6개 (역할 = ForeverDungeonJournal TierSets.lua). 세트 부위 순서 = 머리, 어깨, 가슴, 장갑, 다리, 발 (와우헤드로 108개 확인, 2026-12-12)
+local TIER1_SETS = {
+	{ { "HUNTER", 2101 }, { "MAGE", 2098 }, { "DRUID", 2112, "HEALER" }, { "DRUID", 2113, "TANK" }, { "DRUID", 2114, "CASTER" }, { "DRUID", 2115, "MELEE" } }, -- Warden
+	{ { "PALADIN", 2106, "MELEE" }, { "PALADIN", 2107, "HEALER" }, { "PALADIN", 2108, "TANK" }, { "ROGUE", 2099 }, { "PRIEST", 2104, "HEALER" }, { "PRIEST", 2105, "CASTER" } }, -- Sentinel
+	{ { "WARRIOR", 2102, "MELEE" }, { "WARRIOR", 2103, "TANK" }, { "SHAMAN", 2109, "HEALER" }, { "SHAMAN", 2110, "MELEE" }, { "SHAMAN", 2111, "CASTER" }, { "WARLOCK", 2100 } }, -- Harbinger
+}
+-- [토큰 아이템] = { 부위 번호, 계열 }
+Data.TIER_TOKENS = {
+	[279031] = { 1, 1 }, [279032] = { 1, 2 }, [279033] = { 1, 3 }, -- Helm (오닉시아)
+	[279028] = { 2, 1 }, [279029] = { 2, 2 }, [279030] = { 2, 3 }, -- Pauldrons (귀신 들린 카스리스)
+	[279024] = { 3, 1 }, [279025] = { 3, 2 }, [279026] = { 3, 3 }, -- Chestguard (야생왕)
+	[279034] = { 4, 1 }, [279035] = { 4, 2 }, [279036] = { 4, 3 }, -- Gloves (드랍 보스 아직 모름)
+	[279037] = { 5, 1 }, [279038] = { 5, 2 }, [279039] = { 5, 3 }, -- Leggings (드랍 보스 아직 모름)
+	[279040] = { 6, 1 }, [279041] = { 6, 2 }, [279042] = { 6, 3 }, -- Boots (추적자 스틸윈드)
+}
+function Data.TokenKey(itemID) return "tok"..itemID end
+-- 토큰이면 { { itemID =, note = "직업 · 역할" }, ... } (원본 세트 표에 없으면 빠진다), 아니면 nil
+function Data.TokenPieces(itemID)
+	local t = itemID and Data.TIER_TOKENS[itemID]
+	if not t then return nil end
+	local L, out = ns.L, {}
+	for _, s in ipairs(TIER1_SETS[t[2]]) do
+		local id = Data.SetItems(s[2])[t[1]]
+		if id then out[#out + 1] = { itemID = id, note = L.CLASS[s[1]]..(s[3] and (" · "..L.ROLE[s[3]]) or "") } end
+	end
+	return #out > 0 and out or nil
+end
+
 function Data.SetItems(setID, part)
 	local items = call("ItemSet", "GetSetItems", setID)
+	if type(items) ~= "table" and Data.OWN_SETS[setID] then items = Data.OWN_SETS[setID][5] end
 	if type(items) ~= "table" then return {} end
 	local out, n = {}, 1
 	for _, id in ipairs(items) do
@@ -567,6 +611,22 @@ end
 
 -- 세트 한 줄. setKey = 펼침 상태와 검색에 쓰는 이름 (역할 묶음마다 다르다)
 local function setEntry(setID, index, part, role)
+	local own = not call("ItemSet", "GetSetItems", setID) and Data.OWN_SETS[setID]
+	if own then
+		-- 이름: 한국어 화면은 표의 한글 이름, 그 밖에는 게임이 주는 세트 이름, 없으면 영어. 희귀 등급 색
+		local okN, gameName = pcall(_G.GetItemSetInfo or function() end, setID)
+		local name = (ns.KO and own[6]) or ((okN and type(gameName) == "string" and gameName ~= "") and gameName) or own[1]
+		if role then name = name.." ("..role..")" end
+		name = "|cff0070dd"..name.."|r"
+		local armor = ns.KO and ns.SUBTYPE[own[2]] or own[2]
+		local okI, icon = pcall(GetItemIconByID or function() end, own[5][1])
+		return {
+			setID = setID, part = part, setKey = part and (setID..":"..part) or setID, index = index,
+			name = name, icon = okI and icon or nil,
+			desc = armor.." | "..format(ns.L.SET_LEVELS, own[3], own[4]),
+			count = #Data.SetItems(setID, part),
+		}
+	end
 	local name = call("ItemSet", "GetSetName", setID, true) or ("Set "..setID)
 	-- 역할은 세트 이름과 같은 등급 색으로 (원본 이름은 "|cff..이름|r")
 	if role then
@@ -604,6 +664,27 @@ Data.EXTRA = {
 				{ 20, 1681, 1 },                                                            -- 흑마법사
 				{ 21, 1667, 1, "CASTER" }, { 22, 1667, 2, "MELEE" }, { 23, 1667, 3, "HEALER" }, { 24, 1667, 4, "TANK" }, -- 드루이드
 			} },
+			-- 던전에서 모으는 티어 아닌 세트 (원본은 "기타 세트" 페이지에 방어구 종류별로 섞어 둠). 네 번째 칸 = 드랍 던전 (L.SET_PLACE)
+			-- 성장 구간: 레벨 순. 2133~2136 은 Forever 신규 던전 세트 (Data.OWN_SETS)
+			{ name = L.SETS_LEVELING, en = "Leveling Dungeon Sets", sets = {
+				{ 1, 161, nil, "DEADMINES" },    -- Defias Leather 19-22
+				{ 2, 162, nil, "WAILING" },      -- Embrace of the Viper 19-23
+				{ 3, 2133, nil, "LORDAERON" },   -- Rotmender's Raiment 22-24
+				{ 4, 2134, nil, "DALARAN" },     -- Violet Sorcerer's Vestments 32-35
+				{ 5, 163, nil, "SCARLET" },      -- Chain of the Scarlet Crusade 35-44
+				{ 6, 2135, nil, "KROLDOK" },     -- Krol'dok Battlegear 45-46
+				{ 7, 2136, nil, "ALCAZ" },       -- Defias Enforcer's Garb 53-55
+			} },
+			{ name = L.SETS_SCHOLO, en = "Scholomance Sets", sets = {
+				{ 1, 122 }, { 2, 121 }, { 3, 123 }, { 4, 124 }, -- Necropile Raiment / Cadaverous Garb / Bloodmail Regalia / Deathbone Guardian
+			} },
+			{ name = L.SETS_DUNGEON60, en = "Level 60 Dungeon Sets", sets = {
+				{ 1, 81, nil, "STRATHOLME" },    -- The Postmaster
+				{ 2, 520, nil, "DUNGEONS60" },   -- Ironweave Battlesuit
+				{ 3, 1, nil, "BRD" },            -- The Gladiator
+				{ 16, 65, nil, "LBRS" },         -- Spider's Kiss
+				{ 17, 41, nil, "UBRS" },         -- Dal'Rend's Arms
+			} },
 		},
 	},
 }
@@ -613,6 +694,8 @@ Data.EXTRA = {
 --                           items = { { itemID =, note = } | { header = true, text =, icon = }, ... } }, ... } 또는 nil
 -- 같은 줄을 여러 칸에 줄 때(같은 MapID 의 날개들) 같은 표를 돌려주면 아이템 검색에서 한 번만 나온다.
 Data.ROWS = {}
+-- 칸 키 -> 한글 이름 (원본 이름을 사전으로 바꾸면 안 되는 칸. 지금은 Extra_Raids.lua 의 MountHyjal)
+Data.CONTENT_KR = {}
 function Data.AddRows(module, fn)
 	Data.ROWS[module] = Data.ROWS[module] or {}
 	tinsert(Data.ROWS[module], fn)
@@ -689,7 +772,8 @@ function Data:BuildItemList(key, bossIndex, npcID, diff)
 	if x then
 		local list = {}
 		for _, s in ipairs(x.sets or {}) do
-			tinsert(list, setEntry(s[2], s[1], s[3], s[4] and ns.L.ROLE[s[4]]))
+			-- 네 번째 칸: 역할(ROLE) 또는 드랍 던전(SET_PLACE)
+			tinsert(list, setEntry(s[2], s[1], s[3], s[4] and (ns.L.ROLE[s[4]] or ns.L.SET_PLACE[s[4]])))
 		end
 		-- 아이템 목록 줄 (Data.AddRows): 원본 칸 번호 없이 flat = true.
 		-- 아이콘 보기는 보스 아래 덧붙임처럼 머리글(전문기술)은 한 줄, 아이템은 두 칸씩 (BuildItemGrid)
@@ -841,7 +925,16 @@ local function children(e, open, noMade)
 	local out = {}
 	if e.setID and open and open[e.setKey] then
 		for _, id in ipairs(Data.SetItems(e.setID, e.part)) do
-			tinsert(out, { itemID = id, piece = true, ofSet = e.setKey })
+			local c = { itemID = id, piece = true, ofSet = e.setKey }
+			-- 필터가 켜져 있으면 부위도 거른다 (Core 가 Filter.Pass 를 넣는다)
+			if not Data.PieceFilter or Data.PieceFilter(c) then tinsert(out, c) end
+		end
+	end
+	-- 펼친 티어 토큰: 직업별 티어 부위 (부위 아래에 직업 · 역할)
+	if e.itemID and not e.piece and not e.spellID and open and open[Data.TokenKey(e.itemID)] then
+		for _, p in ipairs(Data.TokenPieces(e.itemID) or {}) do
+			local c = { itemID = p.itemID, piece = true, ofSet = Data.TokenKey(e.itemID), note = p.note }
+			if not Data.PieceFilter or Data.PieceFilter(c) then tinsert(out, c) end
 		end
 	end
 	-- noMade(e) 가 참이면 넣지 않는다: 아이콘 보기에서 원본 AtlasLoot 처럼 눌러서 보는 도안 (true 면 전부)
@@ -1024,6 +1117,10 @@ function Data:GetSearchIndex()
 								add(e, "p"..e.spellID)
 							elseif e.itemID then
 								add(e, "i"..e.itemID)
+								-- 티어 토큰: 바꿀 수 있는 티어 부위 이름으로도 찾는다 (그 보스 아래에 직업 · 역할과 함께)
+								for _, p in ipairs(Data.TokenPieces(e.itemID) or {}) do
+									add({ itemID = p.itemID, note = p.note, ofToken = e.itemID }, "i"..p.itemID)
+								end
 							end
 						end
 					end

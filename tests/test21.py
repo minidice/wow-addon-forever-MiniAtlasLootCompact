@@ -1,0 +1,132 @@
+# Forever 신규 공격대 세 곳의 "(임시) 보충 드랍" 줄 (Extra_Raids.lua): 하이잘 정상, 지하굴, 오닉시아의 둥지
+# 원본 AtlasLoot 13094 (2026-12-12 저녁) 를 기준으로 본다 (지하굴은 원본이 다 채워 보충 줄 없음). 원본이 아이템을 더 올리면 기대값도 따라 고친다
+import os, sys
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'test.py'), encoding='utf-8').read().split("dump=")[0])
+
+fails = []
+def check(cond, msg):
+    print(("ok   " if cond else "FAIL ") + msg)
+    if not cond: fails.append(msg)
+
+r = lua.eval('''function(ns)
+  local D, L, out = ns.Data, ns.L, {}
+  ns.SelectTab("dungeons")
+  local function items(key, index)
+    local part = {}
+    for _, e in ipairs(D:BuildItemList(key, index)) do
+      part[#part + 1] = e.header and ("#"..e.text) or tostring(e.itemID)
+    end
+    return table.concat(part, ",")
+  end
+  -- 원본 칸(모든 보스)에 있는 아이템
+  local function original(c)
+    local have = {}
+    for _, b in ipairs(c.items) do
+      for diff, rows in pairs(b) do
+        if type(diff) == "number" and type(rows) == "table" then
+          for _, e in ipairs(rows) do if type(e[2]) == "number" then have[e[2]] = true end end
+        end
+      end
+    end
+    return have
+  end
+  out.untranslated = {}
+  for _, d in ipairs(D:BuildContentList()) do
+    local key = d.key
+    if key == "MountHyjal" or key == "BarrowDeeps" or key == "OnyxiasLair" then
+      local added, under, bosses = {}, false, {}
+      for _, b in ipairs(D:BuildBossList(key)) do
+        if b.header and b.text == L.EXTRA then under = true end
+        if b.added and b.en == "(Temp) Extra Drops" then added[#added + 1] = (under and "below:" or "")..b.kr..":"..b.index
+        elseif not b.header then
+          bosses[b.en] = b.index
+          if not b.kr:find("[\\128-\\255]") and b.en ~= "Trash" then out.untranslated[#out.untranslated + 1] = b.en end
+        end
+      end
+      out[key] = d.kr.."|"..table.concat(added, ",")
+      -- 보충 줄: 원본 표에 있는 아이템이 하나도 없어야 한다
+      local have, dup, row = original(D:GetContent(key)), 0, nil
+      for _, b in ipairs(D:BuildBossList(key)) do if b.added and b.en == "(Temp) Extra Drops" then row = b.index end end
+      out[key.."_row"] = row and items(key, row) or ""
+      for id in (out[key.."_row"]):gmatch("[^,]+") do if have[tonumber(id)] then dup = dup + 1 end end
+      out[key.."_dup"] = dup
+      out[key.."_bosses"] = bosses
+      -- 목록 보기·아이콘 보기 둘 다 화면이 오류 없이 그려지는지 (보스마다, 보충 줄까지)
+      for _, view in ipairs({ "list", "icon" }) do
+        MiniAtlasLootCompactDB.itemView = view
+        for _, i in pairs(bosses) do ns.SelectDungeon(key, i) end
+        if row then ns.SelectDungeon(key, row) end
+      end
+    end
+  end
+  local hy, ony = out.MountHyjal_bosses, out.OnyxiasLair_bosses
+  out.bandalar = items("MountHyjal", hy["Bandalar"])
+  out.wildking = items("MountHyjal", hy["The Wild King"])
+  out.kathris = items("MountHyjal", hy["Kathris the Haunted"])
+  out.gloom = items("MountHyjal", hy["Old Gloomlurker"])
+  out.onyxia = items("OnyxiasLair", ony["Onyxia"])
+  out.trash = items("BarrowDeeps", out.BarrowDeeps_bosses["Trash"])
+  -- 아이템 검색: 보충 아이템은 보충 줄에서 한 번, 원본 아이템은 원본 보스 줄에서만
+  local function found(id)
+    local n, head = 0, ""
+    for _, g in ipairs(D:GetSearchIndex().groups) do
+      for _, e in ipairs(g.entries) do if e.itemID == id then n = n + 1 head = g.text end end
+    end
+    return n..":"..head
+  end
+  out.s278463, out.s278505, out.s279031 = found(278463), found(278505), found(279031)
+  -- 옛 원본(13083, "준비 중" 한 줄뿐): 모든 보스가 보충 줄에 / 원본이 다 채우면 줄이 없다
+  local fn = D.ROWS["AtlasLootContinued_DungeonsAndRaids"]
+  local function call(c, key)
+    for _, f in ipairs(fn) do
+      local rows = f(c, key)
+      if rows and rows[1] and rows[1].en == "(Temp) Extra Drops" then return rows end
+    end
+  end
+  local old = call({ items = { { name = "Coming Soon", [1] = { { 1, "INV_Box_01", nil, "Coming Soon" } } } } }, "OnyxiasLair")
+  out.old = old and (old[1].items[1].text..","..old[1].items[2].itemID..","..#old[1].items) or "none"
+  out.oldHead = ""
+  for _, e in ipairs(old and old[1].items or {}) do
+    if e.itemID == 18422 or e.itemID == 18423 then out.oldHead = out.oldHead..e.itemID end
+  end
+  local full = { name = "Onyxia", [1] = {} }
+  for _, e in ipairs(old and old[1].items or {}) do
+    if e.itemID then full[1][#full[1] + 1] = { #full[1] + 1, e.itemID } end
+  end
+  full[1][#full[1] + 1] = { 99, 18422 }
+  out.full = call({ items = { full } }, "OnyxiasLair") and "row" or "none"
+  return out end''')(ns)
+
+for k in ('MountHyjal', 'BarrowDeeps', 'OnyxiasLair'):
+    print(k, '=', r[k], '| dup', r[k + '_dup'], '| row', r[k + '_row'][:70])
+untr = list(r['untranslated'].values())
+check(not untr, 'every boss of the three raids has a Korean name (%s)' % untr)
+for k, name in (('MountHyjal', '하이잘 정상'), ('OnyxiasLair', '오닉시아의 둥지')):
+    kr, added = r[k].split('|')
+    check(kr == name and added.startswith('(임시) 보충 드랍:') and ',' not in added,
+          '%s: one "(임시) 보충 드랍" row among the bosses (%s)' % (name, r[k]))
+    check(r[k + '_dup'] == 0, '%s: the extra row has nothing AtlasLoot already lists' % name)
+check(r['BarrowDeeps'] == '지하굴|', 'Barrow Deeps: AtlasLoot 13094 lists everything, no extra row (%s)' % r['BarrowDeeps'])
+row = r['MountHyjal_row']
+check(row.startswith('#잃어버린 시간의 대대,') and '#반달라' not in row and '#야생왕' not in row and '#늙은 암울잠복자' not in row,
+      'Hyjal row: boss headers, bosses AtlasLoot covers in full are left out (%s)' % row[:60])
+check('#가시 의회,278455,278506' in row, 'Hyjal row: Council of Thorns items AtlasLoot lacks')
+check('279487' in row.split(',') and '#꿈결속자 니투스,278395,278461,266151' in row,
+      'Hyjal row: Anara 279487 and the Taldramir starting staff 266151 under Nythus (found 2026-12-12 evening)')
+check('#(임시) 보충 드랍' not in r['bandalar'] and '#(임시) 보충 드랍' not in r['wildking'],
+      'Bandalar, The Wild King (AtlasLoot lists all): no extra block (%s)' % r['wildking'])
+check(r['kathris'].endswith(',#(임시) 보충 드랍,278463') and not r['kathris'].startswith('#(임시)'),
+      'Kathris: AtlasLoot loot, then the extra block (%s ... %s)' % (r['kathris'][:20], r['kathris'][-40:]))
+ony = r['onyxia'].split(',')
+tail = ony[ony.index('#(임시) 보충 드랍') + 1:] if '#(임시) 보충 드랍' in ony else []
+check('17413' in tail and '279031' not in tail and '18422' not in tail and '18423' not in tail,
+      'Onyxia: extra block has class books, not the token or head AtlasLoot lists (%s)' % tail[:6])
+check('#(임시) 보충 드랍' not in r['trash'], 'Barrow Deeps trash: no extra block under it')
+check(r['s278463'].startswith('1:') and '(임시) 보충 드랍' in r['s278463'], 'search: extra item once, under the extra row (%s)' % r['s278463'])
+check(r['s278505'].startswith('1:') and '보충' not in r['s278505'], 'search: item AtlasLoot now lists only under its boss (%s)' % r['s278505'])
+check(r['s279031'].startswith('1:') and '보충' not in r['s279031'], 'search: AtlasLoot item only under its boss (%s)' % r['s279031'])
+check(r['old'].startswith('오닉시아,279031,'), 'old AtlasLoot (coming soon only): every boss in the extra row (%s)' % r['old'])
+check(r['oldHead'] == '18423', 'Head of Onyxia: Alliance version for an Alliance player (%s)' % r['oldHead'])
+check(r['full'] == 'none', 'no extra row once AtlasLoot lists everything')
+print('FAILED: %d' % len(fails) if fails else 'ALL OK')
+sys.exit(1 if fails else 0)

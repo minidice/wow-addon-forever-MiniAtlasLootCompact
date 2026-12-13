@@ -110,7 +110,7 @@ KR["Baron Geddon"] = "남작 게돈"
 KR["Baron Rivendare"] = "남작 리븐데어"
 KR["Baron Silverlaine"] = "남작 실버레인"
 KR["Baroness Anastari"] = "남작부인 아나스타리"
-KR["Barrow Deeps"] = "묘지 심연"
+KR["Barrow Deeps"] = "지하굴"
 KR["Battleguard Sartura"] = "전투감시병 살투라"
 KR["Bazil Thredd"] = "바질 스레드"
 KR["Bazzalan"] = "바잘란"
@@ -1119,6 +1119,8 @@ KR["Utility Scrolls"] = "보조 두루마리"
 KR["Weapon Scrolls"] = "무기 두루마리"
 KR["Comprehension"] = "이해"
 KR["Quest Rewards"] = "퀘스트 보상"
+KR["Victory for the Alliance"] = "얼라이언스의 승리"
+KR["Victory for the Horde"] = "호드의 승리"
 -- 아탈학카르 신전 직업 퀘스트 이름 (Extra_ClassQuests.lua, 게임이 이름을 아직 안 줬을 때)
 KR["Voodoo Feathers"] = "부두 깃털"
 KR["Forging the Mightstone"] = "퇴마석 만들기"
@@ -1316,3 +1318,30 @@ ns.NPC_KR = {
 	[3865] = "지옥마 / 암흑마", -- Fel Steed / Shadow Charger
 	[260243] = "독사 민로스", -- Min'loth the Serpent
 }
+
+-- Forever 신규 공격대 보스 (비공식 번역, ForeverDungeonJournal koKR, 2026-12-11)
+KR["Hyjal Summit"] = "하이잘 정상"
+KR["Bandalar"] = "반달라"
+KR["Time-Lost Battalion"] = "잃어버린 시간의 대대"
+KR["Old Gloomlurker"] = "늙은 암울잠복자"
+KR["Kathris the Haunted"] = "귀신 들린 카스리스"
+KR["Elder Minderel"] = "장로 민데렐"
+KR["Council of Thorns"] = "가시 의회"
+KR["The Wild King"] = "야생왕"
+KR["Ancient of Decay"] = "부패의 고대정령"
+KR["Sylvestris Dusksong"] = "실베스트리스 더스크송"
+KR["Gharalis the Abyssal"] = "심연의 가랄리스"
+KR["Anara Chillwind"] = "아나라 칠윈드"
+KR["Tracker Stillwind"] = "추적자 스틸윈드"
+KR["Nythus the Dreambound"] = "꿈결속자 니투스"
+KR["Chillhowl"] = "한기포효"
+KR["Khalith the Dreadspinner"] = "공포직공 칼리스"
+KR["Amethrax"] = "아메스랙스"
+KR["Ravus and Darlissa"] = "라부스와 달리사"
+KR["Elder Tangleclaw"] = "장로 얽힌발톱"
+KR["Well of Sorrow"] = "슬픔의 샘"
+KR["Del'lynar Songwood"] = "델리나르 송우드"
+KR["Sonya Darkhallow"] = "소냐 다크할로우"
+
+-- AtlasLoot 13085 재봉 세트 (와우헤드 한국어 아이템 이름 폭풍매듭 조끼 등)
+KR["Stormcloth Set"] = "폭풍매듭 세트"

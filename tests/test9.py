@@ -46,7 +46,9 @@ r = lua.eval('''function(ns)
   local c = D:GetContent("DungeonSets")
   out.orig = c and #c.items or 0
   local bosses = D:BuildBossList("DungeonSets")
-  local last = bosses[#bosses]
+  -- "던전 세트 2 (Forever)" 줄 (그 뒤에 던전 드랍 세트 줄들이 더 붙는다, test22)
+  local last
+  for _, b in ipairs(bosses) do if b.en == "Dungeon Set 2 (Forever)" then last = b end end
   out.lastName, out.lastIndex = last and last.kr, last and last.index
   out.lastAdded = last and last.added
 

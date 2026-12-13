@@ -2,6 +2,112 @@
 
 새 버전은 이 파일 맨 위에 덧붙입니다. (한글 / English)
 
+## 1.2.8 (2026-12-13)
+
+- **오닉시아의 둥지 `퀘스트 보상`**: `기타 목록` 아래 `퀘스트 보상` 줄에 오닉시아의 머리 퀘스트와 보상 셋(오닉시아 피 부적 · 용사냥꾼의 인장 · 오닉시아 이빨 펜던트, 하나 선택)을 보여 줍니다
+  - 내 진영 퀘스트만 나옵니다 (얼라이언스: `얼라이언스의 승리`, 스톰윈드 볼바르 / 호드: `호드의 승리`, 오그리마 스랄)
+  - 원본 AtlasLoot 은 던전에만 퀘스트 보상 줄을 만들고 공격대에는 없습니다. 원본이 이 보상을 올리면 이 줄은 사라집니다
+
+## 1.2.8 (2026-12-13)
+
+- **Onyxia's Lair `Quest Rewards`**: a `Quest Rewards` row under `Other` shows the Head of Onyxia quest and its three rewards (Onyxia Blood Talisman, Dragonslayer's Signet, Onyxia Tooth Pendant, choose one)
+  - Only your faction's quest (Alliance: `Victory for the Alliance`, Bolvar in Stormwind / Horde: `Victory for the Horde`, Thrall in Orgrimmar)
+  - AtlasLoot makes quest reward rows for dungeons only, not raids. The row goes away once AtlasLoot lists these rewards
+
+## 1.2.7 (2026-12-12)
+
+- **전설 `탈드라미르 - 속삭이는 나무`**: Forever 첫 전설(사제 · 주술사 · 드루이드 치유 지팡이)을 `전설: 탈드라미르` 줄로 두 곳에 넣었습니다 (원본 AtlasLoot 13094 에는 없음)
+  - 수집품 > 전설 아이템, 던전 탭 하이잘 정상의 `기타 목록` 아래
+  - 진행 단계(니투스 드랍 `세계수의 뒤틀린 가지` → 세계수의 씨앗 → `세계수의 가지` → 놀드랏실의 희망 → 야생왕 처치 후 탈드라미르), 의식 그릇 6개와 그 도안 · 희귀 재료
+  - 시작 지팡이(266151)는 하이잘 정상 꿈결속자 니투스의 `(임시) 보충 드랍` 에도 넣었습니다
+  - 와우헤드 Forever 가이드(데이터마이닝, 일부 단계 미확인) 기준입니다. 원본이 탈드라미르를 올리면 이 줄은 사라집니다
+- **원본 AtlasLoot 13094 다시 확인**: 원본 13094 (12월 12일 저녁) 가 지하굴을 다 채워서 지하굴 `(임시) 보충 드랍` 줄은 사라졌습니다 (남은 보충 아이템 31개, 하이잘 정상 · 오닉시아의 둥지). 와우헤드를 다시 비교해 아나라 칠윈드 어깨(279487)를 더했습니다
+
+## 1.2.7 (2026-12-12)
+
+- **Legendary `Taldramir, the Whispering Wood`**: Forever's first legendary (a Priest, Shaman and Druid healing staff) in a `Legendary: Taldramir` row in two places (not in AtlasLoot 13094)
+  - Collections > Legendarys, and under `Other` in Hyjal Summit on the dungeon tab
+  - Stages (Nythus drop `Twisted Bough of the World Tree` → Seed of the World Tree → `Bough of the World Tree` → Nordrassil's Hope → Taldramir after The Wild King), the six ritual vessels with their recipes and rare reagents
+  - The starting staff (266151) is also in Nythus the Dreambound's `(Temp) Extra Drops`
+  - Based on the Wowhead Forever guide (datamined, some steps unconfirmed). The row goes away once AtlasLoot lists Taldramir
+- **AtlasLoot 13094 checked again**: AtlasLoot 13094 (December 12, evening) lists all of the Barrow Deeps, so its `(Temp) Extra Drops` row is gone (31 extra items left, Hyjal Summit and Onyxia's Lair). A new Wowhead check added Anara Chillwind's shoulders (279487)
+
+## 1.2.6 (2026-12-12)
+
+- **티어 토큰 → 직업별 티어 부위**: 신규 공격대의 티어 1 토큰(`Corrupted ... of the Warden/Sentinel/Harbinger`)을 누르면 그 아래에 바꿀 수 있는 티어 부위가 직업 · 역할과 함께 펼쳐집니다 (다시 누르면 접힘, 목록 보기 · 아이콘 보기 모두)
+  - 원본 AtlasLoot 13089 는 토큰과 티어 세트(수집품 > 티어 세트 > 티어 1 세트)를 따로 보여 주고 둘을 잇지 않습니다. 부위는 원본 세트 표에서 읽습니다
+  - 계열: Warden = 사냥꾼 · 마법사 · 드루이드, Sentinel = 성기사 · 도적 · 사제, Harbinger = 전사 · 주술사 · 흑마법사. 토큰 하나에 세트 부위 6개
+  - 아이템 이름 검색에서 티어 부위 이름으로 찾으면 그 토큰을 떨구는 보스 아래에 나옵니다 (예: 마법사 머리 → 오닉시아)
+  - 토큰 교환은 퀘스트입니다 (예: 가슴 토큰 → Loren Ravenlock 의 `Heart of Flesh, Heart of Stone`)
+- **신규 공격대 `(임시) 보충 드랍` 에 새 드랍 13개**: 원본 AtlasLoot 13089 와 와우헤드 Forever · ForeverDungeonJournal 3.0.7 · wowtbc.gg 를 다시 비교해서, 원본에도 보충 줄에도 없던 드랍을 더했습니다
+  - 하이잘 정상: 실베스트리스 더스크송 2개, 부패의 고대정령 1개, 장로 민데렐 3개, 귀신 들린 카스리스 1개, 잃어버린 시간의 대대 1개, 가시 의회 2개
+  - 지하굴: 슬픔의 샘 2개, 일반몹 1개 (도면: SAF-T Ultra Precision Scope)
+  - 보충 줄에 있던 271개 중 212개는 원본 13089 에 들어가서 저절로 빠졌습니다 (반달라 · 늙은 암울잠복자 · 야생왕은 이제 보충 몫 없음)
+
+## 1.2.6 (2026-12-12)
+
+- **Tier tokens → tier pieces by class**: clicking a new-raid Tier 1 token (`Corrupted ... of the Warden/Sentinel/Harbinger`) opens the tier pieces it turns into below it, with class and role (click again to close; list and icon view)
+  - AtlasLoot 13089 shows the tokens and the tier sets (Collections > Tier Sets > Tier 1 Sets) apart without linking them. The pieces are read from AtlasLoot's set table
+  - Groups: Warden = Hunter, Mage, Druid; Sentinel = Paladin, Rogue, Priest; Harbinger = Warrior, Shaman, Warlock. Six set pieces per token
+  - Searching item names for a tier piece finds it under the boss that drops its token (e.g. the mage head under Onyxia)
+  - Tokens are turned in through quests (e.g. the chest token: Loren Ravenlock's `Heart of Flesh, Heart of Stone`)
+- **13 new drops in the new raids' `(Temp) Extra Drops`**: compared AtlasLoot 13089 again with Wowhead Forever, ForeverDungeonJournal 3.0.7 and wowtbc.gg and added the drops neither AtlasLoot nor the extra rows had
+  - Hyjal Summit: Sylvestris Dusksong 2, Ancient of Decay 1, Elder Minderel 3, Kathris the Haunted 1, Time-Lost Battalion 1, Council of Thorns 2
+  - Barrow Deeps: Well of Sorrow 2, trash 1 (Schematic: SAF-T Ultra Precision Scope)
+  - 212 of the 271 extra items are now in AtlasLoot 13089 and dropped out on their own (Bandalar, Old Gloomlurker and The Wild King have no extra share left)
+
+## 1.2.5 (2026-12-11)
+
+- **신규 공격대 `(임시) 보충 드랍`**: 원본 AtlasLoot 13085 가 하이잘 정상 · 지하굴 · 오닉시아의 둥지 드랍표를 채웠습니다. 그래서 보스마다 붙였던 `(임시) 보스` 줄은 원본 보스 줄로 바뀌고, 원본에 아직 없는 아이템만 공격대마다 `(임시) 보충 드랍` 한 줄로 모았습니다
+  - 보스를 누르면 원본 전리품 아래에 그 보스 몫이 `(임시) 보충 드랍` 머리글로 한 번 더 나옵니다 (야생왕처럼 원본에 아직 드랍이 없는 보스 포함)
+  - 와우헤드 Forever(12월 11일 처치 기록), ForeverDungeonJournal 3.0.5, wowtbc.gg 공격대 전리품 표를 합친 목록입니다
+  - 원본이 그 아이템을 올리면 보충 줄에서 저절로 빠지고, 다 올리면 줄이 사라집니다. 옛 AtlasLoot(`준비 중`)에서는 모든 보스가 이 줄에 나옵니다
+- 신규 공격대 보스 21명과 `Hyjal Summit` 한글 이름 (비공식, ForeverDungeonJournal 한글판 이름)
+- 전문기술 재봉 `Stormcloth Set` 한글 이름 `폭풍매듭 세트` (원본 AtlasLoot 13085 에 새로 생긴 세트)
+- **던전 드랍 세트 줄**: 수집품 > 던전 세트에 티어가 아닌 던전 드랍 세트를 세 줄로 모았습니다 (원본은 `기타 세트` 에 방어구 종류별로 섞어 둠). 세트 이름 뒤에 드랍 던전이 붙습니다
+  - `성장 던전 세트`: 데피아즈 가죽(죽음의 폐광), 독사의 은총(통곡의 동굴), 붉은십자군 사슬(붉은십자군 수도원)과 Forever 신규 던전 세트 4개, 레벨 순
+    - 부패치유사의 의복(로데론의 폐허, 천 22~24), 보랏빛 마술사의 예복(달라란, 천 32~35), 크롤도크 전투 장비(크롤도크 보루, 판금 45~46), 데피아즈단 집행자의 의복(알카즈 감옥, 가죽 53~55)
+    - 원본 AtlasLoot 세트 표에 없어서 부위를 따로 적었습니다 (와우헤드 Forever 세트 목록). 한글 이름은 비공식
+  - `스칼로맨스 세트`: 천 · 가죽 · 사슬 · 판금 4개
+  - `60 던전 세트`: 집배원(스트라솔름), 무쇠매듭 전투복(60 던전 여러 곳), 검투사(검은바위 나락), 거미의 입맞춤 · 달렌드의 무기(검은바위 첨탑)
+
+## 1.2.5 (2026-12-11)
+
+- **`(Temp) Extra Drops` for the new raids**: AtlasLoot 13085 now has loot tables for Hyjal Summit, the Barrow Deeps and Onyxia's Lair, so the per-boss `(Temp) boss` rows give way to AtlasLoot's own boss rows. Items AtlasLoot does not list yet are gathered in one `(Temp) Extra Drops` row per raid
+  - Clicking a boss also shows that boss's share under its AtlasLoot loot, headed `(Temp) Extra Drops` (also for bosses AtlasLoot has no loot for yet, such as The Wild King)
+  - Merged from Wowhead Forever (kills up to December 11), ForeverDungeonJournal 3.0.5 and the wowtbc.gg raid loot tables
+  - Items drop out of the row by themselves once AtlasLoot lists them, and the row goes away when nothing is left. With an older AtlasLoot (`Coming Soon`) every boss is in this row
+- Korean names for the 21 new raid bosses and `Hyjal Summit` (unofficial, from ForeverDungeonJournal's Korean names)
+- Korean name for the Tailoring `Stormcloth Set` (new in AtlasLoot 13085)
+- **Dungeon drop set rows**: Collections > Dungeon Sets gathers the non-tier dungeon drop sets in three rows (AtlasLoot mixes them into `Misc Sets` by armor type). Each set name ends with the dungeon it drops in
+  - `Leveling Dungeon Sets`: Defias Leather (Deadmines), Embrace of the Viper (Wailing Caverns), Chain of the Scarlet Crusade (Scarlet Monastery) and the four new Forever dungeon sets, in level order
+    - Ruins of Lordaeron cloth (22-24), City of Dalaran cloth (32-35), Krol'dok Stronghold plate (45-46), Alcaz Prison leather (53-55). AtlasLoot's set table lacks them, so their pieces are listed here (Wowhead Forever item sets)
+  - `Scholomance Sets`: the cloth, leather, mail and plate sets
+  - `Level 60 Dungeon Sets`: The Postmaster (Stratholme), Ironweave Battlesuit (several level 60 dungeons), The Gladiator (Blackrock Depths), Spider's Kiss and Dal'Rend's Arms (Blackrock Spire)
+
+## 1.2.4 (2026-12-10)
+
+- **아이템 필터**: 전리품 칸 오른쪽 위 `필터` 버튼을 누르면 칸 위쪽에 필터 판이 열립니다
+  - `전체 체크` / `전체 해제` / `내 직업` (내 직업이 입고 쓸 수 있는 방어구·무기 종류만)
+  - 부위(머리, 어깨, 한손, 양손 등), 방어구(천·가죽·사슬·판금·방패·성물), 무기(도검·지팡이·활 등), 기타(장비 아님)
+  - 보스 전리품과 `아이템 이름 검색` 결과에 함께 적용되고, 고른 칸은 저장됩니다
+  - 필터가 켜져 있으면 아이콘 보기는 빈칸 없이 당겨서 보여 주고, 버튼과 제목 줄에 숨긴 개수가 나옵니다
+- **신규 공격대 임시 드랍표**: 12월 10일 열린 하이잘 정상 · 지하굴 · 오닉시아의 둥지에 보스마다 `(임시) 보스` 줄을 붙였습니다 (원본 AtlasLoot 은 아직 `준비 중`)
+  - 첫날 와우헤드 처치 기록과 ForeverDungeonJournal 3.0.5 를 합친 목록이라 빠진 아이템이 많습니다. 티어 토큰 / 장비 / 기타 순
+  - 원본 AtlasLoot 에 드랍표가 들어오면 임시 줄은 저절로 사라집니다
+  - `Barrow Deeps` 한글 이름을 `지하굴` 로 바꿨습니다 (예전 비공식 번역 `묘지 심연`)
+
+## 1.2.4 (2026-12-10)
+
+- **Item filter**: the `Filter` button at the top right of the loot column opens a filter panel above the list
+  - `Select all` / `Clear all` / `My class` (only the armor and weapon types your class can use)
+  - Slot (head, shoulder, one-hand, two-hand...), armor (cloth, leather, mail, plate, shield, relics), weapon (swords, staves, bows...), other (not gear)
+  - Applies to boss loot and to `Search items` results; your choice is saved
+  - While it is on, the icon view packs the remaining items without gaps, and the button and title line show how many are hidden
+- **Temporary loot for the new raids**: Hyjal Summit, the Barrow Deeps and Onyxia's Lair (opened December 9/10) get a `(Temp) boss` row per boss (AtlasLoot still shows `Coming Soon`)
+  - Built from first-day Wowhead kill data and ForeverDungeonJournal 3.0.5, so many items are still missing. Tier tokens / gear / other
+  - The temporary rows go away by themselves once AtlasLoot adds real loot tables
+
 ## 1.2.3 (2026-12-08)
 
 - **마법사 두루마리**: 던전 무기에 마법사 두루마리를 쓰면 무엇으로 바뀌는지 보여 주는 줄을 `기타 목록` 에 새로 만들었습니다 (원본 AtlasLoot 던전 페이지에 없는 줄)
