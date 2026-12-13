@@ -2,6 +2,14 @@
 
 새 버전은 이 파일 맨 위에 덧붙입니다. (한글 / English)
 
+## 1.2.9 (2026-12-13)
+
+- **Mini AtlasLoot Compact Quest Plugin 지원**: 던전 화면에 `보스` · `퀘스트` 탭을 더하는 별도 플러그인이 이 창에 붙을 수 있게 했습니다 (플러그인이 없으면 달라지는 것 없음)
+
+## 1.2.9 (2026-12-13)
+
+- **Support for Mini AtlasLoot Compact Quest Plugin**: a separate plugin that adds `Bosses` and `Quests` tabs to the dungeon page can now attach to this window (nothing changes without the plugin)
+
 ## 1.2.8 (2026-12-13)
 
 - **오닉시아의 둥지 `퀘스트 보상`**: `기타 목록` 아래 `퀘스트 보상` 줄에 오닉시아의 머리 퀘스트와 보상 셋(오닉시아 피 부적 · 용사냥꾼의 인장 · 오닉시아 이빨 펜던트, 하나 선택)을 보여 줍니다
