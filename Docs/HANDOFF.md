@@ -234,6 +234,11 @@
 > **AtlasLoot 13094 · 전설 탈드라미르 (2026-12-12 저녁, 1.2.7, 게임 확인 전. 1.2.6 은 토큰 + 13개까지로 이미 배포됨)**: 원본 13094 가 지하굴 전부와 13개 대부분을 올림 → 보충 31개 남음 (하이잘 15칸·오닉시아), 지하굴 보충 줄 없음. 와우헤드 NPC drops 재비교로 아나라 279487 추가 (지하굴 248824 · 오닉시아 249429 는 무두질 재료라 뺌, 야생왕 페이지는 drops 없음). FDJ 3.0.7 그대로, FMB 0.2.82.
 >   전설 탈드라미르(266153): 원본에 없음. `Extra_Legendary.lua` 가 수집품 `LegendarysForever` 와 하이잘 정상(`MountHyjal`, below) 에 같은 줄. 아이템 번호는 와우헤드 가이드 `taldramir-the-whispering-wood-legendary-walkthrough` 의 링크 (단계 266151·266217·266152·271789·266153, 그릇 266144~266150(266148 없음), 도안 266132~266137, 재료 266138~266143). 시작 지팡이 266151 은 Extra_Raids 니투스 보충에도. test24. test21 은 13094 기준으로 다시 고침.
 >   오닉시아 머리 보상 (2026-12-13, 1.2.8, 게임 확인 전. 1.2.7 은 탈드라미르 · 13094 재확인까지로 배포): `Extra_RaidQuests.lua` 가 `OnyxiasLair` 기타 목록 아래 `퀘스트 보상` 줄 (en "Quest Rewards"). 내 진영 머리 퀘스트(7495 볼바르 / 7490 스랄) 머리글 + 머리(18423/18422) + `보상 (하나 선택)` 18406·18403·18404. 보상은 와우헤드 Forever 퀘스트 7496 (플레이어 댓글로 확인) · ForeverDungeonLoot · NeedRoll · 원본 Token.lua 가 같음. 원본 DUNGEON_QUESTS 에는 공격대가 없음. 원본 페이지에 보상이 들어오면 줄이 사라짐. 다른 공격대 퀘스트 보상도 이 파일 `RAIDS` 표에 더하면 됨. test25.
+>   쿠엘세라 (2026-12-15, 사용자 요청 "쿠엘세라가 없네", 1.2.11 (1.2.10 은 이미 배포됨), 게임 확인 전): 원본 DM_BOOKS 는 `--{ 16, 18348 }` 로 막아 두고 Token.lua `[18401] = { 18348 }` (책 클릭)으로만 보여 줌. 우리는 Token 표를 안 읽어서 화면·검색 어디에도 없었음.
+>   (1) `Data.BOOK_TOKENS` (Data.lua, 티어 토큰 옆): 혈투의 전장 책 10권 → 얻는 아이템 (Token.lua 도서 줄 그대로). `Data.IsToken(e)` 가 티어 토큰 + 책, `noToken` 줄은 제외. 펼침·검색·툴팁(`HELP_BOOK`)은 티어 토큰과 같은 길.
+>   (2) `Extra_RaidQuests.lua` 의 `RAIDS.OnyxiasLair` 를 묶음 목록으로: 머리 퀘스트 묶음 + 쿠엘세라 묶음 (7509 "The Forging of Quel'Serrar", 시작 18401 `noToken`, 라이드로스, 보상 18348, 진영 없음). 원본 페이지에 묶음 보상이 들어오면 그 묶음만 사라짐. test25.
+>   미니맵 버튼 정리 (2026-12-14, 1.2.10, 게임 확인 전): 왼쪽 = 창, 오른쪽 = 설정, Shift+클릭 = 원본 창. 원본 미니맵 버튼 숨기기 `db.hideOriginalIcon` (`ns.SetOriginalIconHidden`, 설정 창 줄) 기본 켜짐 = 사용자 결정 (버튼이 너무 많아서). LibDBIcon 이 PLAYER_LOGIN 에 버튼을 다 보이게 하므로 PLAYER_ENTERING_WORLD 에서 `Icon:Hide("AtlasLoot")`. 원본 저장값(global.minimap)은 안 건드림, 되돌릴 때 `Refresh` 로 원본 설정대로. 업데이트할 때 우리 버튼이 꺼져 있던 사람은 처음 값이 꺼짐. test26.
+>   미구현 세트 (2026-12-14, 1.2.10, 게임 확인 전): `Extra_Unreleased.lua` 가 `Data.AddPage` 로 `세트` 묶음 끝에 한 칸. 클래식 티어 1~3 은 원본이 `TierSets.items` 를 Forever 티어 1 로 바꿔서 안 보이던 것 (세트 번호는 원본 data.lua). 원본 `ZGSetsForever` · `AQSetsForever` 는 page.replaces 로 목록에서 뺌 (AQ40 = 티어 2.5 같은 세트 번호라 한 줄, 진영 구분 없이 9직업). 공개될 때: 티어는 원본 티어 세트 페이지에 올라오면 저절로 빠짐, 줄구룹·안퀴라즈는 파일의 줄과 `replaces` 를 손으로 지울 것. 원본 기타 세트 안의 줄구룹 제작 세트 5개(421·442·441·443·444)도 사용자 결정으로 옮김 (page.takes = 원본 칸에서 그 세트 줄만 빼기, 빈칸은 당김). 공개될 때 takes 도 지울 것. test27. 원본 13099 에서 확인.
 > **AtlasLoot 13046 (2026-12-03 업데이트) 뒤 실패하는 테스트**: test4(기타 목록 묶음 없음), test5(퀘스트 아이콘 붙은 탭 이름 9개), test7(NPC 14371 셴드랄라 배급원이 보스로), test11(공용 열쇠 목록이 없어짐). 이번 변경 전에도 같음, 따로 고칠 것.
 
 1. **탭 추가**: 던전·공격대 / 전문기술 / 평판 / PvP / 수집품
@@ -249,7 +254,7 @@
 - 원본 AtlasLoot Continued 는 GPL v2 (Okrah, Lag). `Dict.lua` 한글 이름 대부분이 원본 koKR 번역에서 왔으므로 이 애드온도 GPL v2.
 - 배포 폴더 `MiniAtlasLootCompact/` 안에 `LICENSE`(원본과 같은 GPL v2 전문), `README.md`(필요 조건, 비공식 표시, 출처) 포함. 저장소 루트에도 `LICENSE`.
 - toc: `X-License`, `X-Credits`, `X-Tested-With: AtlasLoot Continued 3.7.0 (13014)`, Notes 에 "비공식 · 원작자와 관계없음".
-- 화면 안에서도: 제목줄 오른쪽 위 `AtlasLoot 원본` 버튼(툴팁에 출처), 미니맵 오른쪽 클릭 = 원본 창. `tests/test4.py` 8번이 확인.
+- 화면 안에서도: 제목줄 오른쪽 위 `AtlasLoot 원본` 버튼(툴팁에 출처), 미니맵 Shift + 클릭 = 원본 창 (1.2.10 부터, 오른쪽 클릭은 설정). `tests/test4.py` 8번이 확인.
 - AtlasLoot 업데이트 후 동작 확인하면 toc `X-Tested-With` 와 README 의 확인 버전을 같이 올릴 것.
 - 배포 페이지에도 "AtlasLoot Continued 필요", "비공식", 출처를 적는다. 원작자에게 알리는 것은 사용자 판단.
 

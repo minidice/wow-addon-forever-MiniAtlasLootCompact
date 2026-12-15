@@ -156,11 +156,14 @@ local function isVisible(c, avail)
 end
 
 -- ---------------------------------------------------------------------------
--- 원본에 없는 왼쪽 칸 페이지. 다른 파일이 Data.AddPage 로 등록한다 (지금은 없음. 예전 Extra_Commerce.lua 는 원본이 페이지를 넣어 지움).
+-- 원본에 없는 왼쪽 칸 페이지. 다른 파일이 Data.AddPage 로 등록한다 (지금은 Extra_Unreleased.lua).
 -- 등록한 파일만 지우면 페이지도 사라진다.
 --   page = { key = "__page:...", en = 문자열|함수, name = 문자열|함수 (화면 이름), group = 원본 묶음 영어 이름
 --            (그 묶음 끝에, 없으면 맨 아래 새 묶음), isNew = bool,
+--            with = 원본 칸 키 (그 칸이 있는 묶음 끝에. group 보다 먼저), replaces = { [원본 칸 키] = true } (그 칸의 세트가 모두 이 페이지에 있으면 목록에서 뺀다),
+--            takes = { [원본 칸 키] = { [세트 번호] = true } } (그 칸에서 이 세트 줄만 뺀다),
 --            rows = 함수 -> { { en =, kr =, items = { { itemID =, note = 아이템 줄 아래 글, made = 만드는 아이템 }, ... } }, ... } }
+--                   items 대신 sets = { { 칸 번호, 세트 번호, 묶음 번호, 역할/던전 }, ... } (Data.EXTRA 와 같은 모양)
 -- ---------------------------------------------------------------------------
 Data.PAGES = {}
 function Data.AddPage(module, page)
@@ -187,6 +190,38 @@ local function pageRows(p)
 	return rows
 end
 
+-- 원본 칸 c 에 있는 세트 번호 { [세트 번호] = true } (모든 줄, 모든 난이도)
+function Data.SetsOfContent(c)
+	local out = {}
+	for _, b in ipairs(type(c) == "table" and c.items or {}) do
+		for d, rows in pairs(type(b) == "table" and b or {}) do
+			if type(d) == "number" and type(rows) == "table" then
+				for _, e in ipairs(rows) do
+					if type(e) == "table" and type(e[2]) == "number" then out[e[2]] = true end
+				end
+			end
+		end
+	end
+	return out
+end
+
+-- 등록한 페이지가 이 원본 칸을 대신하는지. 원본 칸에 그 페이지에 없는 세트가 생기면 다시 보여 준다
+local function replaced(self, key, c)
+	for _, p in ipairs(Data.PAGES[self.MODULE] or {}) do
+		if p.replaces and p.replaces[key] then
+			local have = {}
+			for _, r in ipairs(pageRows(p)) do
+				for _, s in ipairs(r.sets or {}) do have[s[2]] = true end
+			end
+			for id in pairs(Data.SetsOfContent(c)) do
+				if not have[id] then return false end
+			end
+			return true
+		end
+	end
+	return false
+end
+
 -- 맨 아래 공용 목록 줄의 키 앞부분, 탭(모듈)마다 찾은 공용 목록, 가운데 칸 한 줄 만들기 (아래에서 정의)
 local SHARED_PREFIX = "__shared:"
 local sharedByModule = {}
@@ -207,7 +242,7 @@ function Data:BuildContentList()
 		local c = storage[key]
 		-- 클래식 페이지와 그 Forever 복사본("Darkmoon" / "DarkmoonForever")이 둘 다 보이면 Forever 쪽만 둔다
 		local twin = storage[key.."Forever"]
-		if isVisible(c, avail) and not isVisible(twin, avail) then
+		if isVisible(c, avail) and not isVisible(twin, avail) and not replaced(self, key, c) then
 			local typ, typIndex = contentType(c)
 			if not groups[typ] then
 				groups[typ] = {}
@@ -343,6 +378,9 @@ function Data:BuildContentList()
 		-- 페이지 하나가 잘못돼도 나머지 목록은 그대로 (그 페이지만 뺀다)
 		if okE and type(en) == "string" then
 			local typ = p.group or "Added pages"
+			for _, t in ipairs(p.with and groupOrder or {}) do
+				for _, d in ipairs(groups[t]) do if d.key == p.with then typ = t end end
+			end
 			if not groups[typ] then
 				groups[typ] = {}
 				tinsert(groupOrder, typ)
@@ -583,12 +621,37 @@ Data.TIER_TOKENS = {
 	[279037] = { 5, 1 }, [279038] = { 5, 2 }, [279039] = { 5, 3 }, -- Leggings (드랍 보스 아직 모름)
 	[279040] = { 6, 1 }, [279041] = { 6, 2 }, [279042] = { 6, 3 }, -- Boots (추적자 스틸윈드)
 }
+-- 혈투의 전장 "도서" 목록의 책: 누르면 책으로 얻는 아이템 (원본 Token.lua 의 도서 줄과 같다).
+-- 원본 도서 목록은 쿠엘세라 칸을 막아 두고 포로르의 용 사냥 개론을 눌러야 보여 주는데, 우리는 원본 Token 표를 읽지 않는다.
+--   [책] = { 얻는 아이템, 직업 (L.CLASS 키) 또는 설명 (L 키) }
+Data.BOOK_TOKENS = {
+	[18401] = { 18348, "BOOK_QUELSERRAR" }, -- Foror's Compendium of Dragon Slaying → Quel'Serrar (오닉시아의 둥지에서 벼린다)
+	[18362] = { 18469, "PRIEST" },  -- Holy Bologna
+	[18358] = { 18468, "MAGE" },    -- The Arcanist's Cookbook
+	[18360] = { 18467, "WARLOCK" }, -- Harnessing Shadows
+	[18356] = { 18465, "ROGUE" },   -- Garona: A Study on Stealth and Treachery
+	[18364] = { 18470, "DRUID" },   -- The Emerald Dream
+	[18361] = { 18473, "HUNTER" },  -- The Greatest Race of Hunters
+	[18363] = { 18471, "SHAMAN" },  -- Frost Shock and You
+	[18359] = { 18472, "PALADIN" }, -- The Light and How to Swing It
+	[18357] = { 18466, "WARRIOR" }, -- Codex of Defense
+}
 function Data.TokenKey(itemID) return "tok"..itemID end
+-- 눌러서 아래에 아이템을 펼치는 줄 (티어 토큰, 혈투의 전장 책). e = 줄 (아이템 번호만 줘도 된다).
+-- noToken 줄은 펼치지 않는다 (퀘스트 시작 아이템으로 넣은 책: 얻는 아이템이 바로 아래 보상에 있다)
+function Data.IsToken(e)
+	local id = type(e) == "table" and e.itemID or e
+	if type(e) == "table" and e.noToken then return false end
+	return id ~= nil and (Data.TIER_TOKENS[id] or Data.BOOK_TOKENS[id]) ~= nil
+end
 -- 토큰이면 { { itemID =, note = "직업 · 역할" }, ... } (원본 세트 표에 없으면 빠진다), 아니면 nil
 function Data.TokenPieces(itemID)
+	local L = ns.L
+	local b = itemID and Data.BOOK_TOKENS[itemID]
+	if b then return { { itemID = b[1], note = L.CLASS[b[2]] or L[b[2]] } } end
 	local t = itemID and Data.TIER_TOKENS[itemID]
 	if not t then return nil end
-	local L, out = ns.L, {}
+	local out = {}
 	for _, s in ipairs(TIER1_SETS[t[2]]) do
 		local id = Data.SetItems(s[2])[t[1]]
 		if id then out[#out + 1] = { itemID = id, note = L.CLASS[s[1]]..(s[3] and (" · "..L.ROLE[s[3]]) or "") } end
@@ -762,9 +825,12 @@ function Data:BuildItemList(key, bossIndex, npcID, diff)
 		if not r then return nil, "no boss" end
 		-- 원본 배치 규칙에 맞춰 30칸(왼쪽 15, 오른쪽 15)씩 다음 페이지로: index = 페이지 * 100 + 칸
 		local list = {}
+		for _, s in ipairs(r.sets or {}) do
+			tinsert(list, setEntry(s[2], s[1], s[3], s[4] and (ns.L.ROLE[s[4]] or ns.L.SET_PLACE[s[4]])))
+		end
 		for n, it in ipairs(r.items or {}) do
 			local idx = math.floor((n - 1) / 30) * 100 + (n - 1) % 30 + 1
-			tinsert(list, { itemID = it.itemID, index = idx, note = it.note, made = it.made or recipeMade(it.itemID) })
+			tinsert(list, { itemID = it.itemID, index = idx, note = it.note, noToken = it.noToken, made = it.made or recipeMade(it.itemID) })
 		end
 		return list
 	end
@@ -781,7 +847,7 @@ function Data:BuildItemList(key, bossIndex, npcID, diff)
 			if it.header then
 				tinsert(list, { header = true, text = it.text, en = it.en, icon = it.icon, section = it.section, flat = true })
 			else
-				tinsert(list, { itemID = it.itemID, note = it.note, made = recipeMade(it.itemID), flat = true })
+				tinsert(list, { itemID = it.itemID, note = it.note, noToken = it.noToken, made = recipeMade(it.itemID), flat = true })
 			end
 		end
 		return list
@@ -822,8 +888,15 @@ function Data:BuildItemList(key, bossIndex, npcID, diff)
 			sub = call("Profession", "GetSpellDescriptionWithRank", spellID, true),
 		})
 	end
+	-- 등록한 페이지로 옮긴 세트(page.takes)는 빼고, 같은 열의 아래 줄을 그만큼 올린다 (아이콘 보기에 빈 줄이 안 남게)
+	local taken, gone = {}, {}
+	for _, pg in ipairs(Data.PAGES[self.MODULE] or {}) do
+		for id in pairs(pg.takes and pg.takes[key] or {}) do taken[id] = true end
+	end
 	local function addSet(setID, index)
-		tinsert(list, setEntry(setID, index))
+		local col = math.floor(index / 100) * 2 + (index % 100 > 15 and 1 or 0)
+		if taken[setID] then gone[col] = (gone[col] or 0) + 1 return end
+		tinsert(list, setEntry(setID, index - (gone[col] or 0)))
 	end
 
 	for _, e in ipairs(rows) do
@@ -902,7 +975,7 @@ function Data:BuildItemList(key, bossIndex, npcID, diff)
 						head = { header = true, text = it.text, en = it.en, icon = it.icon, tail = true }
 					elseif not own[it.itemID] then
 						if head then tinsert(part, head) head = nil end
-						tinsert(part, { itemID = it.itemID, note = it.note, made = recipeMade(it.itemID), tail = true })
+						tinsert(part, { itemID = it.itemID, note = it.note, noToken = it.noToken, made = recipeMade(it.itemID), tail = true })
 					end
 				end
 				if #part > 0 then
@@ -931,7 +1004,7 @@ local function children(e, open, noMade)
 		end
 	end
 	-- 펼친 티어 토큰: 직업별 티어 부위 (부위 아래에 직업 · 역할)
-	if e.itemID and not e.piece and not e.spellID and open and open[Data.TokenKey(e.itemID)] then
+	if e.itemID and not e.piece and not e.spellID and not e.noToken and open and open[Data.TokenKey(e.itemID)] then
 		for _, p in ipairs(Data.TokenPieces(e.itemID) or {}) do
 			local c = { itemID = p.itemID, piece = true, ofSet = Data.TokenKey(e.itemID), note = p.note }
 			if not Data.PieceFilter or Data.PieceFilter(c) then tinsert(out, c) end
@@ -1118,7 +1191,7 @@ function Data:GetSearchIndex()
 							elseif e.itemID then
 								add(e, "i"..e.itemID)
 								-- 티어 토큰: 바꿀 수 있는 티어 부위 이름으로도 찾는다 (그 보스 아래에 직업 · 역할과 함께)
-								for _, p in ipairs(Data.TokenPieces(e.itemID) or {}) do
+								for _, p in ipairs(not e.noToken and Data.TokenPieces(e.itemID) or {}) do
 									add({ itemID = p.itemID, note = p.note, ofToken = e.itemID }, "i"..p.itemID)
 								end
 							end

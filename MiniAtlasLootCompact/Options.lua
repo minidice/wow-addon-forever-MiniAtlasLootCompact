@@ -1,4 +1,4 @@
--- 설정 창: 창 모양, 아이템 툴팁 (Compact / 기본), 던전 공용 도안 규칙 보기, 미니맵 버튼, 창 크기, 창 위치.
+-- 설정 창: 창 모양, 아이템 툴팁 (Compact / 기본), 던전 공용 도안 규칙 보기, 미니맵 버튼, 원본 미니맵 버튼 숨기기, 창 크기, 창 위치.
 -- 큰 창의 "설정" 버튼이나 /alk 설정 (/alk options) 으로 연다. 바꾸면 바로 저장된다 (창 모양만 /reload 후).
 -- 줄마다: 왼쪽 이름, 오른쪽 버튼들 (고른 쪽이 눌린 모양, UI.Button 의 SetOn).
 local _, ns = ...
@@ -81,7 +81,7 @@ end
 function Options.RulesFrame() return rules end
 
 local function Build()
-	local rows = 6
+	local rows = 7
 	win = UI.Window("MiniAtlasLootCompactOptions", W, 0, L.OPTIONS_TITLE, 30) -- 단순 모양의 제목 띠는 30px
 	local Y = win.top or 0
 	win:SetSize(W, 54 + Y + rows * ROW + 46)
@@ -119,6 +119,12 @@ local function Build()
 	Row(win, y, L.OPT_MINIMAP, {
 		{ L.OPT_ON, function() ns.SetMinimapShown(true) end, function() return not (db().minimap and db().minimap.hide) end },
 		{ L.OPT_OFF, function() ns.SetMinimapShown(false) end, function() return db().minimap and db().minimap.hide end },
+	})
+	y = y - ROW
+	-- 원본 AtlasLoot 미니맵 버튼
+	Row(win, y, L.OPT_ORIG_ICON, {
+		{ L.OPT_HIDE, function() ns.SetOriginalIconHidden(true) end, function() return db().hideOriginalIcon end },
+		{ L.OPT_SHOW, function() ns.SetOriginalIconHidden(false) end, function() return not db().hideOriginalIcon end },
 	})
 	y = y - ROW
 	-- 창 크기: 1.00 [-] [+]

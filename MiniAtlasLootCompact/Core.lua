@@ -19,6 +19,7 @@ end
 
 local DEFAULTS = {
 	minimap = { hide = false, minimapPos = 200 },
+	-- hideOriginalIcon: 원본 AtlasLoot 미니맵 버튼 숨기기. 처음 값은 boot 에서 정한다 (보통 켜짐)
 	scale = 1,
 	itemView = "icon", -- "icon" (2열 x 15행) | "list" (한 줄)
 	sourceTip = true, -- 아이템 툴팁 모양: true = Compact (출처 줄 한글, 던전 공용 도안 "보스 공용" 한 줄), false = 기본 (SourceTip.lua)
@@ -343,7 +344,7 @@ local function ItemButtonScripts(btn)
 			GameTooltip:AddLine(" ")
 			if d.madeBy then GameTooltip:AddLine(L.MADE_TT) end
 			if self.isCell and d.made and RecipePopupLib() then GameTooltip:AddLine(L.HELP_RECIPE) end
-			if not d.piece and Data.TIER_TOKENS[d.itemID] then GameTooltip:AddLine(L.HELP_TOKEN) end
+			if not d.piece and Data.IsToken(d) then GameTooltip:AddLine(Data.TIER_TOKENS[d.itemID] and L.HELP_TOKEN or L.HELP_BOOK) end
 			GameTooltip:AddLine(L.HELP_ITEM)
 		end
 		GameTooltip:Show()
@@ -372,8 +373,8 @@ local function ItemButtonScripts(btn)
 			return
 		end
 		if not d.itemID then return end
-		-- 티어 토큰: 그냥 누르면 직업별 티어 부위를 펼치고 접는다 (Shift/Ctrl 은 아이템 그대로)
-		if not d.piece and Data.TIER_TOKENS[d.itemID] and mouseButton ~= "RightButton"
+		-- 티어 토큰, 혈투의 전장 책: 그냥 누르면 아래 아이템을 펼치고 접는다 (Shift/Ctrl 은 아이템 그대로)
+		if not d.piece and Data.IsToken(d) and mouseButton ~= "RightButton"
 			and not (IsShiftKeyDown and IsShiftKeyDown()) and not (IsControlKeyDown and IsControlKeyDown()) then
 			ns.ToggleSet(Data.TokenKey(d.itemID))
 			return
@@ -425,7 +426,7 @@ local function FillItem(cell, d)
 	cell.icon:SetTexture(texture or (GetItemIcon and GetItemIcon(d.itemID)) or 134400)
 	if name then
 		local r, g, b = QualityColor(quality)
-		if not d.piece and Data.TIER_TOKENS[d.itemID] then -- 티어 토큰: 세트처럼 [+]/[-]
+		if not d.piece and Data.IsToken(d) then -- 티어 토큰, 혈투의 전장 책: 세트처럼 [+]/[-]
 			local open = search and search.open or state.openSets
 			name = (open[Data.TokenKey(d.itemID)] and L.SET_CLOSE or L.SET_OPEN).." "..name
 		end
@@ -1381,12 +1382,15 @@ local function SetupMinimap()
 		text = L.TITLE,
 		icon = "Interface\\Icons\\INV_Misc_Book_09",
 		OnClick = function(_, button)
-			if button == "RightButton" then ns.OpenOriginal() else ns.Toggle() end
+			if IsShiftKeyDown and IsShiftKeyDown() then ns.OpenOriginal()
+			elseif button == "RightButton" then ns.Options.Toggle()
+			else ns.Toggle() end
 		end,
 		OnTooltipShow = function(tt)
 			tt:AddLine("|cffffd100"..L.TITLE.."|r")
 			tt:AddLine(L.MM_LEFT)
 			tt:AddLine(L.MM_RIGHT)
+			tt:AddLine(L.MM_SHIFT)
 			tt:AddLine(L.MM_DRAG)
 		end,
 	})
@@ -1402,6 +1406,15 @@ function ns.SetMinimapShown(show)
 	if db.minimap.hide then ns.MinimapIcon:Hide("MiniAtlasLootCompact") else ns.MinimapIcon:Show("MiniAtlasLootCompact") end
 end
 local function ToggleMinimap() ns.SetMinimapShown() end
+
+-- 원본 AtlasLoot 미니맵 버튼 숨기기 (db.hideOriginalIcon). 화면에서만 숨기고 원본 저장값은 건드리지 않는다.
+-- 다시 보일 때는 원본 설정대로 (원본에서 /al mmb 로 껐으면 그대로 숨김).
+function ns.SetOriginalIconHidden(hide)
+	db.hideOriginalIcon = hide and true or false
+	local Icon = ns.MinimapIcon
+	if not Icon then return end
+	if db.hideOriginalIcon then Icon:Hide("AtlasLoot") else Icon:Refresh("AtlasLoot") end
+end
 
 -- 창 크기 (0.5 ~ 2), 창 위치 초기화, 창 모양 ("native" | "flat", /reload 후 적용)
 function ns.SetScale(s)
@@ -1436,12 +1449,21 @@ end
 
 local boot = CreateFrame("Frame")
 boot:RegisterEvent("ADDON_LOADED")
-boot:SetScript("OnEvent", function(self, _, name)
+boot:SetScript("OnEvent", function(self, event, name)
+	if event == "PLAYER_ENTERING_WORLD" then
+		self:UnregisterEvent("PLAYER_ENTERING_WORLD")
+		if db.hideOriginalIcon then ns.SetOriginalIconHidden(true) end
+		return
+	end
 	if name ~= ADDON then return end
 	self:UnregisterEvent("ADDON_LOADED")
+	-- LibDBIcon 이 PLAYER_LOGIN 에 버튼을 모두 보이게 하므로 그 다음에 숨긴다
+	self:RegisterEvent("PLAYER_ENTERING_WORLD")
 	MiniAtlasLootCompactDB = MiniAtlasLootCompactDB or {}
 	db = MiniAtlasLootCompactDB
 	CopyDefaults(db, DEFAULTS)
+	-- 처음 한 번: 숨기기 켜짐. 우리 버튼을 이미 꺼 둔 사람은 버튼이 하나도 안 남으므로 원본을 그대로 둔다
+	if db.hideOriginalIcon == nil then db.hideOriginalIcon = not db.minimap.hide end
 	Filter.Init(db.filter)
 	UI.skin = db.skin == "flat" and "flat" or "native"
 	SetupMinimap()

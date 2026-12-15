@@ -2,6 +2,44 @@
 
 새 버전은 이 파일 맨 위에 덧붙입니다. (한글 / English)
 
+## 1.2.11 (2026-12-16)
+
+- **혈투의 전장 `도서` 연결 수정**: 원본 AtlasLoot 처럼 책을 누르면 그 책으로 얻는 아이템이 아래에 펼쳐집니다. 이 연결이 빠져 있어서 책으로만 얻는 아이템이 화면에도 검색에도 나오지 않았습니다
+  - `포로르의 용 사냥 개론` → 쿠엘세라
+  - 직업 책 아홉 권 → 그 직업 보상
+  - 펼쳐지는 아이템은 검색에서도 찾을 수 있습니다
+- **오닉시아의 둥지 `퀘스트 보상`**: `쿠엘세라 벼리기` (책 → 혈투의 전장 라이드로스 → 보상 쿠엘세라)를 더했습니다. 오닉시아에서 칼날을 벼리는 퀘스트라 여기에도 둡니다. 진영과 상관없이 나옵니다
+
+## 1.2.11 (2026-12-16)
+
+- **Fixed the Dire Maul `Books` links**: as in the original AtlasLoot, clicking a book now shows what it gives under it. The link was missing, so items you only get from a book were in neither the window nor search
+  - `Foror's Compendium of Dragon Slaying` → Quel'Serrar
+  - The nine class books → their class reward
+  - These items now turn up in search too
+- **Onyxia's Lair `Quest Rewards`**: added `The Forging of Quel'Serrar` (the book → Lydros in Dire Maul → Quel'Serrar). The blade is forged at Onyxia, so it is listed here too, for both factions
+
+## 1.2.10 (2026-12-14)
+
+- **수집품 `미구현 세트`**: 아직 Forever 에 공개되지 않은 세트를 `세트` 묶음 맨 아래 한 칸에 모았습니다
+  - 클래식 티어 1(화산 심장부) · 티어 2(검은날개 둥지) · 티어 2.5(안퀴라즈 사원) · 티어 3(낙스라마스), 안퀴라즈 폐허 세트, 줄구룹 세트, 줄구룹 제작 세트
+  - 따로 있던 `줄구룹 세트` · `안퀴라즈 세트` 칸과 `기타 세트` 에 섞여 있던 줄구룹 제작 세트 다섯 개를 이 안으로 옮겼습니다. 안퀴라즈 사원(40인) 세트는 티어 2.5 와 같은 세트라 한 줄로 합쳤습니다
+  - `티어 세트` · `던전 세트` 는 그대로입니다
+- **미니맵 버튼을 하나로**: 원본 AtlasLoot 의 미니맵 버튼을 숨깁니다 (기본 켜짐). 설정 창의 `AtlasLoot 원본 미니맵 버튼` 줄에서 `보이기` 로 되돌릴 수 있습니다
+  - 화면에서만 숨기고 원본 AtlasLoot 의 설정은 바꾸지 않습니다
+  - 이 애드온의 미니맵 버튼을 이미 꺼 둔 경우에는 원본 버튼을 그대로 둡니다
+- **미니맵 버튼 클릭**: 왼쪽 클릭 = 창, 오른쪽 클릭 = 설정, Shift + 클릭 = AtlasLoot 원본 창 (전에는 오른쪽 클릭이 원본 창)
+
+## 1.2.10 (2026-12-14)
+
+- **`Unreleased Sets` in Collections**: sets that are not out on Forever yet now share one entry at the bottom of the `Sets` group
+  - Classic Tier 1 (Molten Core), Tier 2 (Blackwing Lair), Tier 2.5 (Temple of Ahn'Qiraj), Tier 3 (Naxxramas), Ruins of Ahn'Qiraj, Zul'Gurub and crafted Zul'Gurub sets
+  - The separate `Zul'Gurub Sets` and `Ahn'Qiraj Sets` entries and the five crafted Zul'Gurub sets from `Misc Sets` moved in here. The Temple of Ahn'Qiraj (40-player) sets are the Tier 2.5 sets, so they are one row
+  - `Tier Sets` and `Dungeon Sets` are unchanged
+- **One minimap button**: the original AtlasLoot minimap button is now hidden (on by default). Bring it back with `Show` in the `Original AtlasLoot minimap button` row of the options
+  - It is only hidden on screen; AtlasLoot's own settings are not changed
+  - If you had already turned off this addon's minimap button, the original one stays
+- **Minimap button clicks**: left click = window, right click = options, Shift-click = original AtlasLoot window (right click used to open the original window)
+
 ## 1.2.9 (2026-12-13)
 
 - **Mini AtlasLoot Compact Quest Plugin 지원**: 던전 화면에 `보스` · `퀘스트` 탭을 더하는 별도 플러그인이 이 창에 붙을 수 있게 했습니다 (플러그인이 없으면 달라지는 것 없음)

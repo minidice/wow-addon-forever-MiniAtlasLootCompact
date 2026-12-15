@@ -49,8 +49,9 @@ AtlasLoot Continued 의 전리품 데이터를 그대로 읽어서, **모든 던
 - **던전 세트 2 (Forever)**: 수집품 > 던전 세트에 Forever 티어 0.5 세트를 직업·역할별(근접/방어/치유/주문)로 (예: 성령의 철권). 원본은 Forever 에서 이 세트를 보여 주지 않습니다.
 - **티어 토큰 → 티어 부위**: 신규 공격대 티어 1 토큰을 누르면 바꿀 수 있는 직업별 티어 부위가 아래에 펼쳐집니다. 원본은 토큰과 세트를 잇지 않습니다
 - **전설 탈드라미르**: Forever 첫 전설 치유 지팡이를 수집품 > 전설 아이템과 하이잘 정상에 `전설: 탈드라미르` 줄로 보여 줍니다 (진행 단계, 의식 그릇 6개와 도안 · 희귀 재료, 와우헤드 가이드 기준)
-- **오닉시아 머리 보상**: 오닉시아의 둥지 `기타 목록` 아래 `퀘스트 보상` 줄에 오닉시아의 머리 퀘스트(내 진영)와 보상 셋
+- **오닉시아 머리 보상 · 쿠엘세라**: 오닉시아의 둥지 `기타 목록` 아래 `퀘스트 보상` 줄에 오닉시아의 머리 퀘스트(내 진영)와 보상 셋, 쿠엘세라 벼리기. 혈투의 전장 `도서`의 책을 누르면 책으로 얻는 아이템(쿠엘세라, 직업 보상)
 - **던전 드랍 세트**: 수집품 > 던전 세트에 `성장 던전 세트` · `스칼로맨스 세트` · `60 던전 세트` 세 줄. 데피아즈 가죽, 스칼로맨스 네 세트, 검투사 같은 티어 아닌 세트를 드랍 던전과 함께, 원본에 없는 Forever 신규 던전 세트(로데론의 폐허, 달라란, 크롤도크 보루, 알카즈 감옥)도
+- **미구현 세트**: 아직 Forever 에 공개되지 않은 세트(클래식 티어 1·2·2.5·3, 안퀴라즈 폐허, 줄구룹)는 수집품 > `미구현 세트` 한 칸에 따로 모았습니다
 - **도안 결과물**: 제작 주문과 도안 아이템 바로 아래 줄에 만들어지는 아이템이 나오고, Shift+클릭으로 링크할 수 있습니다.
 - **던전·보스 검색**: 보스 이름으로 찾으면 던전 아래에 그 보스 줄이 나오고, 누르면 바로 그 보스로 갑니다.
 - **아이템 이름 검색**: 지금 탭 전체에서 아이템을 찾아 `던전 › 보스` 별로 보여 줍니다.
@@ -76,9 +77,9 @@ AtlasLoot Continued 의 전리품 데이터를 그대로 읽어서, **모든 던
 | `/alk 검수` | 보스·던전 한글 이름을 게임 이름과 비교 (한국어 클라이언트, 인스턴스 밖) |
 | `/alk 툴팁` | 아이템 툴팁 모양 바꾸기 (Compact / 기본) |
 | `/alk 스킨` | 창 모양 바꾸기: 와우 기본 창 / 단순한 색 상자 (`/reload` 후 적용) |
-| `/alk 설정` | 설정 창 (창 모양, 툴팁, 던전 공용 도안 규칙 보기, 미니맵 버튼, 창 크기·위치). 창의 `설정` 버튼과 같음 |
+| `/alk 설정` | 설정 창 (창 모양, 툴팁, 던전 공용 도안 규칙 보기, 미니맵 버튼, 원본 미니맵 버튼 숨기기, 창 크기·위치). 창의 `설정` 버튼과 같음 |
 
-미니맵 버튼: 왼쪽 클릭 = 창, 오른쪽 클릭 = 원본 AtlasLoot 창.
+미니맵 버튼: 왼쪽 클릭 = 창, 오른쪽 클릭 = 설정, Shift + 클릭 = 원본 AtlasLoot 창. 원본 AtlasLoot 의 미니맵 버튼은 기본으로 숨깁니다 (설정 창에서 `보이기`).
 
 ## 설치
 
@@ -142,8 +143,9 @@ because they have no Korean translation yet. This addon shows those names **in K
 - **Dungeon Set 2 (Forever)**: Collections > Dungeon Sets lists the Forever Tier 0.5 sets per class and role (melee/tank/healer/caster), e.g. Soulforge Fists. AtlasLoot does not show these sets on Forever.
 - **Tier tokens → tier pieces**: click a new-raid Tier 1 token to see the tier pieces it turns into, by class. AtlasLoot does not link tokens to sets
 - **Legendary Taldramir**: Forever's first legendary healing staff in a `Legendary: Taldramir` row under Collections > Legendarys and Hyjal Summit (stages, the six ritual vessels with recipes and rare reagents, from the Wowhead guide)
-- **Head of Onyxia rewards**: a `Quest Rewards` row under `Other` in Onyxia's Lair with your faction's Head of Onyxia quest and its three rewards
+- **Head of Onyxia rewards, Quel'Serrar**: a `Quest Rewards` row under `Other` in Onyxia's Lair with your faction's Head of Onyxia quest and its three rewards, and The Forging of Quel'Serrar. Click a Dire Maul `Books` book to show what it gives (Quel'Serrar, class rewards)
 - **Dungeon drop sets**: three rows on Collections > Dungeon Sets (`Leveling Dungeon Sets`, `Scholomance Sets`, `Level 60 Dungeon Sets`) list non-tier sets such as Defias Leather, the four Scholomance sets and The Gladiator with the dungeon they drop in, plus the new Forever dungeon sets AtlasLoot lacks (Ruins of Lordaeron, City of Dalaran, Krol'dok Stronghold, Alcaz Prison)
+- **Unreleased sets**: sets not out on Forever yet (Classic Tier 1, 2, 2.5 and 3, Ruins of Ahn'Qiraj, Zul'Gurub) are kept apart under Collections > `Unreleased Sets`
 - **Crafted results**: recipes and recipe items show the item they create on the line below, linkable with Shift+click.
 - **Dungeon and boss search**: a matching boss appears under its dungeon; click it to jump there.
 - **Item name search**: searches the whole current tab and groups results by `Dungeon › Boss`.
@@ -169,9 +171,9 @@ because they have no Korean translation yet. This addon shows those names **in K
 | `/alk check` (or `/alk 검수`) | Compare the Korean boss and dungeon names with the game's names (Korean client only, outside instances) |
 | `/alk tooltip` (or `/alk 툴팁`) | Switch the tooltip style (Compact / Default) |
 | `/alk skin` (or `/alk 스킨`) | Switch the window look: WoW style / flat (after `/reload`) |
-| `/alk options` (or `/alk 설정`) | Options window (look, tooltip, Dungeon Recipes rules, minimap button, scale, position); same as the `Options` button |
+| `/alk options` (or `/alk 설정`) | Options window (look, tooltip, Dungeon Recipes rules, minimap button, hiding the original minimap button, scale, position); same as the `Options` button |
 
-Minimap button: left click = window, right click = original AtlasLoot window.
+Minimap button: left click = window, right click = options, Shift-click = original AtlasLoot window. AtlasLoot's own minimap button is hidden by default (`Show` in the options).
 
 ## Installation
 
