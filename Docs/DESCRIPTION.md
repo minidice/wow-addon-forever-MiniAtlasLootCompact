@@ -50,6 +50,8 @@ AtlasLoot Continued 의 전리품 데이터를 그대로 읽어서, **모든 던
 - **티어 토큰 → 티어 부위**: 신규 공격대 티어 1 토큰을 누르면 바꿀 수 있는 직업별 티어 부위가 아래에 펼쳐집니다. 원본은 토큰과 세트를 잇지 않습니다
 - **전설 탈드라미르**: Forever 첫 전설 치유 지팡이를 수집품 > 전설 아이템과 하이잘 정상에 `전설: 탈드라미르` 줄로 보여 줍니다 (진행 단계, 의식 그릇 6개와 도안 · 희귀 재료, 와우헤드 가이드 기준)
 - **오닉시아 머리 보상 · 쿠엘세라**: 오닉시아의 둥지 `기타 목록` 아래 `퀘스트 보상` 줄에 오닉시아의 머리 퀘스트(내 진영)와 보상 셋, 쿠엘세라 벼리기. 혈투의 전장 `도서`의 책을 누르면 책으로 얻는 아이템(쿠엘세라, 직업 보상)
+- **다크문 카드**: 수집품 > 월드 이벤트 > 다크문 유랑단 `카드 묶음` 의 묶음을 누르면 완성 카드(푸른 용 등)와 카드 8장, 카드 이름으로 검색
+- **언더마인 무역상**: 원본 `변색된 언더마인 레알` 칸을 `무법항 <언더마인 무역상>` 으로, 허리띠 · 성물은 직업별 한 줄(내 직업 먼저), 이 상인 물건 툴팁에 파는 곳과 레알 가격
 - **던전 드랍 세트**: 수집품 > 던전 세트에 `성장 던전 세트` · `스칼로맨스 세트` · `60 던전 세트` 세 줄. 데피아즈 가죽, 스칼로맨스 네 세트, 검투사 같은 티어 아닌 세트를 드랍 던전과 함께, 원본에 없는 Forever 신규 던전 세트(로데론의 폐허, 달라란, 크롤도크 보루, 알카즈 감옥)도
 - **미구현 세트**: 아직 Forever 에 공개되지 않은 세트(클래식 티어 1·2·2.5·3, 안퀴라즈 폐허, 줄구룹)는 수집품 > `미구현 세트` 한 칸에 따로 모았습니다
 - **도안 결과물**: 제작 주문과 도안 아이템 바로 아래 줄에 만들어지는 아이템이 나오고, Shift+클릭으로 링크할 수 있습니다.
@@ -72,7 +74,7 @@ AtlasLoot Continued 의 전리품 데이터를 그대로 읽어서, **모든 던
 | --- | --- |
 | `/alk` (또는 `/아틀라스`) | 창 열기/닫기 |
 | `/alk mmb` | 미니맵 버튼 보이기/숨기기 |
-| `/alk scale 0.9` | 창 크기 (0.5 ~ 2) |
+| `/alk scale 0.9` | 창 배율 (0.5 ~ 2). 창 오른쪽 아래 모서리 끌기는 기본이 창 가로 · 세로 (설정 `모서리 끌기` 를 `배율` 로 하면 배율. 칸을 좁히면 이름만. 칸 사이 경계를 끌면 칸 너비. 창 위 `원래 크기` 버튼 = 처음대로) |
 | `/alk reset` | 창 위치 초기화 |
 | `/alk 검수` | 보스·던전 한글 이름을 게임 이름과 비교 (한국어 클라이언트, 인스턴스 밖) |
 | `/alk 툴팁` | 아이템 툴팁 모양 바꾸기 (Compact / 기본) |
@@ -144,6 +146,8 @@ because they have no Korean translation yet. This addon shows those names **in K
 - **Tier tokens → tier pieces**: click a new-raid Tier 1 token to see the tier pieces it turns into, by class. AtlasLoot does not link tokens to sets
 - **Legendary Taldramir**: Forever's first legendary healing staff in a `Legendary: Taldramir` row under Collections > Legendarys and Hyjal Summit (stages, the six ritual vessels with recipes and rare reagents, from the Wowhead guide)
 - **Head of Onyxia rewards, Quel'Serrar**: a `Quest Rewards` row under `Other` in Onyxia's Lair with your faction's Head of Onyxia quest and its three rewards, and The Forging of Quel'Serrar. Click a Dire Maul `Books` book to show what it gives (Quel'Serrar, class rewards)
+- **Darkmoon cards**: in Collections > World Events > Darkmoon Faire `Card Decks`, click a deck to show the finished card (Blue Dragon and others) and the eight cards; the cards are searchable by name
+- **Undermine Trader**: the original `Tarnished Undermine Real` page is called `Booty Bay <Undermine Trader>`, its belts and relics are in one row by class (your class first), and tooltips of its goods show the vendor and the price in Reals
 - **Dungeon drop sets**: three rows on Collections > Dungeon Sets (`Leveling Dungeon Sets`, `Scholomance Sets`, `Level 60 Dungeon Sets`) list non-tier sets such as Defias Leather, the four Scholomance sets and The Gladiator with the dungeon they drop in, plus the new Forever dungeon sets AtlasLoot lacks (Ruins of Lordaeron, City of Dalaran, Krol'dok Stronghold, Alcaz Prison)
 - **Unreleased sets**: sets not out on Forever yet (Classic Tier 1, 2, 2.5 and 3, Ruins of Ahn'Qiraj, Zul'Gurub) are kept apart under Collections > `Unreleased Sets`
 - **Crafted results**: recipes and recipe items show the item they create on the line below, linkable with Shift+click.
@@ -166,7 +170,7 @@ because they have no Korean translation yet. This addon shows those names **in K
 | --- | --- |
 | `/alk` (or `/아틀라스`) | Open/close the window |
 | `/alk mmb` | Show/hide the minimap button |
-| `/alk scale 0.9` | Window scale (0.5 – 2) |
+| `/alk scale 0.9` | Window scale (0.5 – 2). Dragging the window's bottom-right corner changes width and height by default (set Options `Corner drag` to `Scale` to scale instead; narrow columns show names only; drag a column edge for column widths; the `Reset size` button at the top puts it all back) |
 | `/alk reset` | Reset window position |
 | `/alk check` (or `/alk 검수`) | Compare the Korean boss and dungeon names with the game's names (Korean client only, outside instances) |
 | `/alk tooltip` (or `/alk 툴팁`) | Switch the tooltip style (Compact / Default) |

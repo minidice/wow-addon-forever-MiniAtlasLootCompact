@@ -268,6 +268,8 @@ function Data:BuildContentList()
 			end
 			-- 원본 이름과 게임 이름이 다른 칸 (Data.CONTENT_KR, 한국어 화면만)
 			if ns.KO and Data.CONTENT_KR[key] then kr = Data.CONTENT_KR[key] end
+			-- 원본 이름 대신 쓰는 이름 (Data.CONTENT_NAMES, 두 언어 모두)
+			if Data.CONTENT_NAMES[key] then kr = ns.L[Data.CONTENT_NAMES[key]] or kr end
 			local lr = c.LevelRange
 			tinsert(groups[typ], {
 				key = key,
@@ -493,16 +495,38 @@ function Data:BuildBossList(key)
 	end
 	local moved = self:SharedTables()
 	local bosses, extras = {}, {}
+	local rename = Data.ROW_NAMES[key]
+	-- 원본에 없는 줄 (Data.EXTRA, Data.AddRows): 원본 줄 뒤 번호를 쓴다. below 면 "기타 목록" 아래에.
+	-- hides 의 원본 줄은 빼고, at 이 있으면 그 뺀 줄 자리에 둔다
+	local added, hidden, placed = addedRows(self, key, c), {}, {}
+	for n, x in ipairs(added) do
+		for _, t in ipairs(x.hides or {}) do hidden[t] = true end
+		if x.at then placed[x.at] = placed[x.at] or {} tinsert(placed[x.at], n) end
+	end
+	local function addedEntry(n, x)
+		return { index = #c.items + n, en = x.en, kr = x.name, added = true, extra = x.below and true or false }
+	end
+	local done = {}
 	for i, b in ipairs(c.items) do
-		if type(b) == "table" and not moved[b] then
+		if type(b) == "table" and hidden[b] then
+			for _, n in ipairs(placed[b] or {}) do
+				if not done[n] then
+					done[n] = true
+					local e = addedEntry(n, added[n])
+					tinsert(e.extra and extras or bosses, e)
+				end
+			end
+		elseif type(b) == "table" and not moved[b] then
 			local entry = bossEntry(c, i, b)
+			if rename and rename[entry.en] then entry.kr = ns.L[rename[entry.en]] end
 			tinsert(entry.extra and extras or bosses, entry)
 		end
 	end
-	-- 원본에 없는 줄 (Data.EXTRA, Data.AddRows): 원본 줄 뒤 번호를 쓴다. below 면 "기타 목록" 아래에
-	for n, x in ipairs(addedRows(self, key, c)) do
-		local e = { index = #c.items + n, en = x.en, kr = x.name, added = true, extra = x.below and true or false }
-		tinsert(e.extra and extras or bosses, e)
+	for n, x in ipairs(added) do
+		if not done[n] then
+			local e = addedEntry(n, x)
+			tinsert(e.extra and extras or bosses, e)
+		end
 	end
 	local list = {}
 	local numbered = self.tab.numbered
@@ -636,19 +660,38 @@ Data.BOOK_TOKENS = {
 	[18359] = { 18472, "PALADIN" }, -- The Light and How to Swing It
 	[18357] = { 18466, "WARRIOR" }, -- Codex of Defense
 }
+-- 다크문 카드 묶음 (수집품 > 월드 이벤트 > 다크문 유랑단): 누르면 완성 카드와 카드 8장 (에이스 ~ 8).
+-- 원본 페이지는 묶음만 두고 Token.lua 의 다크문 카드 줄(묶음 클릭)로 카드를 보여 준다. 그 줄 그대로.
+--   [묶음] = { 완성 카드, { 에이스, 2, 3, 4, 5, 6, 7, 8 } }
+Data.DECK_TOKENS = {
+	[19228] = { 19288, { 19227, 19230, 19231, 19232, 19233, 19234, 19235, 19236 } }, -- Beasts Deck → Darkmoon Card: Blue Dragon
+	[19257] = { 19287, { 19258, 19259, 19260, 19261, 19262, 19263, 19264, 19265 } }, -- Warlords Deck → Darkmoon Card: Heroism
+	[19267] = { 19289, { 19268, 19269, 19270, 19271, 19272, 19273, 19274, 19275 } }, -- Elementals Deck → Darkmoon Card: Maelstrom
+	[19277] = { 19290, { 19276, 19278, 19279, 19280, 19281, 19282, 19283, 19284 } }, -- Portals Deck → Darkmoon Card: Twisting Nether
+}
+-- 원본 줄 이름 바꾸기: [원본 페이지 키] = { [원본 영어 이름] = L 키 }. 원본이 이름을 바꾸면 저절로 원래대로
+Data.ROW_NAMES = {
+	DarkmoonForever = { Classic = "DECKS" }, -- 카드 묶음 넷이 든 줄이 "Classic"
+}
 function Data.TokenKey(itemID) return "tok"..itemID end
--- 눌러서 아래에 아이템을 펼치는 줄 (티어 토큰, 혈투의 전장 책). e = 줄 (아이템 번호만 줘도 된다).
+-- 눌러서 아래에 아이템을 펼치는 줄 (티어 토큰, 혈투의 전장 책, 다크문 카드 묶음). e = 줄 (아이템 번호만 줘도 된다).
 -- noToken 줄은 펼치지 않는다 (퀘스트 시작 아이템으로 넣은 책: 얻는 아이템이 바로 아래 보상에 있다)
 function Data.IsToken(e)
 	local id = type(e) == "table" and e.itemID or e
 	if type(e) == "table" and e.noToken then return false end
-	return id ~= nil and (Data.TIER_TOKENS[id] or Data.BOOK_TOKENS[id]) ~= nil
+	return id ~= nil and (Data.TIER_TOKENS[id] or Data.BOOK_TOKENS[id] or Data.DECK_TOKENS[id]) ~= nil
 end
 -- 토큰이면 { { itemID =, note = "직업 · 역할" }, ... } (원본 세트 표에 없으면 빠진다), 아니면 nil
 function Data.TokenPieces(itemID)
 	local L = ns.L
 	local b = itemID and Data.BOOK_TOKENS[itemID]
 	if b then return { { itemID = b[1], note = L.CLASS[b[2]] or L[b[2]] } } end
+	local d = itemID and Data.DECK_TOKENS[itemID]
+	if d then
+		local out = { { itemID = d[1], note = L.DECK_CARD } }
+		for _, id in ipairs(d[2]) do out[#out + 1] = { itemID = id } end
+		return out
+	end
 	local t = itemID and Data.TIER_TOKENS[itemID]
 	if not t then return nil end
 	local out = {}
@@ -754,11 +797,14 @@ Data.EXTRA = {
 
 -- 칸마다 원본에 없는 줄을 만드는 함수. 다른 파일이 Data.AddRows(module, fn) 로 등록한다 (지금은 Extra_ClassQuests.lua, Extra_MageScrolls.lua, Extra_Recipes.lua).
 --   fn(content, key) -> { { en =, name =, below = bool (가운데 칸 "기타 목록" 아래에), place = 검색 머리글 앞 이름,
+--                           hides = { 원본 c.items 의 표, ... } (그 원본 줄을 가운데 칸에서 뺀다), at = 원본 표 (뺀 그 줄 자리에 둔다),
 --                           items = { { itemID =, note = } | { header = true, text =, icon = }, ... } }, ... } 또는 nil
 -- 같은 줄을 여러 칸에 줄 때(같은 MapID 의 날개들) 같은 표를 돌려주면 아이템 검색에서 한 번만 나온다.
 Data.ROWS = {}
 -- 칸 키 -> 한글 이름 (원본 이름을 사전으로 바꾸면 안 되는 칸. 지금은 Extra_Raids.lua 의 MountHyjal)
 Data.CONTENT_KR = {}
+-- 칸 키 -> L 키 (원본 이름 대신 쓰는 이름, 두 언어 모두. 지금은 Extra_Vendors.lua 의 언더마인 무역상)
+Data.CONTENT_NAMES = {}
 function Data.AddRows(module, fn)
 	Data.ROWS[module] = Data.ROWS[module] or {}
 	tinsert(Data.ROWS[module], fn)

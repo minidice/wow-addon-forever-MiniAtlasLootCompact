@@ -85,6 +85,10 @@ end
 -- ---------------------------------------------------------------------------
 -- 왼쪽: 던전 목록 (한 줄: 이름 ... [신규] 레벨)
 -- ---------------------------------------------------------------------------
+-- 칸이 좁으면(칸 경계를 끌어 줄이면) 이름만: 목록 칸은 레벨·신규 표시, 보스 칸은 번호·레벨을 뺀다 (ApplyLayout 이 정함)
+local NARROW_C1, NARROW_C2 = 200, 190
+local narrow1, narrow2 = false, false
+
 local function CreateDungeonRow(row)
 	UI.RowBase(row)
 	row.name = UI.Text(row, 12, C.text)
@@ -125,7 +129,7 @@ local function UpdateDungeonRow(row, d)
 	end
 	HideHeader(row)
 	row.name:ClearAllPoints()
-	row.name:SetPoint("RIGHT", row, "RIGHT", -66, 0)
+	row.name:SetPoint("RIGHT", row, "RIGHT", narrow1 and -4 or -66, 0)
 	if d.sub then
 		-- 검색: 이름이 맞은 보스를 던전 아래에 한 칸 들여서
 		row.name:SetPoint("LEFT", 20, 0)
@@ -137,8 +141,9 @@ local function UpdateDungeonRow(row, d)
 	end
 	row.name:SetPoint("LEFT", 8, 0)
 	row.name:SetText(d.kr) row.name:SetTextColor(C.text[1], C.text[2], C.text[3]) row.name:Show()
-	row.lvl:SetText(LevelText(d.level)) row.lvl:Show()
-	row.badge:SetText(d.isNew and L.NEW or "") row.badge:Show()
+	row.lvl:SetText(LevelText(d.level))
+	row.badge:SetText(d.isNew and L.NEW or "")
+	if narrow1 then row.lvl:Hide() row.badge:Hide() else row.lvl:Show() row.badge:Show() end
 	UI.SetSelected(row, not search and d.key == state.dungeon)
 end
 
@@ -226,12 +231,13 @@ local function UpdateBossRow(row, b)
 		return
 	end
 	HideHeader(row)
-	row.num:SetText(b.num or "") row.num:Show()
+	row.num:SetText(b.num or "")
 	local lv = BossLevelText(b.level)
-	row.lvl:SetText(lv) row.lvl:Show()
-	if b.level == 999 then row.skull:Show() else row.skull:Hide() end
-	-- 보스: [번호][레벨 Lv.xx][표식 70][이름 86]. 번호/레벨이 없는 기타 목록은 왼쪽으로 붙여 [표식 6][이름 22] 또는 [이름 8]
-	local numbered = (b.num or b.level) and true or false
+	row.lvl:SetText(lv)
+	if narrow2 then row.num:Hide() row.lvl:Hide() else row.num:Show() row.lvl:Show() end
+	if b.level == 999 and not narrow2 then row.skull:Show() else row.skull:Hide() end
+	-- 보스: [번호][레벨 Lv.xx][표식 70][이름 86]. 번호/레벨이 없는 기타 목록(또는 좁은 칸)은 왼쪽으로 붙여 [표식 6][이름 22] 또는 [이름 8]
+	local numbered = (b.num or b.level) and not narrow2 and true or false
 	local hasMark = SetMark(row.mark, b.special)
 	local markX = numbered and 70 or 6
 	row.mark:ClearAllPoints()
@@ -344,7 +350,7 @@ local function ItemButtonScripts(btn)
 			GameTooltip:AddLine(" ")
 			if d.madeBy then GameTooltip:AddLine(L.MADE_TT) end
 			if self.isCell and d.made and RecipePopupLib() then GameTooltip:AddLine(L.HELP_RECIPE) end
-			if not d.piece and Data.IsToken(d) then GameTooltip:AddLine(Data.TIER_TOKENS[d.itemID] and L.HELP_TOKEN or L.HELP_BOOK) end
+			if not d.piece and Data.IsToken(d) then GameTooltip:AddLine(Data.TIER_TOKENS[d.itemID] and L.HELP_TOKEN or Data.DECK_TOKENS[d.itemID] and L.HELP_DECK or L.HELP_BOOK) end
 			GameTooltip:AddLine(L.HELP_ITEM)
 		end
 		GameTooltip:Show()
@@ -964,11 +970,19 @@ local function ViewButton(parent, text, mode)
 	return b
 end
 
-local function Column(parent, x, width, title)
-	local p = UI.Inset(parent)
+-- 칸 자리: 왼쪽 x, 너비 (nil = 창 오른쪽 끝까지). 창 크기·칸 너비를 바꾸면 다시 부른다 (ApplyLayout)
+local function PlaceColumn(p, x, width)
+	local parent = p.owner
+	p:ClearAllPoints()
 	p:SetPoint("TOPLEFT", x, -(TOP + (parent.top or 0)))
 	p:SetPoint("BOTTOMLEFT", x, 12)
 	if width then p:SetWidth(width) else p:SetPoint("RIGHT", parent, "RIGHT", -12, 0) end
+end
+
+local function Column(parent, x, width, title)
+	local p = UI.Inset(parent)
+	p.owner = parent
+	PlaceColumn(p, x, width)
 	p.title = UI.Text(p, 12, C.gold)
 	p.title:SetPoint("TOPLEFT", 10, -8)
 	p.title:SetText(title)
@@ -983,37 +997,50 @@ local function BuildFilterPanel(parent)
 	p:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -6, -26)
 	local bg = UI.Solid(p, "BACKGROUND", { 0, 0, 0, 0.3 })
 	bg:SetAllPoints()
-	local width = COL3 - 12
 	local BH = UI.IsNative() and 22 or 18 -- 게임 버튼 템플릿은 22 보다 낮게 안 된다
 	local LABEL_W = 56
-	local x, y = 4, -4
+	local parts = {} -- { b =, w =, left = } 또는 { label = }
 	local function add(text, onClick, left)
 		local b = UI.Button(p, 40, 18, text, 11)
 		local tw = b.text.GetStringWidth and b.text:GetStringWidth() or 0
 		if not tw or tw <= 0 then tw = 30 end
 		local bw = math.floor(tw + (b.bg and 12 or 20))
 		b:SetWidth(bw)
-		if x + bw > width and x > left then x = left y = y - BH - 2 end
-		b:SetPoint("TOPLEFT", x, y)
-		x = x + bw + 3
 		b:SetScript("OnClick", onClick)
+		parts[#parts + 1] = { b = b, w = bw, left = left }
 		return b
 	end
 	add(L.FILTER_ALL, function() ns.FilterAll(true) end, 4)
 	add(L.FILTER_CLEAR, function() ns.FilterAll(false) end, 4)
 	add(L.FILTER_CLASS, function() ns.FilterMyClass() end, 4)
 	for _, g in ipairs(Filter.GROUPS) do
-		x, y = LABEL_W, y - BH - 6
 		local label = UI.Text(p, 11, C.gold)
-		label:SetPoint("TOPLEFT", 6, y - math.floor((BH - 11) / 2))
 		label:SetText(L["FILTER_"..g.key:upper()])
+		parts[#parts + 1] = { label = label }
 		for _, k in ipairs(g.keys) do
 			local b = add(Filter.Label(k), function(self) ns.FilterSet(self.filterKey, not Filter.IsOn(self.filterKey)) end, LABEL_W)
 			b.filterKey = k
 			filterToggles[#filterToggles + 1] = b
 		end
 	end
-	p:SetHeight(-y + BH + 4)
+	-- 버튼 늘어놓기 (넘치면 다음 줄). 전리품 칸 너비가 바뀌면 다시 (ApplyLayout)
+	function p.Layout(width)
+		local x, y = 4, -4
+		for _, it in ipairs(parts) do
+			if it.label then
+				x, y = LABEL_W, y - BH - 6
+				it.label:ClearAllPoints()
+				it.label:SetPoint("TOPLEFT", 6, y - math.floor((BH - 11) / 2))
+			else
+				if x + it.w > width and x > it.left then x = it.left y = y - BH - 2 end
+				it.b:ClearAllPoints()
+				it.b:SetPoint("TOPLEFT", x, y)
+				x = x + it.w + 3
+			end
+		end
+		p:SetHeight(-y + BH + 4)
+	end
+	p.Layout(COL3 - 12)
 	p:Hide()
 	return p
 end
@@ -1039,12 +1066,232 @@ function ns.ToggleFilterPanel(show)
 	UpdateFilterButton()
 end
 
+-- 배율을 바꾸면서 창 왼쪽 위 모서리는 화면의 같은 곳에 둔다. left, top = UIParent 좌표 (창 좌표 × 창 배율)
+local function ScaleAround(s, left, top)
+	s = ns.SetScale(s)
+	if not s or not left or not top then return s end
+	frame:ClearAllPoints()
+	frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left / s, top / s)
+	db.point = { "TOPLEFT", "BOTTOMLEFT", left / s, top / s }
+	return s
+end
+ns.ScaleAround = ScaleAround
+
+-- 창 크기·칸 너비 (배율과 따로). db.size = { 너비, 높이 } (창 좌표, nil = 기본), db.cols = { 목록 칸, 보스 칸 } (nil = 기본).
+-- 전리품 칸은 남는 너비 전부. 칸 목록은 높이에 맞춰 줄 수를 다시 센다 (UI.List)
+local MIN_C1, MIN_C2, MIN_C3 = 120, 110, 330
+local MIN_W, MIN_H = 760, 480 -- 첫 줄(탭 다섯 + 오른쪽 버튼)이 겹치지 않는 너비
+local DEFAULT_H -- 기본 창 높이 (BuildFrame 에서: H + 제목 줄)
+
+-- 창 너비 w 에서 칸 너비 (목록, 보스, 전리품). 저장한 너비가 안 맞으면 보스 칸부터 줄인다 (저장값은 그대로)
+local function ColumnWidths(w)
+	local a = math.max(MIN_C1, db.cols and db.cols[1] or COL1)
+	local b = math.max(MIN_C2, db.cols and db.cols[2] or COL2)
+	local room = w - 40 - MIN_C3 -- 목록 + 보스 칸에 쓸 수 있는 너비 (여백 12 + 8 + 8 + 12)
+	if a + b > room then
+		b = math.max(MIN_C2, room - a)
+		a = math.max(MIN_C1, room - b)
+	end
+	return a, b, w - 40 - a - b
+end
+ns.ColumnWidths = ColumnWidths
+
+local function ApplyLayout()
+	if not frame or not frame.c3 then return end
+	local w = db.size and db.size[1] or W
+	local h = db.size and db.size[2] or DEFAULT_H
+	frame:SetSize(w, h)
+	local a, b, c = ColumnWidths(w)
+	narrow1, narrow2 = a < NARROW_C1, b < NARROW_C2
+	PlaceColumn(frame.c1, 12, a)
+	PlaceColumn(frame.c2, 12 + a + 8, b)
+	PlaceColumn(frame.c3, 12 + a + 8 + b + 8, nil)
+	searchBox:SetWidth(a - 4)
+	frame.crumb:SetPoint("TOPLEFT", a + 26, -35 - frame.top)
+	if filterPanel then filterPanel.Layout(c - 12) end
+	for _, list in ipairs({ dungeonList, bossList, itemList, itemGrid }) do
+		if list then list:Refresh() end
+	end
+end
+ns.ApplyLayout = ApplyLayout
+
+-- 창 왼쪽 위 모서리 (UIParent 좌표)와 커서 (UIParent 좌표)
+local function Corner()
+	local s, left, top = frame:GetScale() or 1, frame:GetLeft(), frame:GetTop()
+	if not left or not top then return nil end
+	return left * s, top * s
+end
+local function Cursor()
+	local x, y = GetCursorPosition()
+	if not x or not y then return nil end
+	local es = UIParent:GetEffectiveScale() or 1
+	return x / es, y / es
+end
+-- 크기를 바꿔도 왼쪽 위 모서리가 제자리에 있게 그 모서리에 붙인다
+local function PinTopLeft()
+	local left, top = Corner()
+	if left then ScaleAround(frame:GetScale() or 1, left, top) end
+	return left, top
+end
+
+-- 원래 크기: 배율 1, 창 크기·칸 너비 기본 (왼쪽 위 제자리). 창 위 "원래 크기" 버튼
+function ns.ResetSize()
+	db.size, db.cols = nil, nil
+	if not frame then ns.SetScale(1) return end
+	local left, top = Corner()
+	if left then ScaleAround(1, left, top) else ns.SetScale(1) end
+	ApplyLayout()
+end
+
+-- 모서리 끌기 방식: "size" (창 가로·세로, 배율 그대로, 기본) | "scale" (배율). 설정 창 `모서리 끌기`
+local function SizeMode() return db.gripMode ~= "scale" end
+ns.GripSizeMode = SizeMode
+function ns.SetGripMode(mode)
+	db.gripMode = (mode == "scale") and "scale" or "size"
+	if ns.Options and ns.Options.Refresh then ns.Options.Refresh() end
+end
+
+-- 창 오른쪽 아래 모서리 손잡이. 모서리 끌기가 배율이면 창 배율(ns.SetScale, 설정 창 `창 배율` · /alk scale 과 같은 값),
+-- 창 크기면 창 가로·세로(db.size, 글자·아이콘 크기는 그대로). 더블클릭 = 원래 배율 / 원래 크기
+local function BuildSizeGrip()
+	local grip = CreateFrame("Button", nil, frame)
+	frame.sizeGrip = grip
+	grip:SetSize(16, 16)
+	grip:SetPoint("BOTTOMRIGHT", -2, 2)
+	grip:SetFrameLevel((frame:GetFrameLevel() or 1) + 20)
+	grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+	grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+	grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+	local corner, cursor = Corner, Cursor
+	grip:SetScript("OnMouseDown", function(self, button)
+		if button ~= "LeftButton" then return end
+		local left, top = corner()
+		local w, h = frame:GetWidth(), frame:GetHeight()
+		if not left or not w or not h or w <= 0 or h <= 0 then return end
+		self.drag = { left = left, top = top, w = w, h = h }
+		GameTooltip:Hide()
+		if SizeMode() then
+			PinTopLeft()
+			self:SetScript("OnUpdate", function()
+				local d = self.drag
+				local cx, cy = cursor()
+				if not d or not cx then return end
+				local s = frame:GetScale() or 1
+				local nw, nh = (cx - d.left) / s, (d.top - cy) / s
+				local sw, sh = UIParent:GetWidth(), UIParent:GetHeight()
+				if sw and sh and sw > 0 and sh > 0 then nw, nh = math.min(nw, sw / s), math.min(nh, sh / s) end
+				nw, nh = math.floor(math.max(MIN_W, nw) + 0.5), math.floor(math.max(MIN_H, nh) + 0.5)
+				db.size = { nw, nh }
+				ApplyLayout()
+			end)
+			return
+		end
+		self:SetScript("OnUpdate", function()
+			local d = self.drag
+			local cx, cy = cursor()
+			if not d or not cx then return end
+			-- 커서를 창 대각선 위에 내린 길이 = 새 배율 (가로로만 끌어도, 세로로만 끌어도 바뀐다)
+			local s = ((cx - d.left) * d.w + (d.top - cy) * d.h) / (d.w * d.w + d.h * d.h)
+			-- 화면보다 커지지 않게
+			local sw, sh = UIParent:GetWidth(), UIParent:GetHeight()
+			if sw and sh and sw > 0 and sh > 0 then s = math.min(s, sw / d.w, sh / d.h) end
+			ScaleAround(s, d.left, d.top)
+		end)
+	end)
+	grip:SetScript("OnMouseUp", function(self)
+		self:SetScript("OnUpdate", nil)
+		self.drag = nil
+	end)
+	grip:SetScript("OnDoubleClick", function()
+		if SizeMode() then
+			PinTopLeft()
+			db.size = nil
+			ApplyLayout()
+			return
+		end
+		local left, top = corner()
+		ScaleAround(1, left, top)
+	end)
+	grip:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		if SizeMode() then
+			GameTooltip:AddLine(format(L.SIZE_GRIP_SIZE, math.floor((frame:GetWidth() or W) + 0.5), math.floor((frame:GetHeight() or DEFAULT_H) + 0.5)), 1, 1, 1)
+			GameTooltip:AddLine(L.SIZE_GRIP_SIZE_HELP)
+		else
+			GameTooltip:AddLine(format(L.SIZE_GRIP, db.scale or 1), 1, 1, 1)
+			GameTooltip:AddLine(L.SIZE_GRIP_HELP)
+		end
+		GameTooltip:AddLine(L.SIZE_GRIP_MODE, nil, nil, nil, true)
+		GameTooltip:Show()
+	end)
+	grip:SetScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
+-- 칸 사이 경계 (목록|보스 = 1, 보스|전리품 = 2): 끌면 왼쪽 칸 너비 (db.cols), 전리품 칸이 남는 너비. 더블클릭 = 원래 너비
+local function BuildSplitter(n)
+	local left = n == 1 and frame.c1 or frame.c2
+	local sp = CreateFrame("Button", nil, frame)
+	sp:SetPoint("TOPLEFT", left, "TOPRIGHT", 0, 0)
+	sp:SetPoint("BOTTOMLEFT", left, "BOTTOMRIGHT", 0, 0)
+	sp:SetWidth(8)
+	sp:SetFrameLevel((frame:GetFrameLevel() or 1) + 20)
+	local line = UI.Solid(sp, "OVERLAY", { C.gold[1], C.gold[2], C.gold[3], 0.6 })
+	line:SetWidth(2)
+	line:SetPoint("TOP", 0, -4)
+	line:SetPoint("BOTTOM", 0, 4)
+	line:Hide()
+	sp.line = line
+	frame["split"..n] = sp
+	sp:SetScript("OnMouseDown", function(self, button)
+		if button ~= "LeftButton" then return end
+		local cx = Cursor()
+		if not cx then return end
+		local a, b = ColumnWidths(frame:GetWidth() or W)
+		self.drag = { x = cx, a = a, b = b, w = frame:GetWidth() or W }
+		GameTooltip:Hide()
+		self:SetScript("OnUpdate", function()
+			local d = self.drag
+			local x = Cursor()
+			if not d or not x then return end
+			local dx = (x - d.x) / (frame:GetScale() or 1)
+			local a2, b2 = d.a, d.b
+			if n == 1 then a2 = d.a + dx else b2 = d.b + dx end
+			-- 칸마다 가장 작은 너비, 전리품 칸도
+			a2 = math.max(MIN_C1, math.min(a2, d.w - 40 - MIN_C3 - b2))
+			b2 = math.max(MIN_C2, math.min(b2, d.w - 40 - MIN_C3 - a2))
+			db.cols = { math.floor(a2 + 0.5), math.floor(b2 + 0.5) }
+			ApplyLayout()
+		end)
+	end)
+	sp:SetScript("OnMouseUp", function(self)
+		self:SetScript("OnUpdate", nil)
+		self.drag = nil
+		if not self:IsMouseOver() then line:Hide() end
+	end)
+	sp:SetScript("OnDoubleClick", function()
+		db.cols = nil
+		ApplyLayout()
+	end)
+	sp:SetScript("OnEnter", function(self)
+		line:Show()
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:AddLine(L.SPLIT, 1, 1, 1)
+		GameTooltip:AddLine(L.SPLIT_HELP)
+		GameTooltip:Show()
+	end)
+	sp:SetScript("OnLeave", function(self)
+		if not self.drag then line:Hide() end
+		GameTooltip:Hide()
+	end)
+end
+
 local function BuildFrame()
 	frame = UI.Window("MiniAtlasLootCompactFrame", W, H, L.TITLE, 64)
 	-- 게임 창 모양은 제목 줄만큼 아래부터 (Y). 탭 줄은 S 만큼 더 높게 (둘째 줄부터 그만큼 아래로). 창도 그만큼 길게
 	local Y = frame.top or 0
 	local S = 8
 	frame:SetSize(W, H + Y + S)
+	DEFAULT_H = H + Y + S
 	frame.top = Y + S -- 칸(Column)은 이 아래부터
 	frame:SetPoint("CENTER")
 	frame:SetFrameStrata("HIGH")
@@ -1066,6 +1313,7 @@ local function BuildFrame()
 	end
 	tinsert(UISpecialFrames, "MiniAtlasLootCompactFrame") -- ESC 로 닫기
 	frame:Hide()
+	BuildSizeGrip()
 
 	-- 둘째 줄: 고른 것 이름 (왼쪽) ...... 영어 이름 · 레벨 (오른쪽)
 	-- 배치 (2026-12-02):
@@ -1118,6 +1366,27 @@ local function BuildFrame()
 		GameTooltip:Hide()
 	end)
 	orig:SetScript("OnClick", function() ns.OpenOriginal() end)
+	-- 원래 크기 버튼 (AtlasLoot 원본 버튼 왼쪽): 배율 1, 창 크기·칸 너비 기본
+	local resetSize = UI.Button(frame, 40, 22, L.RESET_SIZE, 11)
+	local rw = resetSize.text and resetSize.text.GetStringWidth and resetSize.text:GetStringWidth() or 0
+	if rw and rw > 0 then resetSize:SetWidth(math.floor(rw + (resetSize.bg and 12 or 20))) end
+	resetSize:SetPoint("RIGHT", orig, "LEFT", -6, 0)
+	resetSize:SetScript("OnClick", function() ns.ResetSize() end)
+	resetSize:SetScript("OnEnter", function(self)
+		if self.bg then self.bg:SetColorTexture(1, 1, 1, 0.14) end
+		GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
+		GameTooltip:AddLine(L.RESET_SIZE_TT, nil, nil, nil, true)
+		GameTooltip:Show()
+	end)
+	resetSize:SetScript("OnLeave", function(self)
+		if self.bg then self.bg:SetColorTexture(1, 1, 1, 0.06) end
+		GameTooltip:Hide()
+	end)
+	frame.resetSizeButton = resetSize
+	if frame.titleText then
+		frame.titleText:ClearAllPoints()
+		frame.titleText:SetPoint("RIGHT", resetSize, "LEFT", -14, 0)
+	end
 
 	-- 검색창 (글자가 있으면 오른쪽에 × 버튼)
 	local function SearchBox(width, hintText, onChanged, onClear)
@@ -1186,6 +1455,11 @@ local function BuildFrame()
 	filterButton:SetScript("OnClick", function() ns.ToggleFilterPanel() end)
 	filterPanel = BuildFilterPanel(c3)
 	ns.ToggleFilterPanel(db.filter.open)
+
+	-- 칸 사이 경계 끌기, 저장한 창 크기·칸 너비
+	BuildSplitter(1)
+	BuildSplitter(2)
+	ApplyLayout()
 
 	-- 난이도 버튼 (전리품 제목 오른쪽): 얼라이언스/호드, 가죽/사슬/판금 등
 	local prevDiff
@@ -1422,6 +1696,7 @@ function ns.SetScale(s)
 	s = math.floor(math.max(0.5, math.min(2, s)) * 100 + 0.5) / 100
 	db.scale = s
 	if frame then frame:SetScale(s) end
+	if ns.Options and ns.Options.Refresh then ns.Options.Refresh() end -- 설정 창의 `창 크기` 숫자
 	return s
 end
 function ns.ResetPosition()

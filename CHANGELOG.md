@@ -2,6 +2,37 @@
 
 새 버전은 이 파일 맨 위에 덧붙입니다. (한글 / English)
 
+## 1.2.12 (2026-12-17)
+
+- **다크문 카드**: 수집품 > 월드 이벤트 > `다크문 유랑단` 의 카드 묶음을 누르면 완성 카드와 카드 8장(에이스 ~ 8)이 아래에 펼쳐집니다 (원본 AtlasLoot 처럼)
+  - 야수 → 다크문 카드: 푸른 용, 전쟁군주 → 영웅심, 정령 → 소용돌이, 차원문 → 뒤틀린 황천
+  - 이 연결이 빠져 있어서 다크문 카드가 화면에도 검색에도 나오지 않았습니다. 이제 카드 이름으로도 찾을 수 있습니다
+  - 카드 묶음이 든 줄 이름을 원본의 `클래식` 대신 `카드 묶음` 으로 보여 줍니다
+- **창 크기 조절**: 창 오른쪽 아래 모서리를 끌어 창을 줄이고 키웁니다. 끄는 동안 창 왼쪽 위 모서리는 제자리이고, 더블클릭하면 처음대로 돌아갑니다
+  - 설정 창 `모서리 끌기` 에서 방식을 고릅니다. `창 크기`(기본)는 글자 · 아이콘 크기는 그대로 두고 창 가로 · 세로만 (760 × 480 ~ 화면 크기), `배율`은 창 전체를 비율대로 (0.5 ~ 화면에 맞는 크기, 설정 창 `창 배율` · `/alk scale` 과 같은 값)
+  - 칸 사이 경계(목록 | 보스, 보스 | 전리품)를 끌면 칸 너비가 바뀝니다. 전리품 칸은 남는 너비를 다 씁니다. 경계를 더블클릭하면 원래 너비로
+  - 칸을 좁히면 이름만 보입니다. 목록 칸은 레벨 · 신규 표시를, 보스 칸은 번호 · 레벨을 뺍니다 (마우스를 올리면 툴팁에 그대로 나옵니다)
+  - 창 위 `AtlasLoot 원본` 버튼 왼쪽에 작은 `원래 크기` 버튼: 누르면 배율 1, 창 크기 · 칸 너비를 처음대로
+  - 설정 창의 `창 크기` 는 `창 배율` 로 이름을 바꿨습니다
+- **언더마인 무역상**: 수집품 > 월드 이벤트의 원본 `변색된 언더마인 레알` 칸을 파는 곳 이름 `무법항 <언더마인 무역상>` 으로 바꿨습니다
+  - `허리띠` · `성물` 두 줄을 `직업별 허리띠 · 성물` 한 줄로 모았습니다. 직업마다 머리글 아래 그 직업이 쓸 수 있는 것만, 내 직업이 맨 위입니다 (마술사의 허리끈은 마법사 · 사제 · 흑마법사에 다 나옵니다)
+  - 이 상인 물건의 아이템 툴팁에 `무법항 <언더마인 무역상>` 과 레알 가격 한 줄을 붙입니다. 원본 AtlasLoot 은 상인 창을 한 번 열기 전까지 이 물건들에 출처 줄을 넣지 않습니다
+
+## 1.2.12 (2026-12-17)
+
+- **Darkmoon cards**: in Collections > World Events > `Darkmoon Faire`, click a deck to show the finished card and the eight cards (Ace to Eight) under it (as in the original AtlasLoot)
+  - Beasts → Darkmoon Card: Blue Dragon, Warlords → Heroism, Elementals → Maelstrom, Portals → Twisting Nether
+  - The link was missing, so the Darkmoon cards were in neither the window nor search. You can now search for them by name
+  - The row that holds the decks is called `Card Decks` instead of the original `Classic`
+- **Window resizing**: drag the window's bottom-right corner to make it smaller or bigger. The top-left corner stays where it is while you drag; double-click the corner to go back
+  - Choose how it works in Options > `Corner drag`: `Size` (default) keeps text and icons as they are and changes only the width and height (760 × 480 up to the screen size); `Scale` scales the whole window (0.5 up to what fits the screen, the same value as `Window scale` in the options and `/alk scale`)
+  - Drag the edge between two columns (list | bosses, bosses | loot) to change their width. The loot column takes the rest. Double-click an edge for the default widths
+  - Narrow columns show names only: the list drops levels and the new mark, the boss column drops numbers and levels (the tooltip still has them)
+  - A small `Reset size` button left of `AtlasLoot` at the top: scale 1 and the default window size and column widths
+- **Undermine Trader**: the original `Tarnished Undermine Real` page in Collections > World Events is now named after the vendor, `Booty Bay <Undermine Trader>`
+  - The `Belts` and `Relics` rows are merged into one `Belts & Relics by Class` row: a heading per class with what that class can use, your class first (Magician's Cord shows under Mage, Priest and Warlock)
+  - Item tooltips of this vendor's goods get a `Booty Bay <Undermine Trader>` line with the price in Reals. The original AtlasLoot adds no source line to them until you have opened the vendor once
+
 ## 1.2.11 (2026-12-16)
 
 - **혈투의 전장 `도서` 연결 수정**: 원본 AtlasLoot 처럼 책을 누르면 그 책으로 얻는 아이템이 아래에 펼쳐집니다. 이 연결이 빠져 있어서 책으로만 얻는 아이템이 화면에도 검색에도 나오지 않았습니다

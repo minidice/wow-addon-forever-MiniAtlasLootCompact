@@ -1,4 +1,4 @@
--- 설정 창: 창 모양, 아이템 툴팁 (Compact / 기본), 던전 공용 도안 규칙 보기, 미니맵 버튼, 원본 미니맵 버튼 숨기기, 창 크기, 창 위치.
+-- 설정 창: 창 모양, 아이템 툴팁 (Compact / 기본), 던전 공용 도안 규칙 보기, 미니맵 버튼, 원본 미니맵 버튼 숨기기, 창 배율, 모서리 끌기 (창 크기 / 배율), 창 위치.
 -- 큰 창의 "설정" 버튼이나 /alk 설정 (/alk options) 으로 연다. 바꾸면 바로 저장된다 (창 모양만 /reload 후).
 -- 줄마다: 왼쪽 이름, 오른쪽 버튼들 (고른 쪽이 눌린 모양, UI.Button 의 SetOn).
 local _, ns = ...
@@ -81,7 +81,7 @@ end
 function Options.RulesFrame() return rules end
 
 local function Build()
-	local rows = 7
+	local rows = 8
 	win = UI.Window("MiniAtlasLootCompactOptions", W, 0, L.OPTIONS_TITLE, 30) -- 단순 모양의 제목 띠는 30px
 	local Y = win.top or 0
 	win:SetSize(W, 54 + Y + rows * ROW + 46)
@@ -127,7 +127,7 @@ local function Build()
 		{ L.OPT_SHOW, function() ns.SetOriginalIconHidden(false) end, function() return not db().hideOriginalIcon end },
 	})
 	y = y - ROW
-	-- 창 크기: 1.00 [-] [+]
+	-- 창 배율: 1.00 [-] [+]
 	local _, sb = Row(win, y, L.OPT_SCALE, {
 		{ "-", function() ns.SetScale((db().scale or 1) - 0.05) end, nil, width = 28 },
 		{ "+", function() ns.SetScale((db().scale or 1) + 0.05) end, nil, width = 28 },
@@ -136,6 +136,12 @@ local function Build()
 	scaleText:SetWidth(44)
 	scaleText:SetPoint("RIGHT", sb[2], "LEFT", -4, 0) -- sb = { +, - } (오른쪽부터 만든다), - 버튼 바로 왼쪽
 	refreshers[#refreshers + 1] = function() scaleText:SetText(string.format("%.2f", db().scale or 1)) end
+	y = y - ROW
+	-- 창 오른쪽 아래 모서리를 끌면: 창 크기 (가로·세로, 배율 그대로, 기본) / 배율
+	Row(win, y, L.OPT_GRIP, {
+		{ L.OPT_GRIP_SIZE, function() ns.SetGripMode("size") end, function() return db().gripMode ~= "scale" end },
+		{ L.OPT_GRIP_SCALE, function() ns.SetGripMode("scale") end, function() return db().gripMode == "scale" end },
+	})
 	y = y - ROW
 	-- 창 위치
 	Row(win, y, L.OPT_POS, {
