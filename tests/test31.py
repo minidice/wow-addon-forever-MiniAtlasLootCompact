@@ -84,12 +84,27 @@ r = lua.eval('''function(ns)
   -- 좁은 창: 저장한 너비가 안 맞으면 보스 칸부터 줄인다
   db.cols = { 430, 240 }
   out.colsNarrow = (function() local a, b, c = ns.ColumnWidths(760) return a..","..b..","..c end)()
+  db.cols = nil
+  out.colsDefault760 = (function() local o = {} for _, w in ipairs({ 1000, 960, 900, 760, 600 }) do
+    local a, b, c = ns.ColumnWidths(w) o[#o + 1] = a..","..b..","..c end return table.concat(o, "|") end)()
+  -- 가장 작은 창 너비: 못 재면 760, 재면 첫 줄 (탭 끝 + 12 + 오른쪽 버튼들)
+  out.minFallback = ns.MinWidth()
+  local last
+  for _, fr in ipairs(__frames) do if rawget(fr, "tabKey") then last = fr end end
+  rawset(f, "GetRight", function() return st.left + st.w end)
+  rawset(last, "GetRight", function() return st.left + 480 end)
+  rawset(f.resetSizeButton, "GetLeft", function() return st.left + st.w - 200 end)
+  out.minMeasured = ns.MinWidth()
+  rawset(last, "GetRight", function() return st.left + 300 end)
+  out.minFloor = ns.MinWidth()
+  rawset(f, "GetRight", nil) rawset(last, "GetRight", nil) rawset(f.resetSizeButton, "GetLeft", nil)
+  db.cols = { 430, 240 }
   -- 좁은 칸: 이름만 (목록 칸 레벨·신규, 보스 칸 번호·레벨 숨김)
   local function rowsShown()
     local d, b = {}, {}
     for _, fr in ipairs(__frames) do
       local x = rawget(fr, "data")
-      if x and not x.header and not x.sub and rawget(fr, "badge") and fr.__shown then d[#d + 1] = tostring(fr.lvl.__shown) end
+      if x and not x.header and not x.sub and rawget(fr, "badge") and fr.__shown then d[#d + 1] = tostring(fr.badge.__shown).."/"..tostring(fr.lvl.__shown) end
       if x and not x.header and rawget(fr, "skull") and fr.__shown then b[#b + 1] = tostring(fr.num.__shown)..tostring(fr.lvl.__shown) end
     end
     return (d[1] or "?")..","..(b[1] or "?")
@@ -97,9 +112,59 @@ r = lua.eval('''function(ns)
   ns.SelectDungeon(ns.Data:BuildContentList()[2].key)
   db.cols = nil ns.ApplyLayout()
   out.wide = rowsShown()
+  db.cols = { 200, 240 } ns.ApplyLayout()
+  out.mid = rowsShown()
   db.cols = { 150, 150 } ns.ApplyLayout()
   out.narrow = rowsShown()
   db.cols = nil ns.ApplyLayout()
+  -- 전리품 칸 너비: 아이콘 보기 한 줄 칸 수, 목록 보기는 이름만, 첫 줄 짧은 버튼
+  local function gridN()
+    for _, fr in ipairs(__frames) do if rawget(fr, "cells") and rawget(fr, "layoutN") and fr.__shown and fr.data then return fr.layoutN end end
+  end
+  local function cellsShown() -- 가장 많이 찬 줄의 칸 수
+    local most = 0
+    for _, fr in ipairs(__frames) do if rawget(fr, "cells") and fr.__shown and fr.data and not fr.data.header then
+      local n = 0 for _, c in ipairs(fr.cells) do if c.__shown then n = n + 1 end end most = math.max(most, n) end end
+    return most
+  end
+  local function subShown()
+    for _, fr in ipairs(__frames) do local x = rawget(fr, "data")
+      if x and x.itemID and rawget(fr, "sub") and not rawget(fr, "isCell") and fr.__shown then return tostring(fr.sub.__shown) end end
+    return "?"
+  end
+  ns.SetItemView("icon")
+  local gn = {}
+  for _, w in ipairs({ 700, 1040, 1300, 1600, 2240 }) do db.size = { w, 600 } ns.ApplyLayout() gn[#gn + 1] = tostring(gridN())..":"..tostring(cellsShown()) end
+  out.gridN = table.concat(gn, ",")
+  ns.SetItemView("list")
+  db.size = { 1040, 600 } ns.ApplyLayout() local wideSub = subShown()
+  db.size = { 700, 600 } ns.ApplyLayout() out.subs = wideSub..","..subShown()
+  local tabs
+  for _, fr in ipairs(__frames) do if rawget(fr, "tabKey") then tabs = fr end end
+  rawset(tabs, "GetRight", function() return st.left + 480 end)
+  db.size = { 1040, 600 } ns.ApplyLayout() local o1, r1 = f.origButton.text.__text, f.resetSizeButton.text.__text
+  db.size = { 700, 600 } ns.ApplyLayout() local o2, r2 = f.origButton.text.__text, f.resetSizeButton.text.__text
+  rawset(tabs, "GetRight", nil)
+  out.topRow = o1.."|"..r1.."|"..o2.."|"..r2
+  db.size = nil ns.ApplyLayout() ns.SetItemView("icon")
+  local D = ns.Data
+  local function lay(g) -- H = 머리글, 줄은 칸마다 itemID (빈 칸 -, 끝의 빈 칸은 뺌)
+    local t = {}
+    for _, x in ipairs(g) do
+      if x.header then t[#t + 1] = "H" else
+        local cs, c = x.cells or { x.left, x.right }, {}
+        for k = 1, x.cells and #x.cells or 2 do c[k] = cs[k] and tostring(cs[k].itemID) or "-" end
+        t[#t + 1] = table.concat(c, "/")
+      end
+    end
+    return table.concat(t, " ")
+  end
+  local sample = { {itemID=10,index=1}, {itemID=11,index=2}, {itemID=12,index=16}, {itemID=13,index=101}, {itemID=14,index=31} }
+  out.grid1 = lay(D.BuildItemGrid(sample, nil, nil, 1))
+  out.grid2 = lay(D.BuildItemGrid(sample, nil, nil, 2))
+  out.grid3 = lay(D.BuildItemGrid(sample, nil, nil, 3))
+  local nine = {} for i = 1, 9 do nine[i] = { itemID = i, index = i } end
+  out.grid4 = lay(D.BuildItemGrid(nine, nil, nil, 4))
   -- 원래 크기 버튼
   db.size = { 900, 600 }
   ns.ApplyLayout()
@@ -115,6 +180,13 @@ r = lua.eval('''function(ns)
   out.modeBad = db.gripMode
   return out end''')(ns)
 
+check(r['gridN'] == '1:1,2:2,3:3,4:4,7:7', 'icon view: as many icons a row as fit (cell >= 230), no upper limit (%s)' % r['gridN'])
+check(r['subs'] == 'true,false', 'list view: a narrow loot column shows names only (%s)' % r['subs'])
+check(r['topRow'] == 'AtlasLoot 원본|원래 크기|원본|초기화', 'narrow window: short buttons in the top row (%s)' % r['topRow'])
+check(r['grid2'] == 'H 10/12 11/- 14/- H 13/-', 'two a row: original layout (%s)' % r['grid2'])
+check(r['grid1'] == 'H 10 11 12 14 H 13', 'one a row: left column, then right, then the rest (%s)' % r['grid1'])
+check(r['grid3'] == 'H 10/12/14 11 H 13', 'three a row: same order, down each column (%s)' % r['grid3'])
+check(r['grid4'] == '1/4/6/8 2/5/7/9 3', 'nine items four a row: every column used, 3 2 2 2 (%s)' % r['grid4'])
 for k in ('cols0', 'size1', 'sizeMin', 'sizeMax', 'tip', 'colsA', 'colsB', 'colsC', 'colsHalf', 'colsNarrow', 'reset', 'resetCorner'):
     print('%-10s = %s' % (k, r[k]))
 check(r['parts'], 'grip, two column splitters and the reset button exist')
@@ -126,13 +198,17 @@ check(r['sizeMin'] == '760x480', 'not smaller than 760 x 480 (%s)' % r['sizeMin'
 check(r['sizeMax'] == '1920x1080', 'not bigger than the screen (%s)' % r['sizeMax'])
 check('창 크기 1920 × 1080' in r['tip'] and '가로' in r['tip'] and '설정' in r['tip'], 'size tooltip shows the size and where to switch')
 check(r['sizeDbl'] == 'nil' and r['fwDbl'] == r['w0'] and r['cornerDbl'] == '100,900', 'double-click: default size, top-left stays')
-check(r['colsA'] == '350,240', 'drag the list|boss edge 100 right: list column 350 (%s)' % r['colsA'])
-check(r['colsB'] == '430,240,330', 'loot column stays at least 330 (%s)' % r['colsB'])
-check(r['colsC'] == '430,110,460', 'boss column stays at least 110 (%s)' % r['colsC'])
+check(r['colsA'] == '350,240,410', 'drag the list|boss edge 100 right: list column 350 (%s)' % r['colsA'])
+check(r['colsB'] == '510,240,250', 'loot column stays at least 250 (%s)' % r['colsB'])
+check(r['colsC'] == '510,110,380', 'boss column stays at least 110 (%s)' % r['colsC'])
 check(r['colsDbl'] == 'nil', 'double-click an edge: default widths')
-check(r['colsHalf'] == '350,240', 'at scale 0.5 the cursor moves twice the column width (%s)' % r['colsHalf'])
-check(r['colsNarrow'] == '280,110,330', 'saved widths that do not fit shrink boss column first (%s)' % r['colsNarrow'])
-check(r['wide'] == 'true,truetrue' and r['narrow'] == 'false,falsefalse', 'narrow columns show names only (wide %s, narrow %s)' % (r['wide'], r['narrow']))
+check(r['colsHalf'] == '350,240,410', 'at scale 0.5 the cursor moves twice the column width (%s)' % r['colsHalf'])
+check(r['colsNarrow'] == '170,170,380', 'saved widths that do not fit: list, then boss, then loot column (%s)' % r['colsNarrow'])
+check(r['colsDefault760'] == '210,240,510|170,240,510|170,180,510|170,170,380|156,154,250',
+      'smaller window: list column first (names only), then boss column, then loot, then both lists (%s)' % r['colsDefault760'])
+check(r['wide'] == 'true/true,truetrue' and r['mid'] == 'false/true,truetrue' and r['narrow'] == 'false/false,falsefalse',
+      'list column: new mark goes first (< 225), then the level (< 180); boss column: names only < 190 (%s | %s | %s)' % (r['wide'], r['mid'], r['narrow']))
+check(r['minFallback'] == 760 and r['minMeasured'] == 704 and r['minFloor'] == 524, 'smallest window: tabs + short right buttons (%s, %s, %s)' % (r['minFallback'], r['minMeasured'], r['minFloor']))
 check(r['reset'].startswith('1 nil nil') and r['reset'].endswith(str(r['w0'])), 'reset button: scale 1, default size and columns (%s)' % r['reset'])
 check(r['resetCorner'] == '100,400', 'reset keeps the top-left corner (%s)' % r['resetCorner'])
 check(r['scaleAgain'] < 1 and r['sizeAgain'] == 'nil', 'scale mode: the corner changes the scale again')

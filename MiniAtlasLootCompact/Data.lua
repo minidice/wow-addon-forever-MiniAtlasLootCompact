@@ -1085,14 +1085,39 @@ local function addGridRow(grid, left, right, open, noMade)
 	for i = 1, math.max(#ls, #rs) do tinsert(grid, { left = ls[i], right = rs[i], pieces = true }) end
 end
 
--- 아이콘 보기용: BuildItemList 결과를 원본 배치(2열 x 15행)대로 줄 단위로 묶는다.
+-- 한 줄에 n 칸(1, 3, 4)일 때: 항목(바로 뒤에 그 하위 줄)을 읽는 순서대로 세로로 채운다 (원본처럼 위에서 아래, 다음 칸).
+-- 줄 = { cells = { 칸1, 칸2, ... } }. 두 칸이면 원본 배치 그대로 { left =, right = }
+local function addColumns(grid, list, n, open, noMade)
+	local seq = {}
+	for _, e in ipairs(list) do
+		tinsert(seq, e)
+		for _, c in ipairs(children(e, open, noMade)) do tinsert(seq, c) end
+	end
+	-- 칸 높이를 고르게: 앞 칸들이 한 줄씩 더 (9개를 4칸 = 3, 2, 2, 2). 올림으로 똑같이 자르면 끝 칸이 빈다 (3, 3, 3, 0)
+	local base, extra = math.floor(#seq / n), #seq % n
+	local rows = base + (extra > 0 and 1 or 0)
+	local start, len = {}, {}
+	local at = 1
+	for k = 1, n do
+		start[k], len[k] = at, base + (k <= extra and 1 or 0)
+		at = at + len[k]
+	end
+	for i = 1, rows do
+		local cells = {}
+		for k = 1, n do if i <= len[k] then cells[k] = seq[start[k] + i - 1] end end
+		tinsert(grid, { cells = cells })
+	end
+end
+
+-- 아이콘 보기용: BuildItemList 결과를 원본 배치(2열 x 15행)대로 줄 단위로 묶는다. n = 한 줄 칸 수 (기본 2)
 -- 원본 규칙: 페이지 = floor(index / 100), 칸 = index % 100. 칸 1~15 왼쪽, 16~30 오른쪽.
 -- 반환: { {left=entry|nil, right=entry|nil}, {header=true, text=...}, ... }
 --   각 페이지는 실제로 채워진 줄까지만 만든다. 31 이상인 칸은 그 페이지 끝에 두 칸씩 이어 붙인다.
 --   하위 줄(펼친 세트 부위, 만들어지는 아이템)은 그 줄 바로 아래에 두 칸씩 끼워 넣는다.
 local ROWS = 15
 local flatInto
-function Data.BuildItemGrid(items, open, noMade)
+function Data.BuildItemGrid(items, open, noMade, cols)
+	cols = cols or 2
 	local pages, pageOrder = {}, {}
 	-- lead = 맨 위 한 줄 머리글, tail = 원본 배치 뒤에 붙는 덧붙임(던전 공용 도안), flat = 칸 번호 없는 목록(던전 공용 도안 줄):
 	-- 머리글은 한 줄, 아이템은 두 칸씩
@@ -1125,28 +1150,37 @@ function Data.BuildItemGrid(items, open, noMade)
 		if #pageOrder > 1 then
 			tinsert(grid, { header = true, text = format(ns.L.PAGE, n, #pageOrder) })
 		end
-		local last = 0
-		for r = 1, ROWS do
-			if pg.slots[r] or pg.slots[r + ROWS] then last = r end
+		if cols ~= 2 then
+			local seq = {}
+			for slot = 1, ROWS * 2 do if pg.slots[slot] then tinsert(seq, pg.slots[slot]) end end
+			for _, e in ipairs(pg.extra) do tinsert(seq, e) end
+			addColumns(grid, seq, cols, open, noMade)
+		else
+			local last = 0
+			for r = 1, ROWS do
+				if pg.slots[r] or pg.slots[r + ROWS] then last = r end
+			end
+			for r = 1, last do addGridRow(grid, pg.slots[r], pg.slots[r + ROWS], open, noMade) end
+			for i = 1, #pg.extra, 2 do addGridRow(grid, pg.extra[i], pg.extra[i + 1], open, noMade) end
 		end
-		for r = 1, last do addGridRow(grid, pg.slots[r], pg.slots[r + ROWS], open, noMade) end
-		for i = 1, #pg.extra, 2 do addGridRow(grid, pg.extra[i], pg.extra[i + 1], open, noMade) end
 	end
 	-- index 가 없는 항목(드묾)은 맨 끝에
 	local loose = {}
 	for _, e in ipairs(items or {}) do
 		if type(e.index) ~= "number" and not e.lead and not e.tail and not e.flat then tinsert(loose, e) end
 	end
-	for i = 1, #loose, 2 do addGridRow(grid, loose[i], loose[i + 1], open, noMade) end
-	flatInto(grid, tail, open, noMade)
+	if cols ~= 2 then addColumns(grid, loose, cols, open, noMade)
+	else for i = 1, #loose, 2 do addGridRow(grid, loose[i], loose[i + 1], open, noMade) end end
+	flatInto(grid, tail, open, noMade, cols)
 	return grid
 end
 
 -- 아이콘 보기용 (검색 결과처럼 원본 배치가 없는 목록): 머리글은 한 줄, 그 아래 항목은 두 칸씩
-function flatInto(grid, list, open, noMade) -- luacheck: ignore (위에서 local 로 선언)
+function flatInto(grid, list, open, noMade, n) -- luacheck: ignore (위에서 local 로 선언)
 	local buf = {}
 	local function flush()
-		for i = 1, #buf, 2 do addGridRow(grid, buf[i], buf[i + 1], open, noMade) end
+		if n and n ~= 2 then addColumns(grid, buf, n, open, noMade)
+		else for i = 1, #buf, 2 do addGridRow(grid, buf[i], buf[i + 1], open, noMade) end end
 		buf = {}
 	end
 	for _, e in ipairs(list or {}) do
@@ -1155,8 +1189,8 @@ function flatInto(grid, list, open, noMade) -- luacheck: ignore (위에서 local
 	flush()
 	return grid
 end
-function Data.BuildFlatGrid(list, open, noMade)
-	return flatInto({}, list, open, noMade)
+function Data.BuildFlatGrid(list, open, noMade, n)
+	return flatInto({}, list, open, noMade, n)
 end
 
 -- ---------------------------------------------------------------------------

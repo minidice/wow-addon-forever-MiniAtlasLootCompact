@@ -9,9 +9,13 @@
   - 이 연결이 빠져 있어서 다크문 카드가 화면에도 검색에도 나오지 않았습니다. 이제 카드 이름으로도 찾을 수 있습니다
   - 카드 묶음이 든 줄 이름을 원본의 `클래식` 대신 `카드 묶음` 으로 보여 줍니다
 - **창 크기 조절**: 창 오른쪽 아래 모서리를 끌어 창을 줄이고 키웁니다. 끄는 동안 창 왼쪽 위 모서리는 제자리이고, 더블클릭하면 처음대로 돌아갑니다
-  - 설정 창 `모서리 끌기` 에서 방식을 고릅니다. `창 크기`(기본)는 글자 · 아이콘 크기는 그대로 두고 창 가로 · 세로만 (760 × 480 ~ 화면 크기), `배율`은 창 전체를 비율대로 (0.5 ~ 화면에 맞는 크기, 설정 창 `창 배율` · `/alk scale` 과 같은 값)
+  - 설정 창 `모서리 끌기` 에서 방식을 고릅니다. `창 크기`(기본)는 글자 · 아이콘 크기는 그대로 두고 창 가로 · 세로만 (첫 줄 탭 · 버튼이 겹치지 않는 너비 × 480 ~ 화면 크기), `배율`은 창 전체를 비율대로 (0.5 ~ 화면에 맞는 크기, 설정 창 `창 배율` · `/alk scale` 과 같은 값)
   - 칸 사이 경계(목록 | 보스, 보스 | 전리품)를 끌면 칸 너비가 바뀝니다. 전리품 칸은 남는 너비를 다 씁니다. 경계를 더블클릭하면 원래 너비로
-  - 칸을 좁히면 이름만 보입니다. 목록 칸은 레벨 · 신규 표시를, 보스 칸은 번호 · 레벨을 뺍니다 (마우스를 올리면 툴팁에 그대로 나옵니다)
+  - 창을 줄이면 덜 중요한 것부터 줄어듭니다. 먼저 목록 칸이 줄면서 `신규` 표시, 레벨 순으로 빠져 던전 이름만 남고, 다음 보스 칸이 줄면서 번호 · 레벨이 빠집니다. 그다음에 전리품 칸이 줄어듭니다
+  - 칸 경계를 끌어 좁혀도 같습니다. 빠진 레벨 · 번호는 마우스를 올리면 툴팁에 그대로 나옵니다
+  - 아이콘 보기는 전리품 칸 너비에 맞춰 한 줄에 아이콘을 들어가는 만큼(1개부터) 놓습니다. 두 개일 때는 원본 배치 그대로이고, 그 밖에는 원본을 읽는 순서(왼쪽 칸 위에서 아래, 다음 오른쪽 칸)대로 위에서 아래로 채웁니다
+  - 전리품 칸이 좁으면 목록 보기는 부위 · 종류 · 드랍 확률을 빼고 아이템 이름만 보입니다. 난이도 버튼이 제목 줄에 안 들어가면 그 아래 한 줄로 내립니다
+  - 창이 좁으면 첫 줄 오른쪽 버튼을 짧게(`초기화`, `원본`) 줄여서 창을 더 좁힐 수 있습니다
   - 창 위 `AtlasLoot 원본` 버튼 왼쪽에 작은 `원래 크기` 버튼: 누르면 배율 1, 창 크기 · 칸 너비를 처음대로
   - 설정 창의 `창 크기` 는 `창 배율` 로 이름을 바꿨습니다
 - **언더마인 무역상**: 수집품 > 월드 이벤트의 원본 `변색된 언더마인 레알` 칸을 파는 곳 이름 `무법항 <언더마인 무역상>` 으로 바꿨습니다
@@ -25,9 +29,13 @@
   - The link was missing, so the Darkmoon cards were in neither the window nor search. You can now search for them by name
   - The row that holds the decks is called `Card Decks` instead of the original `Classic`
 - **Window resizing**: drag the window's bottom-right corner to make it smaller or bigger. The top-left corner stays where it is while you drag; double-click the corner to go back
-  - Choose how it works in Options > `Corner drag`: `Size` (default) keeps text and icons as they are and changes only the width and height (760 × 480 up to the screen size); `Scale` scales the whole window (0.5 up to what fits the screen, the same value as `Window scale` in the options and `/alk scale`)
+  - Choose how it works in Options > `Corner drag`: `Size` (default) keeps text and icons as they are and changes only the width and height (from where the top row's tabs and buttons would overlap × 480 up to the screen size); `Scale` scales the whole window (0.5 up to what fits the screen, the same value as `Window scale` in the options and `/alk scale`)
   - Drag the edge between two columns (list | bosses, bosses | loot) to change their width. The loot column takes the rest. Double-click an edge for the default widths
-  - Narrow columns show names only: the list drops levels and the new mark, the boss column drops numbers and levels (the tooltip still has them)
+  - A smaller window gives up the least useful things first: the list column narrows and drops the `New` mark, then the level, leaving just dungeon names; then the boss column narrows and drops numbers and levels; only then does the loot column shrink
+  - Narrowing a column by its edge works the same way. The dropped levels and numbers are still in the tooltip
+  - The icon view puts as many icons in a row as fit the loot column (one or more). With two it keeps the original layout; otherwise it fills top to bottom in the original reading order (left column, then right column)
+  - In a narrow loot column the list view shows item names only, without slot, type and drop chance. Difficulty buttons that do not fit the title line move to a line under it
+  - In a narrow window the top-right buttons get short labels (`Reset`, `AL`), so the window can be made narrower
   - A small `Reset size` button left of `AtlasLoot` at the top: scale 1 and the default window size and column widths
 - **Undermine Trader**: the original `Tarnished Undermine Real` page in Collections > World Events is now named after the vendor, `Booty Bay <Undermine Trader>`
   - The `Belts` and `Relics` rows are merged into one `Belts & Relics by Class` row: a heading per class with what that class can use, your class first (Magician's Cord shows under Mage, Priest and Warlock)

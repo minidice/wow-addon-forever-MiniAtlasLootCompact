@@ -90,6 +90,7 @@ ns.L = {
 	SPLIT = "칸 너비",
 	SPLIT_HELP = "|cff888888끌기: 칸 너비 조절 · 더블클릭: 원래 너비|r",
 	RESET_SIZE = "원래 크기",
+	RESET_SIZE_SHORT = "초기화", ORIGINAL_SHORT = "원본", -- 창이 좁을 때 첫 줄 버튼
 	RESET_SIZE_TT = "창 배율 1, 창 크기와 칸 너비를 처음대로 (창 왼쪽 위는 제자리)",
 	OPT_POS = "창 위치",
 	OPT_RESET = "가운데로",
@@ -349,6 +350,7 @@ if not ns.KO then
 		SPLIT = "Column width",
 		SPLIT_HELP = "|cff888888Drag: column width · Double-click: default width|r",
 		RESET_SIZE = "Reset size",
+		RESET_SIZE_SHORT = "Reset", ORIGINAL_SHORT = "AL",
 		RESET_SIZE_TT = "Window scale 1, default window size and column widths (the top-left corner stays put)",
 		OPT_POS = "Window position",
 		OPT_RESET = "Center",

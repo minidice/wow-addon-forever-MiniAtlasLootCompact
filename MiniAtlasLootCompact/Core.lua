@@ -85,9 +85,14 @@ end
 -- ---------------------------------------------------------------------------
 -- 왼쪽: 던전 목록 (한 줄: 이름 ... [신규] 레벨)
 -- ---------------------------------------------------------------------------
--- 칸이 좁으면(칸 경계를 끌어 줄이면) 이름만: 목록 칸은 레벨·신규 표시, 보스 칸은 번호·레벨을 뺀다 (ApplyLayout 이 정함)
-local NARROW_C1, NARROW_C2 = 200, 190
-local narrow1, narrow2 = false, false
+-- 칸이 좁으면 이름만 (ApplyLayout 이 정함). 목록 칸은 너비에 따라 한 단계씩: 225 아래 = 신규 표시를 빼고,
+-- 180 아래 = 레벨도 뺀다. 보스 칸은 190 아래 = 번호·레벨을 뺀다
+local BADGE_C1, LEVEL_C1, NARROW_C2 = 225, 180, 190
+local stage1, narrow2 = 0, false -- stage1: 0 = 다, 1 = 레벨만, 2 = 이름만
+-- 전리품 칸: 좁으면(NARROW_C3 아래) 목록 보기는 이름만 (부위 · 종류 · 드랍 빼고), 아이콘 보기는 한 줄 칸 수를 너비에 맞춘다
+-- (칸 하나 GRID_CELL 이상이 되는 만큼, 1칸부터 상한 없음, 두 칸이면 원본 배치). 좁아서 난이도 버튼이 제목 줄에 안 들어가면 그 아래 한 줄로 (diffDown)
+local NARROW_C3, GRID_CELL, GRID_GAP = 420, 230, 4
+local narrow3, gridCols, col3W, diffDown = false, 2, 510, false
 
 local function CreateDungeonRow(row)
 	UI.RowBase(row)
@@ -129,7 +134,7 @@ local function UpdateDungeonRow(row, d)
 	end
 	HideHeader(row)
 	row.name:ClearAllPoints()
-	row.name:SetPoint("RIGHT", row, "RIGHT", narrow1 and -4 or -66, 0)
+	row.name:SetPoint("RIGHT", row, "RIGHT", (stage1 == 2 and -4) or (stage1 == 1 and -40) or -66, 0)
 	if d.sub then
 		-- 검색: 이름이 맞은 보스를 던전 아래에 한 칸 들여서
 		row.name:SetPoint("LEFT", 20, 0)
@@ -143,7 +148,8 @@ local function UpdateDungeonRow(row, d)
 	row.name:SetText(d.kr) row.name:SetTextColor(C.text[1], C.text[2], C.text[3]) row.name:Show()
 	row.lvl:SetText(LevelText(d.level))
 	row.badge:SetText(d.isNew and L.NEW or "")
-	if narrow1 then row.lvl:Hide() row.badge:Hide() else row.lvl:Show() row.badge:Show() end
+	if stage1 >= 1 then row.badge:Hide() else row.badge:Show() end
+	if stage1 >= 2 then row.lvl:Hide() else row.lvl:Show() end
 	UI.SetSelected(row, not search and d.key == state.dungeon)
 end
 
@@ -484,18 +490,19 @@ local function UpdateItemLine(row, d)
 		return
 	end
 	HideHeader(row)
-	row.icon:Show() row.name:Show() row.sub:Show()
+	row.icon:Show() row.name:Show()
+	if narrow3 then row.sub:Hide() else row.sub:Show() end
 	-- 펼친 세트의 부위는 한 칸 들여쓴다
 	local indent = d.piece and 14 or 0
 	row.icon:ClearAllPoints()
 	row.icon:SetPoint("LEFT", 4 + indent, 0)
 	row.name:ClearAllPoints()
 	row.name:SetPoint("LEFT", 24 + indent, 0)
-	row.name:SetPoint("RIGHT", row.sub, "LEFT", -6, 0)
+	if narrow3 then row.name:SetPoint("RIGHT", row, "RIGHT", -4, 0) else row.name:SetPoint("RIGHT", row.sub, "LEFT", -6, 0) end
 	FillItem(row, d)
 end
 
--- 아이콘 보기: 한 줄에 왼쪽 칸(index 1~15) + 오른쪽 칸(16~30)
+-- 아이콘 보기: 한 줄에 gridCols 칸. 두 칸이면 왼쪽 칸(index 1~15) + 오른쪽 칸(16~30), 아니면 Data.BuildItemGrid 가 나눈 순서
 local function CreateCell(parent)
 	local cell = CreateFrame("Button", nil, parent)
 	cell:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -519,12 +526,8 @@ local function CreateCell(parent)
 end
 
 local function CreateGridRow(row)
-	row.L = CreateCell(row)
-	row.L:SetPoint("TOPLEFT") row.L:SetPoint("BOTTOMLEFT")
-	row.L:SetPoint("RIGHT", row, "CENTER", -2, 0)
-	row.R = CreateCell(row)
-	row.R:SetPoint("TOPRIGHT") row.R:SetPoint("BOTTOMRIGHT")
-	row.R:SetPoint("LEFT", row, "CENTER", 2, 0)
+	row.cells = { CreateCell(row), CreateCell(row) } -- 더 넓으면 LayoutGridRow 가 더 만든다
+	row.L, row.R = row.cells[1], row.cells[2]
 	AddHeader(row)
 	-- 검색 결과 머리글(go)만 눌린다. row.hl 이 아니라 goHl: RefreshHover 가 일반 줄 전체를 강조하지 않게
 	row.goHl = UI.Solid(row, "BACKGROUND", C.hover, 1)
@@ -553,10 +556,27 @@ local function UpdateCell(cell, d)
 	UI.RefreshHover(cell)
 end
 
+-- 칸 자리: 줄 너비(gridRowW = 전리품 칸 - 14)를 gridCols 로 나눈다. 바뀌었을 때만 다시
+local function LayoutGridRow(row)
+	local w = col3W - 14
+	if row.layoutN == gridCols and row.layoutW == w then return end
+	row.layoutN, row.layoutW = gridCols, w
+	for k = #row.cells + 1, gridCols do row.cells[k] = CreateCell(row) end
+	local cw = (w - GRID_GAP * (gridCols - 1)) / gridCols
+	for k, cell in ipairs(row.cells) do
+		cell:ClearAllPoints()
+		local x = (k - 1) * (cw + GRID_GAP)
+		cell:SetPoint("TOPLEFT", x, 0)
+		cell:SetPoint("BOTTOMLEFT", x, 0)
+		cell:SetWidth(cw)
+	end
+end
+
 local function UpdateGridRow(row, g)
+	LayoutGridRow(row)
 	if not g.go then row.goHl:Hide() end
 	if g.header then
-		UpdateCell(row.L, nil) UpdateCell(row.R, nil)
+		for _, cell in ipairs(row.cells) do UpdateCell(cell, nil) end
 		ShowHeader(row, g.text)
 		-- 덧붙임 묶음(던전 공용 도안) 머리글은 줄 아래쪽에: 위 전리품과 띄운다
 		row.head:ClearAllPoints()
@@ -564,8 +584,8 @@ local function UpdateGridRow(row, g)
 		return
 	end
 	HideHeader(row)
-	UpdateCell(row.L, g.left)
-	UpdateCell(row.R, g.right)
+	local cells = g.cells or { g.left, g.right }
+	for k, cell in ipairs(row.cells) do UpdateCell(cell, k <= gridCols and cells[k] or nil) end
 end
 
 -- ---------------------------------------------------------------------------
@@ -624,6 +644,19 @@ local function UpdateDiffButtons()
 			b:Hide()
 		end
 	end
+	-- 좁은 전리품 칸: 제목 줄(필터 · 보기 버튼 왼쪽)에 안 들어가면 제목 줄 아래 한 줄로
+	local total = 0
+	for i = 1, shown do total = total + (diffButtons[i]:GetWidth() or 48) + 4 end
+	local right = 110 + (filterButton and filterButton:GetWidth() or 56) + 10 -- 보기 버튼 둘 + 필터 버튼
+	local down = shown > 0 and 64 + total > col3W - right
+	if diffButtons[1] then
+		diffButtons[1]:ClearAllPoints()
+		if down then diffButtons[1]:SetPoint("TOPLEFT", 8, -26) else diffButtons[1]:SetPoint("TOPLEFT", 64, -4) end
+	end
+	if down ~= diffDown then
+		diffDown = down
+		if ns.PlaceItemLists then ns.PlaceItemLists() end
+	end
 end
 
 -- 필터 버튼 글자(켜져 있으면 숨긴 수)와 판 안 칸 버튼 모양
@@ -646,7 +679,7 @@ local function FilteredView(items, open, noMade)
 		local list = { { header = true, text = L.FILTER_EMPTY } }
 		return list, list
 	end
-	return Data.ExpandSets(f, open), Data.BuildFlatGrid(f, open, noMade)
+	return Data.ExpandSets(f, open), Data.BuildFlatGrid(f, open, noMade, gridCols)
 end
 
 -- 지금 고른 칸/항목/난이도로 오른쪽 칸을 다시 만든다 (펼친 세트 반영)
@@ -672,7 +705,7 @@ local function RebuildItems(keepOffset, refilter)
 			list, grid = FilteredView(res, search.open, noMade)
 		else
 			list = Data.ExpandSets(res, search.open)
-			grid = Data.BuildFlatGrid(res, search.open, noMade)
+			grid = Data.BuildFlatGrid(res, search.open, noMade, gridCols)
 		end
 	elseif items.error then
 		list = { { header = true, text = L.ERROR..tostring(items.error) } }
@@ -684,7 +717,7 @@ local function RebuildItems(keepOffset, refilter)
 		list, grid = FilteredView(items, state.openSets, noMade)
 	else
 		list = Data.ExpandSets(items, state.openSets)
-		grid = Data.BuildItemGrid(items, state.openSets, noMade)
+		grid = Data.BuildItemGrid(items, state.openSets, noMade, gridCols)
 	end
 	itemList:SetData(list, keepOffset)
 	itemGrid:SetData(grid, keepOffset)
@@ -1049,10 +1082,14 @@ end
 local function PlaceItemLists()
 	local c3 = frame.c3
 	local open = filterPanel:IsShown()
+	local top = diffDown and -50 or -26 -- 난이도 버튼이 제목 줄 아래 한 줄이면 그 아래부터
+	filterPanel:ClearAllPoints()
+	filterPanel:SetPoint("TOPLEFT", c3, "TOPLEFT", 6, top)
+	filterPanel:SetPoint("TOPRIGHT", c3, "TOPRIGHT", -6, top)
 	for _, list in ipairs({ itemList, itemGrid }) do
 		list:ClearAllPoints()
 		if open then list:SetPoint("TOPLEFT", filterPanel, "BOTTOMLEFT", -4, -4)
-		else list:SetPoint("TOPLEFT", c3, "TOPLEFT", 2, -26) end
+		else list:SetPoint("TOPLEFT", c3, "TOPLEFT", 2, top) end
 		list:SetPoint("BOTTOMRIGHT", c3, "BOTTOMRIGHT", -2, 4)
 	end
 end
@@ -1065,6 +1102,7 @@ function ns.ToggleFilterPanel(show)
 	PlaceItemLists()
 	UpdateFilterButton()
 end
+ns.PlaceItemLists = PlaceItemLists
 
 -- 배율을 바꾸면서 창 왼쪽 위 모서리는 화면의 같은 곳에 둔다. left, top = UIParent 좌표 (창 좌표 × 창 배율)
 local function ScaleAround(s, left, top)
@@ -1079,22 +1117,79 @@ ns.ScaleAround = ScaleAround
 
 -- 창 크기·칸 너비 (배율과 따로). db.size = { 너비, 높이 } (창 좌표, nil = 기본), db.cols = { 목록 칸, 보스 칸 } (nil = 기본).
 -- 전리품 칸은 남는 너비 전부. 칸 목록은 높이에 맞춰 줄 수를 다시 센다 (UI.List)
-local MIN_C1, MIN_C2, MIN_C3 = 120, 110, 330
-local MIN_W, MIN_H = 760, 480 -- 첫 줄(탭 다섯 + 오른쪽 버튼)이 겹치지 않는 너비
+local MIN_C1, MIN_C2, MIN_C3 = 120, 110, 250
+local MIN_W, MIN_H = 760, 480 -- MIN_W = 첫 줄을 잴 수 없을 때 (MinWidth)
 local DEFAULT_H -- 기본 창 높이 (BuildFrame 에서: H + 제목 줄)
 
--- 창 너비 w 에서 칸 너비 (목록, 보스, 전리품). 저장한 너비가 안 맞으면 보스 칸부터 줄인다 (저장값은 그대로)
+-- 창 너비 w 에서 칸 너비 (목록, 보스, 전리품). db.cols = { 목록, 보스, 전리품 칸이 바라는 너비 (최대 COL3) }, 저장값은 그대로.
+-- 창이 좁아지면 덜 중요한 것부터 줄인다: 1) 목록 칸을 NAMES_C1 까지 (신규 표시, 레벨 순으로 빠짐)
+-- 2) 보스 칸을 NAMES_C2 까지 (번호·레벨 빠짐) 3) 전리품 칸을 MIN_C3 까지 4) 목록·보스 칸을 가장 작은 너비까지 같이
+local NAMES_C1, NAMES_C2 = 170, 170
 local function ColumnWidths(w)
-	local a = math.max(MIN_C1, db.cols and db.cols[1] or COL1)
-	local b = math.max(MIN_C2, db.cols and db.cols[2] or COL2)
-	local room = w - 40 - MIN_C3 -- 목록 + 보스 칸에 쓸 수 있는 너비 (여백 12 + 8 + 8 + 12)
-	if a + b > room then
-		b = math.max(MIN_C2, room - a)
-		a = math.max(MIN_C1, room - b)
+	local cols = db.cols or {}
+	local a = math.max(MIN_C1, cols[1] or COL1)
+	local b = math.max(MIN_C2, cols[2] or COL2)
+	local c = math.max(MIN_C3, math.min(COL3, cols[3] or COL3))
+	local over = a + b + c - (w - 40) -- 여백 12 + 8 + 8 + 12
+	local function take(x, floor)
+		local d = math.max(0, math.min(over, x - floor))
+		over = over - d
+		return x - d
+	end
+	if over > 0 then
+		a = take(a, NAMES_C1)
+		b = take(b, NAMES_C2)
+		c = take(c, MIN_C3)
+		if over > 0 then
+			local sa, sb = a - MIN_C1, b - MIN_C2
+			if sa + sb <= over then
+				a, b = MIN_C1, MIN_C2
+			else
+				local da = math.floor(over * sa / (sa + sb) + 0.5)
+				a, b = a - da, b - (over - da)
+			end
+		end
 	end
 	return a, b, w - 40 - a - b
 end
 ns.ColumnWidths = ColumnWidths
+
+-- 첫 줄 = 왼쪽 탭들 ...... 오른쪽 [원래 크기] [AtlasLoot 원본] [설정] (단순 모양은 그 왼쪽에 제목).
+-- 창이 좁아 안 들어가면 짧은 글자([초기화] [원본])로 줄이고 단순 모양 제목은 숨긴다
+local ORIG_SHORT_W, RESET_SHORT_W = 48, 56
+local function TabsWidth() -- 창 왼쪽부터 마지막 탭 오른쪽까지 (못 재면 nil)
+	local last = tabButtons[#tabButtons]
+	local fl, tr = frame:GetLeft(), last and last.GetRight and last:GetRight()
+	if fl and tr then return tr - fl end
+end
+local function TopGroupWidth(compact) -- 오른쪽 버튼 묶음 (창 오른쪽 여백 포함)
+	local o, r = frame.origButton, frame.resetSizeButton
+	return (frame.optRight or 12) + 56 + 6 + (compact and ORIG_SHORT_W or o.fullW) + 6 + (compact and RESET_SHORT_W or r.fullW)
+end
+local compactTop = false
+local function UpdateTopRow(w)
+	local o, r, title = frame.origButton, frame.resetSizeButton, frame.titleText
+	if not (o and r) then return end
+	local tabs = TabsWidth()
+	local titleW = title and ((title:GetStringWidth() or 0) + 14) or 0
+	local compact = tabs ~= nil and w < tabs + 12 + TopGroupWidth(false) + titleW
+	if compact == compactTop then return end
+	compactTop = compact
+	o.text:SetText(compact and L.ORIGINAL_SHORT or L.ORIGINAL)
+	o:SetWidth(compact and ORIG_SHORT_W or o.fullW)
+	r.text:SetText(compact and L.RESET_SIZE_SHORT or L.RESET_SIZE)
+	r:SetWidth(compact and RESET_SHORT_W or r.fullW)
+	if title then if compact then title:Hide() else title:Show() end end
+end
+
+-- 가장 작은 창 너비: 칸 최소 너비 합, 그리고 첫 줄(탭 + 짧은 오른쪽 버튼)이 겹치지 않게. 못 재면 MIN_W
+local function MinWidth()
+	local need = 40 + MIN_C1 + MIN_C2 + MIN_C3
+	local tabs = frame.origButton and TabsWidth()
+	if not tabs then return MIN_W end
+	return math.max(need, math.ceil(tabs + 12 + TopGroupWidth(true)))
+end
+ns.MinWidth = MinWidth
 
 local function ApplyLayout()
 	if not frame or not frame.c3 then return end
@@ -1102,7 +1197,15 @@ local function ApplyLayout()
 	local h = db.size and db.size[2] or DEFAULT_H
 	frame:SetSize(w, h)
 	local a, b, c = ColumnWidths(w)
-	narrow1, narrow2 = a < NARROW_C1, b < NARROW_C2
+	stage1 = (a < LEVEL_C1 and 2) or (a < BADGE_C1 and 1) or 0
+	narrow2 = b < NARROW_C2
+	narrow3, col3W = c < NARROW_C3, c
+	local n = math.max(1, math.floor((c - 14 + GRID_GAP) / (GRID_CELL + GRID_GAP)))
+	local regrid = n ~= gridCols
+	gridCols = n
+	UpdateTopRow(w)
+	UpdateDiffButtons()
+	if regrid and (search or state.items) then RebuildItems(true) end
 	PlaceColumn(frame.c1, 12, a)
 	PlaceColumn(frame.c2, 12 + a + 8, b)
 	PlaceColumn(frame.c3, 12 + a + 8 + b + 8, nil)
@@ -1172,6 +1275,7 @@ local function BuildSizeGrip()
 		GameTooltip:Hide()
 		if SizeMode() then
 			PinTopLeft()
+			self.drag.minW = MinWidth()
 			self:SetScript("OnUpdate", function()
 				local d = self.drag
 				local cx, cy = cursor()
@@ -1180,7 +1284,7 @@ local function BuildSizeGrip()
 				local nw, nh = (cx - d.left) / s, (d.top - cy) / s
 				local sw, sh = UIParent:GetWidth(), UIParent:GetHeight()
 				if sw and sh and sw > 0 and sh > 0 then nw, nh = math.min(nw, sw / s), math.min(nh, sh / s) end
-				nw, nh = math.floor(math.max(MIN_W, nw) + 0.5), math.floor(math.max(MIN_H, nh) + 0.5)
+				nw, nh = math.floor(math.max(d.minW, nw) + 0.5), math.floor(math.max(MIN_H, nh) + 0.5)
 				db.size = { nw, nh }
 				ApplyLayout()
 			end)
@@ -1259,7 +1363,8 @@ local function BuildSplitter(n)
 			-- 칸마다 가장 작은 너비, 전리품 칸도
 			a2 = math.max(MIN_C1, math.min(a2, d.w - 40 - MIN_C3 - b2))
 			b2 = math.max(MIN_C2, math.min(b2, d.w - 40 - MIN_C3 - a2))
-			db.cols = { math.floor(a2 + 0.5), math.floor(b2 + 0.5) }
+			a2, b2 = math.floor(a2 + 0.5), math.floor(b2 + 0.5)
+			db.cols = { a2, b2, math.min(COL3, d.w - 40 - a2 - b2) } -- 전리품 칸은 지금 너비를 바라는 너비로 (창을 줄일 때 기준)
 			ApplyLayout()
 		end)
 	end)
@@ -1347,8 +1452,11 @@ local function BuildFrame()
 	opt:SetPoint("RIGHT", frame, "TOPRIGHT", Y > 0 and -12 or -40, row1Y)
 	opt:SetScript("OnClick", function() ns.Options.Toggle() end)
 	frame.optButton = opt
+	frame.optRight = Y > 0 and 12 or 40
 	local orig = UI.Button(frame, 96, 22, L.ORIGINAL, 11)
 	orig:SetPoint("RIGHT", opt, "LEFT", -6, 0)
+	orig.fullW = 96
+	frame.origButton = orig
 	-- 단순 모양: 제목은 첫 줄 오른쪽, AtlasLoot 원본 버튼 왼쪽에 (왼쪽 끝은 탭 자리)
 	if frame.titleText then
 		frame.titleText:ClearAllPoints()
@@ -1382,6 +1490,7 @@ local function BuildFrame()
 		if self.bg then self.bg:SetColorTexture(1, 1, 1, 0.06) end
 		GameTooltip:Hide()
 	end)
+	resetSize.fullW = (rw and rw > 0) and math.floor(rw + (resetSize.bg and 12 or 20)) or 40
 	frame.resetSizeButton = resetSize
 	if frame.titleText then
 		frame.titleText:ClearAllPoints()
