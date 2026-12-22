@@ -1,5 +1,5 @@
 # 전설 "탈드라미르 - 속삭이는 나무" 줄 (Extra_Legendary.lua): 수집품 > 전설 아이템, 던전 탭 하이잘 정상 "기타 목록" 아래.
-# 시작 지팡이(266151)는 하이잘 정상 니투스 보충 드랍 (Extra_Raids.lua)
+# 시작 지팡이(266151)는 하이잘 정상 니투스 드랍 (원본 13158 부터 원본 드랍표, 그 전에는 Extra_Raids.lua 보충 드랍)
 import os, sys
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'test.py'), encoding='utf-8').read().split("dump=")[0])
 
@@ -88,8 +88,8 @@ for head, ids in (('#의식 그릇 6개', (266144, 266145, 266146, 266147, 26614
     check(head in col and all(('%d=' % i) in col for i in ids), 'legend row: %s with all six items' % head)
 check(r['MountHyjal_name'] == '전설: 탈드라미르' and r['MountHyjal_under'], 'Hyjal Summit: the same row under "기타 목록"')
 check(r['hyjal'] == col, 'Hyjal row lists the same items as the Collections row')
-check(r['nythus'].endswith(',#(임시) 보충 드랍,278395,278461,266151'), 'Nythus: the starting staff 266151 in the extra block (%s)' % r['nythus'][-50:])
-check(r['anara'].endswith('279487'), 'Anara Chillwind: new drop 279487 in the extra block (%s)' % r['anara'][-40:])
+check('266151' in r['nythus'].split(',') and '#(임시)' not in r['nythus'], 'Nythus: AtlasLoot lists the starting staff 266151, no extra block (%s)' % r['nythus'][-50:])
+check('279487' in r['anara'].split(',') and '#(임시)' not in r['anara'], 'Anara Chillwind: AtlasLoot lists 279487, no extra block (%s)' % r['anara'][-40:])
 check(r['search'] == '1:하이잘 정상  ›  전설: 탈드라미르', 'dungeon search: Taldramir once, under the Hyjal row (%s)' % r['search'])
 check(r['searchCol'].startswith('1:') and '전설: 탈드라미르' in r['searchCol'], 'collections search: Taldramir once (%s)' % r['searchCol'])
 check(r['gone'], 'no Taldramir row once AtlasLoot lists 266153')

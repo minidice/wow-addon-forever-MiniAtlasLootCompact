@@ -1343,6 +1343,7 @@ KR["Elder Tangleclaw"] = "장로 얽힌발톱"
 KR["Well of Sorrow"] = "슬픔의 샘"
 KR["Del'lynar Songwood"] = "델리나르 송우드"
 KR["Sonya Darkhallow"] = "소냐 다크할로우"
+KR["Umbrinoth"] = "움브리노스" -- AtlasLoot 13158. 게임 한글 이름 확인 전, ForeverDungeonLoot 표기
 
 -- AtlasLoot 13085 재봉 세트 (와우헤드 한국어 아이템 이름 폭풍매듭 조끼 등)
 KR["Stormcloth Set"] = "폭풍매듭 세트"

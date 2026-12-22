@@ -51,6 +51,7 @@ AtlasLoot Continued 의 전리품 데이터를 그대로 읽어서, **모든 던
 - **전설 탈드라미르**: Forever 첫 전설 치유 지팡이를 수집품 > 전설 아이템과 하이잘 정상에 `전설: 탈드라미르` 줄로 보여 줍니다 (진행 단계, 의식 그릇 6개와 도안 · 희귀 재료, 와우헤드 가이드 기준)
 - **오닉시아 머리 보상 · 쿠엘세라**: 오닉시아의 둥지 `기타 목록` 아래 `퀘스트 보상` 줄에 오닉시아의 머리 퀘스트(내 진영)와 보상 셋, 쿠엘세라 벼리기. 혈투의 전장 `도서`의 책을 누르면 책으로 얻는 아이템(쿠엘세라, 직업 보상)
 - **다크문 카드**: 수집품 > 월드 이벤트 > 다크문 유랑단 `카드 묶음` 의 묶음을 누르면 완성 카드(푸른 용 등)와 카드 8장, 카드 이름으로 검색
+- **합치기 · 교환 아이템**: 장트라제 · 상트라제 같은 재료를 누르면 합친 결과(술트라제)와 나머지 재료, 드랍하는 보스가 펼쳐지고, 결과 이름으로도 검색
 - **언더마인 무역상**: 원본 `변색된 언더마인 레알` 칸을 `무법항 <언더마인 무역상>` 으로, 허리띠 · 성물은 직업별 한 줄(내 직업 먼저), 이 상인 물건 툴팁에 파는 곳과 레알 가격
 - **던전 드랍 세트**: 수집품 > 던전 세트에 `성장 던전 세트` · `스칼로맨스 세트` · `60 던전 세트` 세 줄. 데피아즈 가죽, 스칼로맨스 네 세트, 검투사 같은 티어 아닌 세트를 드랍 던전과 함께, 원본에 없는 Forever 신규 던전 세트(로데론의 폐허, 달라란, 크롤도크 보루, 알카즈 감옥)도
 - **미구현 세트**: 아직 Forever 에 공개되지 않은 세트(클래식 티어 1·2·2.5·3, 안퀴라즈 폐허, 줄구룹)는 수집품 > `미구현 세트` 한 칸에 따로 모았습니다
@@ -147,6 +148,7 @@ because they have no Korean translation yet. This addon shows those names **in K
 - **Legendary Taldramir**: Forever's first legendary healing staff in a `Legendary: Taldramir` row under Collections > Legendarys and Hyjal Summit (stages, the six ritual vessels with recipes and rare reagents, from the Wowhead guide)
 - **Head of Onyxia rewards, Quel'Serrar**: a `Quest Rewards` row under `Other` in Onyxia's Lair with your faction's Head of Onyxia quest and its three rewards, and The Forging of Quel'Serrar. Click a Dire Maul `Books` book to show what it gives (Quel'Serrar, class rewards)
 - **Darkmoon cards**: in Collections > World Events > Darkmoon Faire `Card Decks`, click a deck to show the finished card (Blue Dragon and others) and the eight cards; the cards are searchable by name
+- **Items that combine or trade into something**: click a part such as Jang'thraze to show the result (Sul'thraze), the other parts and who drops them; results are searchable by name
 - **Undermine Trader**: the original `Tarnished Undermine Real` page is called `Booty Bay <Undermine Trader>`, its belts and relics are in one row by class (your class first), and tooltips of its goods show the vendor and the price in Reals
 - **Dungeon drop sets**: three rows on Collections > Dungeon Sets (`Leveling Dungeon Sets`, `Scholomance Sets`, `Level 60 Dungeon Sets`) list non-tier sets such as Defias Leather, the four Scholomance sets and The Gladiator with the dungeon they drop in, plus the new Forever dungeon sets AtlasLoot lacks (Ruins of Lordaeron, City of Dalaran, Krol'dok Stronghold, Alcaz Prison)
 - **Unreleased sets**: sets not out on Forever yet (Classic Tier 1, 2, 2.5 and 3, Ruins of Ahn'Qiraj, Zul'Gurub) are kept apart under Collections > `Unreleased Sets`

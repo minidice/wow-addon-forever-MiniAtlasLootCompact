@@ -39,6 +39,9 @@ r = lua.eval('''function(ns, key)
   out.tip = ns.VendorLine(272397) or "nil"
   out.tipRing = ns.VendorLine(272406) or "nil"
   out.tipNone = tostring(ns.VendorLine(19019))
+  -- 원본 13158 에서 빠진 것 (강철 영약 제조법, 용암 핵심, 유물 둘) / 새 보급품 상자
+  out.tipGone = tostring(ns.VendorLine(13518))..tostring(ns.VendorLine(17011))..tostring(ns.VendorLine(228175))..tostring(ns.VendorLine(228176))
+  out.tipCrate = ns.VendorLine(293714) or "nil"
   AtlasLoot.Data.VendorPrice = { ItemHasVendorPrice = function(id) return id == 272397 end }
   out.tipScanned = ns.VendorLine(272397) or "nil"
   AtlasLoot.Data.VendorPrice = nil
@@ -75,7 +78,7 @@ rows = r['rows'].split(' / ')
 check(rows[:2] == ['장비', '직업별 허리띠 · 성물'] and len(rows) == 4 and '허리띠' not in rows and '성물' not in rows,
       'Belts and Relics rows replaced by one class row in the Belts place (%s)' % r['rows'])
 check(r['heads'] == '사냥꾼,전사,성기사,도적,사제,주술사,마법사,흑마법사,드루이드', 'class headers, my class (Hunter) first (%s)' % r['heads'])
-check(r['seq'].startswith('#사냥꾼,272397,#전사,272403,#성기사,272405,272404,272436,272435,272434,228175,'), 'Hunter: Ranger\'s Belt; Paladin: belts then librams')
+check(r['seq'].startswith('#사냥꾼,272397,#전사,272403,#성기사,272405,272404,272436,272435,272434,#'), 'Hunter: Ranger\'s Belt; Paladin: belts then librams')
 check(r['seq'].count('272393') == 3 and '#마법사,272393,' in r['seq'] and '#흑마법사,272393,' in r['seq'] and '#사제,272394,272393,' in r['seq'],
       'Magician\'s Cord under Mage, Priest and Warlock')
 check(r['seq'].endswith('#드루이드,272401,272398,272396,272430,272429,272428,272427'), 'Druid: belts then idols')
@@ -85,6 +88,7 @@ check('무법항 <언더마인 무역상>' in r['tip'] and '100|r' in r['tip'] a
 check('|cFFffffff1|r' in r['tipRing'], 'Channeler\'s Ring: 1 Blessed Band of Light')
 check(r['tipScanned'].endswith('무법항 <언더마인 무역상>|r'), 'after the vendor scan the original price line exists: no price in ours (%s)' % r['tipScanned'])
 check(r['tipNone'] == 'nil', 'no line for an item the vendor does not sell')
+check(r['tipGone'] == 'nil' * 4 and '|cFFffffff5|r' in r['tipCrate'], 'no line for items the vendor stopped selling, new supply crate costs 5 (%s)' % r['tipCrate'])
 check(r['added'] == 1 and r['addedOff'] == 1, 'tooltip hook adds one line, none when the tooltip style is default (%s, %s)' % (r['added'], r['addedOff']))
 check('Belts' in (r['rowsUnknown'] or '') , 'Belts row comes back when it has an item without a class (%s)' % r['rowsUnknown'])
 

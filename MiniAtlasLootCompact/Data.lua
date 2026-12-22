@@ -669,17 +669,98 @@ Data.DECK_TOKENS = {
 	[19267] = { 19289, { 19268, 19269, 19270, 19271, 19272, 19273, 19274, 19275 } }, -- Elementals Deck → Darkmoon Card: Maelstrom
 	[19277] = { 19290, { 19276, 19278, 19279, 19280, 19281, 19282, 19283, 19284 } }, -- Portals Deck → Darkmoon Card: Twisting Nether
 }
+-- 합치기 · 교환 아이템: 재료를 누르면 아래에 결과와 나머지 재료 (드랍하는 곳, 개수).
+-- 원본은 같은 연결을 Token.lua 에 두는데 우리는 원본 Token 표를 읽지 않는다 (위 책 · 카드와 같다).
+-- 원본과 다른 점: 갑옷제작 책은 합친 책을 도서관에 내야 도면을 준다, 타락한 파편은 원본에 없다, 부서진 목걸이의 호드 보상.
+--   전부 와우헤드 Forever 아이템 · 퀘스트 페이지로 확인 (2026-12-22)
+--   from  = 누르는 재료 { 아이템, 던전 (지역 번호 또는 영어 이름), 보스 영어 이름, 보스 NPC 번호 }
+--   gives = 결과 { 아이템, 설명 (L.COMBINE 키), 진영 (한쪽만 받는 보상) }
+--   mats  = 그 밖의 재료 { 아이템, 개수, 던전, 보스, NPC }
+--   back  = 결과도 목록에 있어(열쇠) 그 줄을 눌러 재료를 본다
+Data.COMBINES = {
+	-- 술트라제: 줄파락 검 두 자루
+	{ from = { { 11086, 1176, "Chief Ukorz Sandscalp", 7267 }, { 9379, 1176, "Antu'sul", 8127 } }, gives = { { 9372, "JOIN" } } },
+	-- 고급 방어구제작 I · II · III: 합친 책(퀘스트 7649 ~ 7651)을 혈투의 전장 도서관에 → 도면 → 마력 깃든 토륨 갑옷
+	{ from = { { 18780, "Dire Maul North", "King Gordok", 11501 }, { 18779, "Upper Blackrock Spire", "Goraluk Anvilcrack ", 10899 } },
+		gives = { { 12727, "LIBRARY" }, { 12618, "CRAFT" } } },
+	{ from = { { 18782, 2057, "Rattlegore", 11622 }, { 18781, 2017, "Crimson Hammersmith", 11120 } },
+		gives = { { 12726, "LIBRARY" }, { 12619, "CRAFT" } } },
+	{ from = { { 18784, "Lower Blackrock Spire", "Urok Doomhowl", 10584 }, { 18783, 2017, "Black Guard Swordsmith", 11121 } },
+		gives = { { 12725, "LIBRARY" }, { 12620, "CRAFT" } } },
+	-- 지하굴 파편 다섯 → 타락한 보석 (퀘스트 96265 시작) → 감시관의 브로치 (퀘스트 97252)
+	{ from = { { 277172, "Barrow Deeps", "Chillhowl", 259867 }, { 277175, "Barrow Deeps", "Elder Tangleclaw", 259904 },
+			{ 277174, "Barrow Deeps", "Khalith the Dreadspinner", 259902 }, { 277178, "Barrow Deeps", "Well of Sorrow", 259866 },
+			{ 277179, "Barrow Deeps", "Amethrax", 259907 } },
+		gives = { { 277154, "JOIN" }, { 277136, "QUEST" } }, mats = { { 12360, 2 }, { 16203, 1 }, { 277153, 1 } } },
+	-- 잃어버린 역사의 지팡이 (울다만), 승천의 인장 (검은바위 첨탑)
+	{ from = { { 7740, 1337 }, { 7741, 1337, "Revelosh", 6910 } }, gives = { { 7733, "JOIN" } }, back = true },
+	{ from = { { 12219, "Lower Blackrock Spire", "Trash" }, { 12336, "Lower Blackrock Spire", "Highlord Omokk", 9196 },
+			{ 12335, "Lower Blackrock Spire", "War Master Voone", 9237 }, { 12337, "Lower Blackrock Spire", "Overlord Wyrmthalak", 9568 } },
+		gives = { { 12344, "QUEST" } }, back = true },
+	-- 퀘스트 시작 아이템 → 연퀘 끝 보상
+	{ from = { { 10441, 718, "Mutanus the Devourer", 3654 } }, gives = { { 10657, "CHAIN" }, { 10658, "CHAIN" } } },
+	{ from = { { 7666, 1337, "Trash" } }, gives = { { 7673, "CHAIN", "alliance" }, { 7888, "CHAIN", "horde" } } },
+	-- 전문 검투사의 징표 12개 → 최고검투사의 징표
+	{ from = { { 18706, "Gurubashi Arena" } }, gives = { { 19024, "ARENA" } } },
+	-- 고서 (불타는 평원에서 교환), 성서 (혈투의 전장 도서관에서 교환)
+	{ from = { { 11733 } }, gives = { { 11642, "TRADE" } }, mats = { { 11754, 1 }, { 8411, 1 }, { 11952, 4 } } },
+	{ from = { { 11732 } }, gives = { { 11622, "TRADE" } }, mats = { { 11754, 1 }, { 11752, 1, 1584, "Dark Coffer" }, { 8424, 1 } } },
+	{ from = { { 11734 } }, gives = { { 11643, "TRADE" } }, mats = { { 11754, 1 }, { 11753, 1, 1584, "Dark Coffer" }, { 11564, 4 } } },
+	{ from = { { 11736 } }, gives = { { 11644, "TRADE" } }, mats = { { 11754, 1 }, { 11751, 1, 1584, "Dark Coffer" }, { 11567, 4 } } },
+	{ from = { { 11737 } }, gives = { { 11645, "TRADE1" }, { 11646, "TRADE1" }, { 11647, "TRADE1" }, { 11648, "TRADE1" }, { 11649, "TRADE1" } },
+		mats = { { 11754, 1 }, { 11951, 4 }, { 11563, 4 } } },
+	{ from = { { 18333 } }, gives = { { 18330, "TRADE" } }, mats = { { 18335, 1 }, { 14344, 4 }, { 12753, 2, 2057, "Trash" } } },
+	{ from = { { 18334 } }, gives = { { 18331, "TRADE" } }, mats = { { 18335, 1 }, { 14344, 2 }, { 12735, 1, 2017, "Trash" } } },
+	{ from = { { 18332 } }, gives = { { 18329, "TRADE" } }, mats = { { 18335, 1 }, { 14344, 2 }, { 12938, 2 } } },
+}
+Data.COMBINE_TOKENS = {} -- [재료 또는 결과 아이템] = COMBINES 의 묶음
+for _, c in ipairs(Data.COMBINES) do
+	for _, v in ipairs(c.back and c.gives or {}) do Data.COMBINE_TOKENS[v[1]] = c end
+	for _, v in ipairs(c.from) do Data.COMBINE_TOKENS[v[1]] = c end
+end
+-- 재료 줄 설명: "던전 › 보스", 드랍하는 곳을 모르면 "재료 x4"
+local function partNote(count, place, boss, npcID)
+	local L = ns.L
+	if type(place) == "number" then
+		local ok, name = pcall(function() return ns.AREA_KR[place] or C_Map.GetAreaInfo(place) end)
+		place = ok and name or nil
+	elseif place then place = ns.T(place) end
+	local s = place or L.COMBINE.PART
+	if place and boss then s = s.." "..L.ARROW.." "..Data.BossName({ npcID = npcID }, boss) end
+	if (count or 1) > 1 then s = s.." x"..count end
+	return s
+end
+local function combinePieces(c, itemID)
+	local L, out, isPart = ns.L, {}, false
+	for _, v in ipairs(c.from) do if v[1] == itemID then isPart = true end end
+	if isPart then
+		local mine = playerFaction()
+		for _, v in ipairs(c.gives) do
+			if not v[3] or v[3] == mine then
+				out[#out + 1] = { itemID = v[1], note = L.COMBINE[v[2]] }
+			end
+		end
+	end
+	-- part = 재료: 검색에는 넣지 않는다 (굴절의 상트라제를 찾았는데 우코르즈 아래에도 나오면 헷갈린다)
+	for _, v in ipairs(c.from) do
+		if v[1] ~= itemID then out[#out + 1] = { itemID = v[1], note = partNote(1, v[2], v[3], v[4]), part = true } end
+	end
+	for _, v in ipairs(c.mats or {}) do
+		out[#out + 1] = { itemID = v[1], note = partNote(v[2], v[3], v[4], v[5]), part = true }
+	end
+	return out
+end
 -- 원본 줄 이름 바꾸기: [원본 페이지 키] = { [원본 영어 이름] = L 키 }. 원본이 이름을 바꾸면 저절로 원래대로
 Data.ROW_NAMES = {
 	DarkmoonForever = { Classic = "DECKS" }, -- 카드 묶음 넷이 든 줄이 "Classic"
 }
 function Data.TokenKey(itemID) return "tok"..itemID end
--- 눌러서 아래에 아이템을 펼치는 줄 (티어 토큰, 혈투의 전장 책, 다크문 카드 묶음). e = 줄 (아이템 번호만 줘도 된다).
+-- 눌러서 아래에 아이템을 펼치는 줄 (티어 토큰, 혈투의 전장 책, 다크문 카드 묶음, 합치기 · 교환 아이템). e = 줄 (아이템 번호만 줘도 된다).
 -- noToken 줄은 펼치지 않는다 (퀘스트 시작 아이템으로 넣은 책: 얻는 아이템이 바로 아래 보상에 있다)
 function Data.IsToken(e)
 	local id = type(e) == "table" and e.itemID or e
 	if type(e) == "table" and e.noToken then return false end
-	return id ~= nil and (Data.TIER_TOKENS[id] or Data.BOOK_TOKENS[id] or Data.DECK_TOKENS[id]) ~= nil
+	return id ~= nil and (Data.TIER_TOKENS[id] or Data.BOOK_TOKENS[id] or Data.DECK_TOKENS[id] or Data.COMBINE_TOKENS[id]) ~= nil
 end
 -- 토큰이면 { { itemID =, note = "직업 · 역할" }, ... } (원본 세트 표에 없으면 빠진다), 아니면 nil
 function Data.TokenPieces(itemID)
@@ -692,6 +773,8 @@ function Data.TokenPieces(itemID)
 		for _, id in ipairs(d[2]) do out[#out + 1] = { itemID = id } end
 		return out
 	end
+	local c = itemID and Data.COMBINE_TOKENS[itemID]
+	if c then return combinePieces(c, itemID) end
 	local t = itemID and Data.TIER_TOKENS[itemID]
 	if not t then return nil end
 	local out = {}
@@ -1272,7 +1355,7 @@ function Data:GetSearchIndex()
 								add(e, "i"..e.itemID)
 								-- 티어 토큰: 바꿀 수 있는 티어 부위 이름으로도 찾는다 (그 보스 아래에 직업 · 역할과 함께)
 								for _, p in ipairs(not e.noToken and Data.TokenPieces(e.itemID) or {}) do
-									add({ itemID = p.itemID, note = p.note, ofToken = e.itemID }, "i"..p.itemID)
+									if not p.part then add({ itemID = p.itemID, note = p.note, ofToken = e.itemID }, "i"..p.itemID) end
 								end
 							end
 						end

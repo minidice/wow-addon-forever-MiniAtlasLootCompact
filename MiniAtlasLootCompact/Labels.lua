@@ -208,6 +208,11 @@ ns.L = {
 	HELP_DECK = "|cff888888클릭: 완성 카드와 카드 8장 펼치기/접기|r",
 	DECK_CARD = "묶음을 다크문 유랑단에 내면",
 	DECKS = "카드 묶음",
+	-- 합치기 · 교환 아이템 (Data.COMBINES)
+	HELP_COMBINE = "|cff888888클릭: 합치거나 교환해서 얻는 아이템과 재료 펼치기/접기|r",
+	COMBINE = { PART = "재료", JOIN = "합치면", LIBRARY = "합친 책을 혈투의 전장 도서관에 내면", CRAFT = "이 도면으로 제작",
+		QUEST = "모아서 퀘스트를 마치면", CHAIN = "연속 퀘스트 보상", ARENA = "12개를 내면", TRADE = "재료와 함께 내면",
+		TRADE1 = "재료와 함께 내면 (하나 선택)" },
 	-- 수집품: 원본 "변색된 언더마인 레알" 페이지 (Extra_Vendors.lua)
 	VENDOR_UNDERMINE = "무법항 <언더마인 무역상>",
 	VENDOR_BY_CLASS = "직업별 허리띠 · 성물",
@@ -452,6 +457,10 @@ if not ns.KO then
 		HELP_DECK = "|cff888888Click: show/hide the finished card and the eight cards|r",
 		DECK_CARD = "turn the deck in at the Darkmoon Faire",
 		DECKS = "Card Decks",
+		HELP_COMBINE = "|cff888888Click: show/hide what it combines or trades into, and the other parts|r",
+		COMBINE = { PART = "part", JOIN = "when combined", LIBRARY = "return the combined book to the Dire Maul library", CRAFT = "made with these plans",
+			QUEST = "gather all, then finish the quest", CHAIN = "quest chain reward", ARENA = "for 12 of them", TRADE = "turn in with the materials",
+			TRADE1 = "turn in with the materials (one of these)" },
 		VENDOR_UNDERMINE = "Booty Bay <Undermine Trader>",
 		VENDOR_BY_CLASS = "Belts & Relics by Class",
 		HELP_SET = "|cff888888Click: show/hide pieces · Ctrl+click: preview|r",

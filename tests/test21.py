@@ -1,5 +1,5 @@
 # Forever 신규 공격대 세 곳의 "(임시) 보충 드랍" 줄 (Extra_Raids.lua): 하이잘 정상, 지하굴, 오닉시아의 둥지
-# 원본 AtlasLoot 13094 (2026-12-12 저녁) 를 기준으로 본다 (지하굴은 원본이 다 채워 보충 줄 없음). 원본이 아이템을 더 올리면 기대값도 따라 고친다
+# 원본 AtlasLoot 13158 (2026-12-22) 을 기준으로 본다 (지하굴은 원본이 다 채워 보충 줄 없음, 하이잘은 272403 하나). 원본이 아이템을 더 올리면 기대값도 따라 고친다
 import os, sys
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'test.py'), encoding='utf-8').read().split("dump=")[0])
 
@@ -63,7 +63,11 @@ r = lua.eval('''function(ns)
   out.bandalar = items("MountHyjal", hy["Bandalar"])
   out.wildking = items("MountHyjal", hy["The Wild King"])
   out.kathris = items("MountHyjal", hy["Kathris the Haunted"])
-  out.gloom = items("MountHyjal", hy["Old Gloomlurker"])
+  out.decay = items("MountHyjal", hy["Ancient of Decay"])
+  local um = out.BarrowDeeps_bosses["Umbrinoth"]
+  for _, b in ipairs(D:BuildBossList("BarrowDeeps")) do
+    if b.en == "Umbrinoth" then out.umbrinoth = b.kr.."|"..items("BarrowDeeps", um) end
+  end
   out.onyxia = items("OnyxiasLair", ony["Onyxia"])
   out.trash = items("BarrowDeeps", out.BarrowDeeps_bosses["Trash"])
   -- 아이템 검색: 보충 아이템은 보충 줄에서 한 번, 원본 아이템은 원본 보스 줄에서만
@@ -74,7 +78,7 @@ r = lua.eval('''function(ns)
     end
     return n..":"..head
   end
-  out.s278463, out.s278505, out.s279031 = found(278463), found(278505), found(279031)
+  out.s272403, out.s278505, out.s279031 = found(272403), found(278505), found(279031)
   -- 옛 원본(13083, "준비 중" 한 줄뿐): 모든 보스가 보충 줄에 / 원본이 다 채우면 줄이 없다
   local fn = D.ROWS["AtlasLootContinued_DungeonsAndRaids"]
   local function call(c, key)
@@ -106,23 +110,21 @@ for k, name in (('MountHyjal', '하이잘 정상'), ('OnyxiasLair', '오닉시�
     check(kr == name and added.startswith('(임시) 보충 드랍:') and ',' not in added,
           '%s: one "(임시) 보충 드랍" row among the bosses (%s)' % (name, r[k]))
     check(r[k + '_dup'] == 0, '%s: the extra row has nothing AtlasLoot already lists' % name)
-check(r['BarrowDeeps'] == '지하굴|', 'Barrow Deeps: AtlasLoot 13094 lists everything, no extra row (%s)' % r['BarrowDeeps'])
+check(r['BarrowDeeps'] == '지하굴|', 'Barrow Deeps: AtlasLoot 13158 lists everything, no extra row (%s)' % r['BarrowDeeps'])
 row = r['MountHyjal_row']
-check(row.startswith('#잃어버린 시간의 대대,') and '#반달라' not in row and '#야생왕' not in row and '#늙은 암울잠복자' not in row,
-      'Hyjal row: boss headers, bosses AtlasLoot covers in full are left out (%s)' % row[:60])
-check('#가시 의회,278455,278506' in row, 'Hyjal row: Council of Thorns items AtlasLoot lacks')
-check('279487' in row.split(',') and '#꿈결속자 니투스,278395,278461,266151' in row,
-      'Hyjal row: Anara 279487 and the Taldramir starting staff 266151 under Nythus (found 2026-12-12 evening)')
+check(row == '#부패의 고대정령,272403', 'Hyjal row: boss header and its one item, bosses AtlasLoot covers in full are left out (%s)' % row[:60])
+check(r['decay'].endswith(',#(임시) 보충 드랍,272403') and not r['decay'].startswith('#(임시)'),
+      'Ancient of Decay: AtlasLoot loot, then the extra block (%s ... %s)' % (r['decay'][:20], r['decay'][-40:]))
+check(r['umbrinoth'].startswith('움브리노스|') and len(r['umbrinoth'].split(',')) == 12, 'Barrow Deeps: new boss Umbrinoth, 12 items (%s)' % r['umbrinoth'])
 check('#(임시) 보충 드랍' not in r['bandalar'] and '#(임시) 보충 드랍' not in r['wildking'],
       'Bandalar, The Wild King (AtlasLoot lists all): no extra block (%s)' % r['wildking'])
-check(r['kathris'].endswith(',#(임시) 보충 드랍,278463') and not r['kathris'].startswith('#(임시)'),
-      'Kathris: AtlasLoot loot, then the extra block (%s ... %s)' % (r['kathris'][:20], r['kathris'][-40:]))
+check('278463' in r['kathris'].split(',') and '#(임시)' not in r['kathris'], 'Kathris: AtlasLoot lists 278463 now, no extra block (%s)' % r['kathris'][-40:])
 ony = r['onyxia'].split(',')
 tail = ony[ony.index('#(임시) 보충 드랍') + 1:] if '#(임시) 보충 드랍' in ony else []
 check('17413' in tail and '279031' not in tail and '18422' not in tail and '18423' not in tail,
       'Onyxia: extra block has class books, not the token or head AtlasLoot lists (%s)' % tail[:6])
 check('#(임시) 보충 드랍' not in r['trash'], 'Barrow Deeps trash: no extra block under it')
-check(r['s278463'].startswith('1:') and '(임시) 보충 드랍' in r['s278463'], 'search: extra item once, under the extra row (%s)' % r['s278463'])
+check(r['s272403'].startswith('1:') and '(임시) 보충 드랍' in r['s272403'], 'search: extra item once, under the extra row (%s)' % r['s272403'])
 check(r['s278505'].startswith('1:') and '보충' not in r['s278505'], 'search: item AtlasLoot now lists only under its boss (%s)' % r['s278505'])
 check(r['s279031'].startswith('1:') and '보충' not in r['s279031'], 'search: AtlasLoot item only under its boss (%s)' % r['s279031'])
 check(r['old'].startswith('오닉시아,279031,'), 'old AtlasLoot (coming soon only): every boss in the extra row (%s)' % r['old'])

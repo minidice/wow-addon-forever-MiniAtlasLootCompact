@@ -2,6 +2,36 @@
 
 새 버전은 이 파일 맨 위에 덧붙입니다. (한글 / English)
 
+## 1.2.13 (2026-12-22)
+
+- **합치기 · 교환 아이템**: 재료를 누르면 합치거나 교환해서 얻는 아이템과 나머지 재료(드랍하는 던전 · 보스, 개수)가 아래에 펼쳐집니다. 얻는 아이템 이름으로 검색해도 나옵니다
+  - 줄파락의 `보호의 장트라제` + `굴절의 상트라제` → `질풍의 술트라제`
+  - `고급 방어구제작` I · II · III 상 · 하권 → 마력 깃든 토륨 흉갑 · 다리보호구 · 투구 도면 (합친 책을 혈투의 전장 도서관에 냅니다)
+  - 지하굴 보스 다섯의 `타락한 … 파편` → `타락한 보석` → `감시관의 브로치`
+  - 울다만 `그니키브 메달` + `티솔의 자루` → `잃어버린 역사의 지팡이`, 검은바위 첨탑 보석 셋 + `가공하지 않은 승천의 인장` → `승천의 인장`. 수집품 `열쇠` 에서는 완성품을 눌러 재료를 볼 수 있습니다
+  - 연속 퀘스트를 시작하는 `빛나는 조각`(통곡의 동굴), `부서진 목걸이`(울다만, 내 진영 보상)
+  - 혈투의 전장 고서 6종 · 성서 3종 → 영약 · 영석과 필요한 재료, `전문 검투사의 징표` 12개 → 최고검투사의 징표
+  - 재료와 결과를 잇는 표가 우리 애드온에 티어 토큰 · 혈투의 전장 직업 책 · 다크문 카드만 있어서, 술트라제 같은 결과 아이템이 화면에도 검색에도 나오지 않았습니다
+- **AtlasLoot 13158 (2026-12-22) 에 맞춤**
+  - 지하굴의 새 보스 `Umbrinoth` 를 `움브리노스` 로 보여 줍니다 (게임 한글 이름이 확인되지 않은 비공식 번역)
+  - 언더마인 무역상이 이제 팔지 않는 물건(영약 제조법 5종, 용암 심장부 재료 3종, 유물 2종, 문장 4종 등 17개)의 툴팁에 파는 곳 줄이 남던 것을 고쳤습니다. 원본 페이지에서 빠져도 우리 예비 가격표를 다시 찾아봤기 때문입니다. 새 보급품 상자를 더했습니다
+  - 하이잘 정상의 `(임시) 보충 드랍` 은 원본이 거의 다 올려 1개만 남았습니다
+
+## 1.2.13 (2026-12-22)
+
+- **Items that combine or trade into something**: click a part to show what it becomes and the other parts (dungeon and boss, or how many). The result can also be found by name in search
+  - Jang'thraze the Protector + Sang'thraze the Deflector (Zul'Farrak) → Sul'thraze the Lasher
+  - Top and Bottom Half of Advanced Armorsmithing I, II and III → plans for the Enchanted Thorium Breastplate, Leggings and Helm (return the combined book to the Dire Maul library)
+  - The five Corrupted Shards of Barrow Deeps → Corrupted Gemstone → Brooch of the Wardens
+  - Gni'kiv Medallion + The Shaft of Tsol (Uldaman) → Staff of Prehistoria; the three Blackrock Spire gemstones + Unadorned Seal of Ascension → Seal of Ascension. In Collections > Keys, click the finished item to see its parts
+  - Items that start a quest chain: Glowing Shard (Wailing Caverns) and Shattered Necklace (Uldaman, the reward of your faction)
+  - The nine Librams in the Dire Maul book list → their Arcanums and the materials needed; 12 Arena Master trinkets → Arena Grand Master
+  - The addon only linked tier tokens, Dire Maul class books and Darkmoon decks, so results such as Sul'thraze were in neither the window nor search
+- **Matched to AtlasLoot 13158 (2026-12-22)**
+  - Barrow Deeps: the new boss Umbrinoth has a Korean name (unofficial) on Korean clients
+  - Item tooltips no longer name the Undermine Trader for 17 items it does not sell now (five flask recipes, three Molten Core materials, two relics, four emblems and others). The addon fell back to its own price list even when the AtlasLoot page no longer had the item. The new supply crate is added
+  - Hyjal Summit: AtlasLoot now lists nearly every drop, so `(Temp) Extra Drops` is down to one item
+
 ## 1.2.12 (2026-12-17)
 
 - **다크문 카드**: 수집품 > 월드 이벤트 > `다크문 유랑단` 의 카드 묶음을 누르면 완성 카드와 카드 8장(에이스 ~ 8)이 아래에 펼쳐집니다 (원본 AtlasLoot 처럼)

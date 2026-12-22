@@ -356,7 +356,7 @@ local function ItemButtonScripts(btn)
 			GameTooltip:AddLine(" ")
 			if d.madeBy then GameTooltip:AddLine(L.MADE_TT) end
 			if self.isCell and d.made and RecipePopupLib() then GameTooltip:AddLine(L.HELP_RECIPE) end
-			if not d.piece and Data.IsToken(d) then GameTooltip:AddLine(Data.TIER_TOKENS[d.itemID] and L.HELP_TOKEN or Data.DECK_TOKENS[d.itemID] and L.HELP_DECK or L.HELP_BOOK) end
+			if not d.piece and Data.IsToken(d) then GameTooltip:AddLine(Data.TIER_TOKENS[d.itemID] and L.HELP_TOKEN or Data.DECK_TOKENS[d.itemID] and L.HELP_DECK or Data.COMBINE_TOKENS[d.itemID] and L.HELP_COMBINE or L.HELP_BOOK) end
 			GameTooltip:AddLine(L.HELP_ITEM)
 		end
 		GameTooltip:Show()

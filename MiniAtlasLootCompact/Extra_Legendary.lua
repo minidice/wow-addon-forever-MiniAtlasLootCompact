@@ -1,6 +1,6 @@
 -- Forever 첫 전설 "탈드라미르 - 속삭이는 나무" (266153, 사제·주술사·드루이드 치유 지팡이) 줄 (원본 AtlasLoot 13094 에 없는 줄).
 -- 두 곳에 같은 줄: 수집품 > 전설 아이템 (LegendarysForever), 던전 탭 하이잘 정상 "기타 목록" 아래.
--- 시작은 하이잘 정상 니투스가 떨구는 "세계수의 뒤틀린 가지"(266151), 마지막은 하이잘 정상 야생왕 (니투스 보충 드랍은 Extra_Raids.lua).
+-- 시작은 하이잘 정상 니투스가 떨구는 "세계수의 뒤틀린 가지"(266151), 마지막은 하이잘 정상 야생왕 (니투스 드랍표에 있음. 원본이 13158 전이면 Extra_Raids.lua 보충 드랍).
 -- 출처 (2026-12-12): 와우헤드 Forever 가이드 "Taldramir, the Whispering Wood: Healer Legendary Walkthrough" (2026-12-11 판,
 --   데이터마이닝이라 일부 단계는 미확인), ForeverDungeonJournal 3.0.7 · DungeonQuestAtlas 의 전설 페이지. 게임 확인 전.
 -- 원본 페이지에 266153 이 들어오면 이 줄은 사라진다.
