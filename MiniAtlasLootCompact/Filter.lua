@@ -63,8 +63,9 @@ Filter.unknown = {}
 -- 서버가 없다고 답한 아이템: 다시 묻지 않고 그냥 보인다 (묻고 → 실패 → 다시 거르기 → 또 묻기 반복을 막는다)
 Filter.failed = {}
 
-function Filter.Init(t)
-	saved = t or {}
+-- 저장 표를 정리해서 돌려준다 (즐겨찾기 탭의 필터도 쓴다)
+function Filter.Clean(t)
+	local saved = t or {}
 	if type(saved.off) ~= "table" then saved.off = {} end
 	-- 예전 판의 칸 이름이 남아 있으면 버린다 (판에 없는 칸 때문에 필터가 안 꺼지지 않게)
 	local known = {}
@@ -74,6 +75,17 @@ function Filter.Init(t)
 	for k in pairs(saved.off) do
 		if not known[k] then saved.off[k] = nil end
 	end
+	return saved
+end
+function Filter.Init(t) saved = Filter.Clean(t) end
+
+-- 다른 저장 표로 fn 을 한 번 부른다 (즐겨찾기 탭은 던전 화면과 따로 고른다)
+function Filter.With(t, fn, ...)
+	local keep = saved
+	saved = t
+	local a, b = fn(...)
+	saved = keep
+	return a, b
 end
 
 function Filter.IsOn(key) return not saved.off[key] end

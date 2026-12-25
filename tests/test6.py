@@ -125,7 +125,7 @@ r = lua.eval('''function(ns)
   ev.__scripts.OnEvent(ev, "GET_ITEM_INFO_RECEIVED", odd, true)
   ev.__scripts.OnUpdate(ev, 0.6)
   out.lateAfter = #shown(function(d) return d.itemID == odd end)
-  -- 한글로 찾으면 (아이템 이름은 영어) 안내 문구, 한 글자는 "두 글자 이상"
+  -- 한국어 클라이언트는 아이템 이름도 한글이라 영어 안내가 없다, 한 글자는 "두 글자 이상"
   ns.ItemSearch("없는아이템")
   out.krHint = #shown(function(d) return d.header and d.text == L.SEARCH_EN end)
   ns.ItemSearch("i")
@@ -220,7 +220,7 @@ check(('item%s' % '') in (r['crumb'] or '').lower(), 'title shows the item searc
 check(r['diffShown'] == 0, 'difficulty buttons hide during item search')
 check(r['lateBefore'] == 0 and r['lateAfter'] == 1, 'item whose name arrives later shows up after a re-search (%s -> %s)' % (r['lateBefore'], r['lateAfter']))
 check(r['waiting'] and '아이템 정보 받는 중' in r['waiting'], 'title line says names are still loading (%s)' % r['waiting'])
-check(r['krHint'] >= 1 and r['shortHint'] >= 1, 'Korean query explains English item names, one letter asks for more')
+check(r['krHint'] == 0 and r['shortHint'] >= 1, 'Korean client: no English-name hint (names are Korean), one letter asks for more')
 check(r['goClosed'] and r['goPicked'], 'clicking a result line goes there and closes the search')
 check(r['clickClosed'], 'picking a left-column entry closes the search')
 check(r['tabKeeps'] and r['pieceFound'] >= 1, 'switching tabs re-runs the search there; set pieces are found by name (%s)' % r['pieceFound'])

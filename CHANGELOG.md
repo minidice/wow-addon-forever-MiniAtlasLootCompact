@@ -2,19 +2,29 @@
 
 새 버전은 이 파일 맨 위에 덧붙입니다. (한글 / English)
 
-## 다음 버전 (미배포)
+## 1.2.14 (2026-12-25)
 
 - **즐겨찾기**: 아이템을 Alt+클릭하면 새 `즐겨찾기` 탭에 던전별 카드로 모입니다. 목록 보기에서는 줄 끝의 별을 눌러도 됩니다
-  - 카드에는 아이템, 떨구는 보스와 드랍률, 부위가 나옵니다. 아이템을 누르면 그 보스 전리품으로, 카드 제목을 누르면 그 던전으로 갑니다
+  - 카드 안에서 보스별 소제목으로 묶이고, 아이템마다 부위 · 종류 · 드랍률이 나옵니다. 화살표가 붙은 보스 소제목을 누르면 그 보스 전리품으로, 카드 제목을 오른쪽 클릭하면 그 던전으로 갑니다
+  - 카드 제목을 누르면 접고 펼칩니다. 여러 던전에서 나오는 공용 도안은 보스 아래가 아니라 `던전 공용 도안` 카드에 따로 모입니다
+  - 던전 화면처럼 `아이콘` / `목록` 보기를 고를 수 있습니다
+  - `필터`: 던전 화면과 같은 칸에 출처(던전 · 공격대 · 전문기술 · 평판 · PvP · 수집품)를 더했습니다. 던전 화면의 필터와는 따로 저장됩니다
   - 검색 결과, 전문기술 · 평판 · PvP · 수집품 탭에서도 등록됩니다. 도안은 만들어지는 아이템이 등록됩니다
   - 캐릭터별로 저장합니다. 이 탭에서 해제한 아이템은 탭을 떠날 때까지 흐리게 남아 다시 Alt+클릭하면 되살아납니다
+- **아이템 검색이 이미 받은 아이템을 못 찾던 문제**를 고쳤습니다. 검색이 이름을 한 번 물어본 아이템은 도착 알림이 없으면 계속 "받는 중" 으로 남아, 던전 화면에 보이는 아이템도 검색에 안 나올 수 있었습니다
+  - 이름을 받는 중에는 "찾는 아이템이 없습니다" 대신 아직 받는 중이라고 알려 줍니다. 한국어 클라이언트에 나오던 "영어로 찾습니다" 안내는 뺐습니다
 
-## Next version (unreleased)
+## 1.2.14 (2026-12-25)
 
 - **Favorites**: Alt+click an item to collect it in the new `Favorites` tab, one card per dungeon. In list view the star at the end of the line works too
-  - Cards show the item, its boss and drop rate, and the slot. Click an item for that boss's loot, or a card title for the dungeon
+  - Items are grouped under their boss in each card, with slot, type and drop rate. Click a boss title (with the arrow) for that boss's loot, or right-click a card title for the dungeon
+  - Click a card title to fold it. Recipes shared by several dungeons go in their own `Dungeon Recipes` card instead of under a boss
+  - `Icons` / `List` view, as in the loot list
+  - `Filter`: the same choices as the loot list plus the source (dungeons, raids, crafting, factions, PvP, collections). It is saved separately from the loot filter
   - Works in search results and in the Crafting, Factions, PvP and Collections tabs. A recipe adds the item it makes
   - Saved per character. An item removed in this tab stays faint until you leave the tab, and Alt+click brings it back
+- **Fixed: item search missed items the client already had.** Once a name had been requested, the search waited for an arrival event that might never come, so an item visible in the loot list could be missing from the results
+  - While names are loading the search says so instead of "No matching items"
 
 ## 1.2.13 (2026-12-22)
 

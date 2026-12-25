@@ -178,7 +178,7 @@ u = lua.eval('''function(ns)
     for _, f in ipairs(__frames) do local t = rawget(f, "text") if t and (t.__text == L.FILTER or tostring(t.__text):find("필터 %d")) then return f end end
   end
   local toggles = {}
-  for _, f in ipairs(__frames) do if rawget(f, "filterKey") then toggles[#toggles + 1] = f end end
+  for _, f in ipairs(__frames) do if rawget(f, "filterKey") and f.__parent.__parent == mf.c3 then toggles[#toggles + 1] = f end end
   out.toggles = #toggles
   local nkeys = 0
   for _, g in ipairs(F.GROUPS) do nkeys = nkeys + #g.keys end

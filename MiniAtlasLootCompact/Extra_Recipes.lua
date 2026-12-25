@@ -248,6 +248,41 @@ function ns.RecipeSharedByMade(itemID)
 	return sharedMade[itemID]
 end
 
+-- 즐겨찾기(Favorites.lua)용: 공용 도안(또는 그 도안으로 만드는 아이템)이 나오는 던전 수, "던전, ..." , 숙련도 단계.
+-- 공용 도안이 아니면 nil. 던전 모듈이 없어도 된다: 그때는 던전 순서만 숙련도 낮은 던전부터 (불러온 뒤에는 던전 목록 순서)
+local common, commonMade
+function ns.RecipeCommon(itemID)
+	if not common then
+		common = {}
+		for mapID in pairs(ns.RECIPE_ZONES or {}) do
+			local rows, low = zoneRows(mapID), math.huge
+			for _, r in ipairs(rows) do low = math.min(low, r[3] or low) end
+			for _, r in ipairs(rows) do
+				if not r[4] and placeName(mapID) then
+					common[r[1]] = common[r[1]] or { tier = tierOfSkill(r[3] or 0) or 9 }
+					tinsert(common[r[1]], { mapID, low })
+				end
+			end
+		end
+		commonMade = {}
+		for id, maps in pairs(common) do
+			table.sort(maps, function(a, b)
+				if a[2] ~= b[2] then return a[2] < b[2] end
+				return a[1] < b[1]
+			end)
+			local names = {}
+			for i, m in ipairs(maps) do names[i] = placeName(m[1]) end
+			maps.text = table.concat(names, ", ")
+			local made = Data.RecipeMade and Data.RecipeMade(id)
+			if made then commonMade[made] = id end
+		end
+	end
+	local id = common[itemID] and itemID or commonMade[itemID]
+	local c = id and common[id]
+	if not c then return nil end
+	return #c, ns.RecipeSharedPlaces(id) or c.text, c.tier
+end
+
 Data.AddRows(MODULE, function(c)
 	local row = type(c.MapID) == "number" and rowFor(c.MapID)
 	if row then return { row } end

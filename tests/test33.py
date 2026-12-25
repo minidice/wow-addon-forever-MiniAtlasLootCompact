@@ -178,9 +178,19 @@ r = lua.eval('''function(ns)
   end
   F.Toggle(270227, { tab = "dungeons", key = "TheHallOfThanes", boss = 1 }, 12.5)
   s = MiniAtlasLootCompactCharDB.favorites[270227]
-  out.sub = F.SubText(s)
-  out.subBoss = s.bossName
-  s.many = true out.subMany = F.SubText(s) == L.FAV_MANY s.many = nil
+  F.Toggle(270228, { tab = "dungeons", key = "TheHallOfThanes", boss = 1 }, 7)
+  local function shape() local t = {} for _, x in ipairs(F.Cards()[1].lines) do t[#t + 1] = x.header and ("["..x.text.."]") or x.itemID end return table.concat(t, " ") end
+  out.lines, out.wantLines = shape(), "["..s.bossName.."] 270227 270228" -- 270227 은 이름을 아직 몰라 앞에
+  s.many = true
+  out.linesMany, out.wantMany = shape(), "["..s.bossName.."] 270228 ["..L.FAV_MANY.."] 270227"
+  s.many = nil
+  ns.SelectTab("favorites")
+  local fr = __favRow(270228)
+  out.sub = fr.sub.__text
+  out.bossRow = 0
+  for _, x in ipairs(__frames) do local i = rawget(x, "info") if i and i.header and x.__shown then out.bossRow = out.bossRow + 1 out.arrow = x.arrow.__shown x.__scripts.OnClick(x) break end end
+  out.bossGo = MiniAtlasLootCompactDB.tab == "dungeons" and MiniAtlasLootCompactDB.lastDungeon == "TheHallOfThanes" and MiniAtlasLootCompactDB.lastBoss == 1
+  F.Toggle(270228)
 
   -- 8) 보스 번호가 밀린 저장값: 이름으로 다시 찾는다 / npcID / 못 찾음
   local bl = D:BuildBossList("BlackrockDepthsForever")
@@ -207,7 +217,9 @@ check(r['noItem'], 'recipe without an item: only a chat line')
 check(r['setRow'] and r['setPiece'], 'set row is not added, an unfolded piece is')
 check(r['empty'], 'Toggle without a place removes')
 check(r['hasMany'] and r['many'], 'two bosses of one dungeon: "many"')
-check(r['subBoss'] in r['sub'] and '12.5%' in r['sub'] and r['subMany'], 'second line: boss and rate, or "several bosses" (%s)' % r['sub'])
+check(r['lines'] == r['wantLines'] and r['linesMany'] == r['wantMany'], 'boss title above its items, several bosses last (%s | %s)' % (r['lines'], r['linesMany']))
+check('머리' in r['sub'] and '드랍 7%' in r['sub'], 'second line: slot, type and rate as in the loot column (%s)' % r['sub'])
+check(r['bossRow'] == 1 and r['bossGo'] and r['arrow'], 'boss title has an arrow; click it: that boss')
 check(r['byName'] and r['byNpc'] and r['byNone'], 'boss found again by name, then npc id')
 check(r['sync'], 'opening a tab refreshes stored names, order and boss number')
 
@@ -216,7 +228,7 @@ c = lua.eval('''function(ns)
   local f = MiniAtlasLootCompactFrame
   -- 열 수, 배치
   out.cols = F.Columns(700)..F.Columns(760)..F.Columns(1040)..F.Columns(1400)..F.Columns(3000)
-  local it = function(n) local t = {} for i = 1, n do t[i] = {} end return { items = t } end
+  local it = function(n) return { height = 32 + n * 34 } end
   local pos = F.Arrange({ it(5), it(1), it(1), it(1) }, 2)
   out.arrange = pos[1].col..pos[2].col..pos[3].col..pos[4].col
   out.stack = pos[3].y > pos[2].y and pos[3].y >= pos[2].y + pos[2].h
@@ -280,6 +292,8 @@ c = lua.eval('''function(ns)
   out.link = #__links == links + 1 and D.tab.key ~= "dungeons"
   -- 이동: 아이템 → 그 보스
   __click(__favRow(a3.itemID))
+  out.stayed = MiniAtlasLootCompactDB.tab == "favorites"
+  F.Open(MiniAtlasLootCompactCharDB.favorites[a3.itemID], true)
   out.go = MiniAtlasLootCompactDB.tab == "dungeons" and MiniAtlasLootCompactDB.lastDungeon == list[3].key and MiniAtlasLootCompactDB.lastBoss == a3.place.boss
   out.goShown = not f.c2.__hidden and f.favorites.__hidden
   -- 카드 제목 → 그 던전
@@ -303,7 +317,7 @@ c = lua.eval('''function(ns)
   MiniAtlasLootCompactCharDB.favorites[5001] = { tab = "dungeons", key = "GoneDungeon", place = "없어진 던전", boss = 1, bossName = "보스" }
   F.Refresh()
   row = __favRow(5001)
-  out.loading = row.name.__text == L.LOADING and row.sub.__text:find("보스", 1, true) ~= nil
+  out.loading = row.name.__text == L.LOADING
   __LATE[5001] = "늦은 이름"
   for _, fr in ipairs(__frames) do
     if fr.__scripts.OnEvent and fr.__scripts.OnUpdate and rawget(fr, "__parent") == f then
@@ -363,16 +377,162 @@ check(c['titleStay'], 'layout, filter and search events do not change this tab')
 check(c['ghost'] and c['revive'], 'removed row stays faint and comes back')
 check(c['back'] and c['ghostGone'], 'other tab shows the columns again; faint rows are gone')
 check(c['link'], 'Shift+click links without moving')
-check(c['go'] and c['goShown'], 'click an item: its dungeon and boss')
+check(c['stayed'], 'a plain click on an item does nothing')
+check(c['go'] and c['goShown'], 'Open: its dungeon and boss')
 check(c['goCard'], 'click the card title: its dungeon')
 check(c['goMoved'], 'moved boss number: still the right boss')
 check(c['gone'], 'missing dungeon: stay here with a chat line')
-check(c['loading'] and c['late'], 'unknown item: source shown, name filled in later')
+check(c['loading'] and c['late'], 'unknown item: name filled in later')
 check(c['scrolled'] and c['clamped'], 'scroll stays in range when the list gets shorter')
 check(c['widened'], 'a saved small window grows to fit the sixth tab')
 check(c['reopen'], 'reopening the window comes back to this tab')
 check(c['emptyText'], 'empty tab tells how to add')
 check(c['broken'] is True and c['badTab'] and c['badDB'], 'broken saved values are dropped (%s)' % c['broken'])
+
+# 필터: 던전 화면과 같은 칸 + 출처, 따로 저장
+q = lua.eval('''function(ns)
+  local F, D, L, out = ns.Favorites, ns.Data, ns.L, {}
+  local f = MiniAtlasLootCompactFrame
+  MiniAtlasLootCompactCharDB = {} F.Init()
+  GetItemInfoInstant = function(id)
+    if id == 100 then return id, "", "", "INVTYPE_HEAD", 1, 4, 4 end
+    if id == 102 then return id, "", "", "INVTYPE_WAIST", 1, 4, 1 end
+    return id, "", "", "", 1, 0, 0
+  end
+  ns.SelectTab("dungeons")
+  local raid, dungeon, h
+  for _, d in ipairs(D:BuildContentList()) do
+    if d.header then h = d.en elseif h == "Raids" then raid = raid or d elseif h == "Dungeons" then dungeon = dungeon or d end
+  end
+  F.Toggle(100, { tab = "dungeons", key = dungeon.key, boss = 1 })
+  F.Toggle(102, { tab = "dungeons", key = raid.key, boss = 1 })
+  local s = MiniAtlasLootCompactCharDB.favorites
+  s[104] = { tab = "crafting", key = "x", place = "x", boss = 1 }
+  s[106] = { tab = "factions", key = "x", place = "x", boss = 1 }
+  s[108] = { tab = "pvp", key = "x", place = "x", boss = 1 }
+  s[110] = { tab = "collections", key = "x", place = "x", boss = 1 }
+  ns.SelectTab("favorites")
+  local function seen() local t = {} for _, id in ipairs({ 100, 102, 104, 106, 108, 110 }) do t[#t + 1] = __favRow(id) and "1" or "0" end return table.concat(t) end
+  local function press(key) for _, b in ipairs(__frames) do if rawget(b, "filterKey") == key and b.__parent.__parent == f.favorites then b.__scripts.OnClick(b) end end end
+  out.all = seen()
+  local t = {}
+  for _, k in ipairs({ "dungeons", "raids", "crafting", "factions", "pvp", "collections" }) do press(k) t[#t + 1] = seen() press(k) end
+  out.src = table.concat(t, " ")
+  press("raids")
+  out.title = f.crumb.__text
+  out.btn = f.favorites.filterButton.text.__text
+  press("raids") press("head")
+  out.head = seen()
+  out.separate = not ns.Filter.IsActive() and ns.Filter.IsOn("head")
+  F.FilterAll(false)
+  out.none = seen()
+  out.empty = f.favorites.empty.__shown and f.favorites.empty.__text == L.FILTER_EMPTY
+  F.FilterAll(true)
+  out.back = seen()
+  UnitClass = function() return "", "MAGE" end
+  press("pvp") F.FilterMyClass()
+  out.mage = seen()
+  F.FilterAll(true)
+  -- 던전 화면 필터는 여기에 영향이 없다
+  ns.FilterSet("head", false) F.Refresh()
+  out.other = seen() ns.FilterSet("head", true)
+  -- 판 열기/닫기, 저장
+  local fb = f.favorites.filterButton
+  fb.__scripts.OnClick(fb)
+  out.open = f.favorites.filterPanel.__shown and MiniAtlasLootCompactCharDB.favFilter.open
+  fb.__scripts.OnClick(fb)
+  out.closed = not f.favorites.filterPanel.__shown and MiniAtlasLootCompactCharDB.favFilter.open == false
+  press("pvp") F.Init()
+  out.kept = not F.FilterIsOn("pvp") and F.FilterIsOn("raids")
+  MiniAtlasLootCompactCharDB.favFilter = { off = { old = true }, src = { old = true } } F.Init()
+  out.clean = not F.FilterActive()
+  GetItemInfoInstant = nil UnitClass = nil
+  return out end''')(ns)
+check(q['all'] == '111111', 'filter off: everything')
+check(q['src'] == '011111 101111 110111 111011 111101 111110', 'each source toggle hides its own (%s)' % q['src'])
+check('필터: 1개 숨김' in q['title'] and '필터 1' in q['btn'], 'title and button tell how many are hidden')
+check(q['head'] == '011111' and q['separate'], 'slot toggle works; the loot filter is not touched')
+check(q['none'] == '000000' and q['empty'] and q['back'] == '111111', 'clear all / select all')
+check(q['mage'] == '011101', 'my class keeps the chosen sources (%s)' % q['mage'])
+check(q['other'] == '111111', 'the loot filter does not hide favorites')
+check(q['open'] and q['closed'] and q['kept'] and q['clean'], 'panel and choices are saved; unknown keys dropped')
+
+# 공용 도안, 카드 접기
+k = lua.eval('''function(ns)
+  local F, D, L, out = ns.Favorites, ns.Data, ns.L, {}
+  local f = MiniAtlasLootCompactFrame
+  MiniAtlasLootCompactCharDB = {} F.Init()
+  -- 여러 던전 / 한 던전 / 특정 몹만 떨구는 도안
+  local many, one, mob
+  for m, rows in pairs(ns.RECIPE_ZONES) do for _, r in ipairs(rows) do
+    local n = ns.RecipeCommon(r[1])
+    if n and n > 1 and not many then many = r[1] end
+    if r[4] and not n and not mob then mob = r[1] end
+  end end
+  -- 한 던전에서만 나오는 공용 도안은 지금 데이터에 없어서 흉내
+  one = 500
+  local real = ns.RecipeCommon
+  ns.RecipeCommon = function(id) if id == one then return 1, "A", 1 end return real(id) end
+  out.found = many ~= nil and mob ~= nil
+  local function fav(key, name) return { tab = "dungeons", key = key, place = key, placeOrder = 5, boss = 1, bossEn = name, bossName = name, bossOrder = 1, rate = 9 } end
+  local s = MiniAtlasLootCompactCharDB.favorites
+  s[many], s[one], s[mob] = fav("A", "코브란"), fav("A", "코브란"), fav("A", "코브란")
+  s[400] = { tab = "factions", key = "A", place = "평판", boss = 1 }
+  local function shape(c) local t = {} for _, x in ipairs(c.lines) do t[#t + 1] = x.header and ("["..x.text.."]") or tostring(x.itemID) end return table.concat(t, " ") end
+  local cards = F.Cards()
+  out.order = #cards == 3 and cards[1].place == "A" and cards[2].place == L.DUNGEON_RECIPES and cards[3].place == "평판"
+  local _, places = ns.RecipeCommon(many)
+  out.dungeon = shape(cards[1]) == "[코브란] "..mob.." ["..L.DUNGEON_RECIPES.."] "..one
+  out.common = shape(cards[2]) == "["..places.."] "..many and places:find(", ", 1, true) ~= nil
+  out.places = places
+  -- 보기 전환: 높이, 던전 화면과 따로
+  ns.SelectTab("favorites")
+  out.noArrow = false
+  for _, x in ipairs(__frames) do local i = rawget(x, "info") if i and i.header and x.__shown and i.text == places then out.noArrow = not x.arrow.__shown end end
+  local h1, lootView = F.Cards()[1].height, MiniAtlasLootCompactDB.itemView
+  local function view(m) for _, b in ipairs(f.favorites.viewButtons) do if b.favView == m then b.__scripts.OnClick(b) end end end
+  view("list")
+  out.list = h1 - F.Cards()[1].height == 2 * (34 - 18) and __favRow(one).listView == true and MiniAtlasLootCompactDB.favView == "list" and MiniAtlasLootCompactDB.itemView == lootView
+  view("icon")
+  out.icon = F.Cards()[1].height == h1 and __favRow(one).listView == false
+  -- 전문기술 탭에서 등록했으면 그 탭 카드에
+  s[many].tab = "crafting"
+  out.crafting = true
+  for _, c in ipairs(F.Cards()) do if c.common then out.crafting = false end end
+  s[many].tab = "dungeons"
+  -- 접기
+  ns.SelectTab("favorites")
+  local function head(place) for _, c in ipairs(__frames) do local i = rawget(c, "__parent") and rawget(c.__parent, "head") == c and rawget(c.__parent, "info") if i and c.__parent.__shown and i.place == place then return c end end end
+  local h = head("A")
+  out.rowBefore = __favRow(one) ~= nil
+  h.__scripts.OnClick(h, "LeftButton")
+  out.folded = __favRow(one) == nil and __favRow(many) ~= nil and h.text.__text:find("[+]", 1, true) ~= nil and h.text.__text:find("2", 1, true) ~= nil
+  out.height = F.Cards()[1].height
+  F.Init() F.Refresh()
+  out.kept = __favRow(one) == nil
+  h = head("A") h.__scripts.OnClick(h, "LeftButton")
+  out.unfolded = __favRow(one) ~= nil and next(MiniAtlasLootCompactCharDB.favClosed) == nil
+  -- 접은 카드에 새로 넣으면 펼친다
+  ns.SelectTab("dungeons")
+  local d for _, x in ipairs(D:BuildContentList()) do if not x.header then d = x break end end
+  MiniAtlasLootCompactCharDB.favClosed["dungeons:"..d.key] = true
+  F.Toggle(402, { tab = "dungeons", key = d.key, boss = 1 })
+  out.reopen = MiniAtlasLootCompactCharDB.favClosed["dungeons:"..d.key] == nil
+  -- 제목 오른쪽 클릭 = 그 던전
+  ns.SelectTab("favorites")
+  h = head(d.kr) h.__scripts.OnClick(h, "RightButton")
+  out.go = MiniAtlasLootCompactDB.tab == "dungeons" and MiniAtlasLootCompactDB.lastDungeon == d.key
+  return out end''')(ns)
+check(k['found'], 'recipes of several dungeons and of one mob exist')
+check(k['order'] and k['common'], 'recipe shared by dungeons: its own card, after the dungeons (%s)' % k['places'])
+check(k['dungeon'], 'recipe of one dungeon: under the shared title, not the boss; mob recipe stays with its source')
+check(k['noArrow'], 'shared recipes: no arrow, nowhere single to go')
+check(k['list'] and k['icon'], 'list view: one-line rows, remembered apart from the loot column')
+check(k['crafting'], 'added from the Crafting tab: stays in that card')
+check(k['rowBefore'] and k['folded'] and k['height'] == 32, 'click a card title folds it, with the count')
+check(k['kept'] and k['unfolded'], 'folded cards are saved; click again unfolds')
+check(k['reopen'], 'a new item unfolds its card')
+check(k['go'], 'right-click a card title: that dungeon')
 
 # 모듈을 불러오는 사이 탭을 바꾸면: 늦게 온 콜백이 화면을 바꾸지 않고, 예약한 이동은 버린다
 exec(HEAD.replace("ns=lua.table()", "ns=lua.table()\nlua.execute('__late={} __wait=false')", 1))
@@ -407,10 +567,10 @@ e = lua.eval('''function(ns)
   local out, L = {}, ns.L
   ns.Favorites.Toggle(270227, { tab = "dungeons", key = "TheHallOfThanes", boss = 1 }, 12.5)
   ns.SelectTab("favorites")
-  local t = { ns.Favorites.SubText(MiniAtlasLootCompactCharDB.favorites[270227]), MiniAtlasLootCompactFrame.crumb.__text }
-  for k, v in pairs(L) do if type(k) == "string" and (k:find("^FAV") or k == "TAB_FAVORITES" or k == "HELP_FAV") then t[#t + 1] = v end end
+  local t = { ns.Favorites.Cards()[1].lines[1].text, MiniAtlasLootCompactFrame.crumb.__text }
+  for k, v in pairs(L) do if type(k) == "string" and (k:find("^FAV") or k == "TAB_FAVORITES" or k == "FILTER_SOURCE" or k == "HELP_FAV") then t[#t + 1] = type(v) == "table" and v.dungeons..v.raids or v end end
   return table.concat(t, "\\n") end''')(ns)
-check(not any('\uac00' <= ch <= '\ud7a3' for ch in e) and 'Favorites' in e and '12.5%' in e, 'English client: no Korean')
+check(not any('\uac00' <= ch <= '\ud7a3' for ch in e) and 'Favorites' in e and 'Raids' in e, 'English client: no Korean')
 
 print('FAILED: %d' % len(fails) if fails else 'ALL OK')
 sys.exit(1 if fails else 0)

@@ -710,8 +710,8 @@ local function RebuildItems(keepOffset, refilter)
 		-- 아이템 검색 결과: "던전 › 보스" 머리글(누르면 그 목록으로) + 찾은 아이템
 		local res = search.results
 		if #res == 0 then
-			list = { { header = true, text = search.short and L.SEARCH_SHORT or L.SEARCH_NONE } }
-			if not search.short and search.q:find("[\128-\255]") then list[2] = { header = true, text = L.SEARCH_EN } end
+			list = { { header = true, text = search.short and L.SEARCH_SHORT or search.waiting > 0 and L.SEARCH_NONE_YET or L.SEARCH_NONE } }
+			if not ns.KO and not search.short and search.q:find("[\128-\255]") then list[2] = { header = true, text = L.SEARCH_EN } end
 			grid = list
 		elseif filtering then
 			list, grid = FilteredView(res, search.open, noMade)
@@ -880,19 +880,34 @@ end
 -- 아이템 이름: 소문자 이름 | false(서버에 없는 아이템) | nil(아직 모름 → 서버에 물어본다)
 local IsCached = C_Item and C_Item.IsItemDataCachedByID
 local nameCache, waiting = {}, {}
+local asks, MAX_ASKS = {}, 3 -- 아이템마다 서버에 물어본 횟수. 끝내 답이 없으면 그만 묻는다
 local searchDirty, searchDelay = false, nil
 local function ItemName(id)
 	local n = nameCache[id]
 	if n then return n end
+	-- 이미 받은 아이템이면 바로 읽는다. 물어본 적이 있어도 여기서 먼저 본다: 도착 알림이 안 오거나
+	-- (RequestLoadItemDataByID 는 GET_ITEM_INFO_RECEIVED 를 안 보낼 수 있다) 다른 화면이 먼저 받아 둔 아이템이 검색에서 빠지지 않게
+	if IsCached and IsCached(id) then
+		local name = GetItemInfo(id)
+		if name then
+			waiting[id] = nil
+			n = name:lower()
+			nameCache[id] = n
+			return n
+		end
+	end
 	if failedItems[id] then return false end
 	-- 물어본 지 10초가 지나도 답이 없으면 다시 물어본다 (서버가 흘린 요청)
 	local asked = waiting[id]
 	if asked and Now() - asked < 10 then return nil end
-	waiting[id] = Now()
+	if (asks[id] or 0) >= MAX_ASKS then waiting[id] = nil return false end
 	if asked or (IsCached and not IsCached(id)) then
+		waiting[id] = math.huge -- 대기열에 있는 동안은 물어본 것이 아니다 (시각과 횟수는 보낼 때 ns.SendNames)
 		nameQueue[#nameQueue + 1] = id -- 조금씩 나눠서 물어본다 (OnUpdate)
 		return nil
 	end
+	asks[id] = (asks[id] or 0) + 1
+	waiting[id] = Now()
 	local name = GetItemInfo(id) -- 캐시에 없으면 이 호출이 서버에 묻는다
 	if name then
 		waiting[id] = nil
@@ -901,6 +916,34 @@ local function ItemName(id)
 		return n
 	end
 	return nil
+end
+
+-- 검색을 열어 둔 동안 1초마다: 알림 없이 도착한 이름, 다시 물어볼 때가 된 이름이 있으면 다시 찾게 한다
+-- (ns 에 두는 까닭: 창을 만드는 함수가 Lua 5.1 의 바깥 지역 변수 한도 60개에 닿아 있다)
+function ns.PollNames()
+	for id, asked in pairs(waiting) do
+		if IsCached and IsCached(id) then
+			searchDirty, lastNameEvent = true, Now()
+			return
+		end
+		if Now() - asked >= 10 then searchDirty = true end
+	end
+end
+
+-- 대기열에서 30개를 서버에 물어본다. 그 사이 이름이 온 것은 건너뛴다
+function ns.SendNames()
+	local n = 0
+	while n < 30 do
+		local id = table.remove(nameQueue)
+		if not id then break end
+		if waiting[id] then
+			waiting[id] = Now()
+			asks[id] = (asks[id] or 0) + 1
+			n = n + 1
+			if RequestItem then RequestItem(id) else GetItemInfo(id) end
+		end
+	end
+	lastNameEvent = Now()
 end
 
 local function RefreshAll(keepOffset)
@@ -1051,7 +1094,10 @@ end
 
 -- 아이템 필터 판 (전리품 칸 위쪽). 첫 줄 = 전체 체크 / 전체 해제 / 내 직업, 다음 줄부터 묶음 이름 + 칸 버튼 (넘치면 다음 줄)
 local COL3 = W - (12 + COL1 + 8 + COL2 + 8) - 12
-local function BuildFilterPanel(parent)
+-- set = { groups=, toggles=, label=, isOn=, set=, all=, class= } (즐겨찾기 탭은 자기 것을 넣는다). 없으면 전리품 칸
+local function BuildFilterPanel(parent, set)
+	set = set or { groups = Filter.GROUPS, toggles = filterToggles, label = Filter.Label, isOn = Filter.IsOn,
+		set = ns.FilterSet, all = ns.FilterAll, class = ns.FilterMyClass }
 	local p = CreateFrame("Frame", nil, parent)
 	p:SetPoint("TOPLEFT", parent, "TOPLEFT", 6, -26)
 	p:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -6, -26)
@@ -1070,17 +1116,17 @@ local function BuildFilterPanel(parent)
 		parts[#parts + 1] = { b = b, w = bw, left = left }
 		return b
 	end
-	add(L.FILTER_ALL, function() ns.FilterAll(true) end, 4)
-	add(L.FILTER_CLEAR, function() ns.FilterAll(false) end, 4)
-	add(L.FILTER_CLASS, function() ns.FilterMyClass() end, 4)
-	for _, g in ipairs(Filter.GROUPS) do
+	add(L.FILTER_ALL, function() set.all(true) end, 4)
+	add(L.FILTER_CLEAR, function() set.all(false) end, 4)
+	add(L.FILTER_CLASS, function() set.class() end, 4)
+	for _, g in ipairs(set.groups) do
 		local label = UI.Text(p, 11, C.gold)
 		label:SetText(L["FILTER_"..g.key:upper()])
 		parts[#parts + 1] = { label = label }
 		for _, k in ipairs(g.keys) do
-			local b = add(Filter.Label(k), function(self) ns.FilterSet(self.filterKey, not Filter.IsOn(self.filterKey)) end, LABEL_W)
+			local b = add(set.label(k), function(self) set.set(self.filterKey, not set.isOn(self.filterKey)) end, LABEL_W)
 			b.filterKey = k
-			filterToggles[#filterToggles + 1] = b
+			set.toggles[#set.toggles + 1] = b
 		end
 	end
 	-- 버튼 늘어놓기 (넘치면 다음 줄). 전리품 칸 너비가 바뀌면 다시 (ApplyLayout)
@@ -1104,6 +1150,7 @@ local function BuildFilterPanel(parent)
 	p:Hide()
 	return p
 end
+ns.BuildFilterPanel = BuildFilterPanel
 
 -- 판이 열리면 아이템 목록은 판 아래부터 (덮지 않고 밀어낸다)
 local function PlaceItemLists()
@@ -1624,6 +1671,7 @@ local function BuildFrame()
 	-- 아이템 정보가 늦게 오면 보이는 행만 다시 그림
 	local ev = CreateFrame("Frame", nil, frame)
 	ev:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+	pcall(ev.RegisterEvent, ev, "ITEM_DATA_LOAD_RESULT") -- RequestLoadItemDataByID 의 답 (없는 클라이언트도 있다)
 	ev:RegisterEvent("PLAYER_REGEN_ENABLED")
 	local dirty, filterDirty, filterTimer = false, false, 0
 	ev:SetScript("OnEvent", function(_, event, itemID, success)
@@ -1632,6 +1680,8 @@ local function BuildFrame()
 			if state.items and state.items.error and state.boss then ns.SelectBoss(state.boss) end
 			return
 		end
+		-- 이 알림의 실패는 "없는 아이템" 으로 보지 않는다 (다시 물어보고, 그래도 없으면 MAX_ASKS 에서 멈춘다)
+		if event == "ITEM_DATA_LOAD_RESULT" and success == false then return end
 		if itemID and pendingItems[itemID] then
 			pendingItems[itemID] = nil
 			if success == false then failedItems[itemID] = true end
@@ -1665,12 +1715,7 @@ local function BuildFrame()
 			queueTimer = queueTimer + elapsed
 			if queueTimer >= 0.1 then
 				queueTimer = 0
-				for _ = 1, 30 do
-					local id = table.remove(nameQueue)
-					if not id then break end
-					if RequestItem then RequestItem(id) else GetItemInfo(id) end
-				end
-				lastNameEvent = Now()
+				ns.SendNames()
 			end
 		end
 		-- 이름이 새로 오면 0.5초마다 다시 찾기 (스크롤 위치는 그대로)
@@ -1681,7 +1726,7 @@ local function BuildFrame()
 				ns.ItemSearch(search.q)
 			end
 			titleTimer = titleTimer + elapsed
-			if titleTimer >= 1 then titleTimer = 0 UpdateTitle() end
+			if titleTimer >= 1 then titleTimer = 0 ns.PollNames() UpdateTitle() end
 		end
 		if filterDirty then
 			filterTimer = filterTimer + elapsed
