@@ -2,6 +2,20 @@
 
 새 버전은 이 파일 맨 위에 덧붙입니다. (한글 / English)
 
+## 다음 버전 (미배포)
+
+- **즐겨찾기**: 아이템을 Alt+클릭하면 새 `즐겨찾기` 탭에 던전별 카드로 모입니다. 목록 보기에서는 줄 끝의 별을 눌러도 됩니다
+  - 카드에는 아이템, 떨구는 보스와 드랍률, 부위가 나옵니다. 아이템을 누르면 그 보스 전리품으로, 카드 제목을 누르면 그 던전으로 갑니다
+  - 검색 결과, 전문기술 · 평판 · PvP · 수집품 탭에서도 등록됩니다. 도안은 만들어지는 아이템이 등록됩니다
+  - 캐릭터별로 저장합니다. 이 탭에서 해제한 아이템은 탭을 떠날 때까지 흐리게 남아 다시 Alt+클릭하면 되살아납니다
+
+## Next version (unreleased)
+
+- **Favorites**: Alt+click an item to collect it in the new `Favorites` tab, one card per dungeon. In list view the star at the end of the line works too
+  - Cards show the item, its boss and drop rate, and the slot. Click an item for that boss's loot, or a card title for the dungeon
+  - Works in search results and in the Crafting, Factions, PvP and Collections tabs. A recipe adds the item it makes
+  - Saved per character. An item removed in this tab stays faint until you leave the tab, and Alt+click brings it back
+
 ## 1.2.13 (2026-12-22)
 
 - **합치기 · 교환 아이템**: 재료를 누르면 합치거나 교환해서 얻는 아이템과 나머지 재료(드랍하는 던전 · 보스, 개수)가 아래에 펼쳐집니다. 얻는 아이템 이름으로 검색해도 나옵니다
@@ -14,7 +28,7 @@
   - 재료와 결과를 잇는 표가 우리 애드온에 티어 토큰 · 혈투의 전장 직업 책 · 다크문 카드만 있어서, 술트라제 같은 결과 아이템이 화면에도 검색에도 나오지 않았습니다
 - **AtlasLoot 13158 (2026-12-22) 에 맞춤**
   - 지하굴의 새 보스 `Umbrinoth` 를 `움브리노스` 로 보여 줍니다 (게임 한글 이름이 확인되지 않은 비공식 번역)
-  - 언더마인 무역상이 이제 팔지 않는 물건(영약 제조법 5종, 용암 심장부 재료 3종, 유물 2종, 문장 4종 등 17개)의 툴팁에 파는 곳 줄이 남던 것을 고쳤습니다. 원본 페이지에서 빠져도 우리 예비 가격표를 다시 찾아봤기 때문입니다. 새 보급품 상자를 더했습니다
+  - 언더마인 무역상이 이제 팔지 않는 물건(영약 제조법 5종, 화산 심장부 재료 3종, 유물 2종, 문장 4종 등 17개)의 툴팁에 파는 곳 줄이 남던 것을 고쳤습니다. 원본 페이지에서 빠져도 우리 예비 가격표를 다시 찾아봤기 때문입니다. 새 보급품 상자를 더했습니다
   - 하이잘 정상의 `(임시) 보충 드랍` 은 원본이 거의 다 올려 1개만 남았습니다
 
 ## 1.2.13 (2026-12-22)

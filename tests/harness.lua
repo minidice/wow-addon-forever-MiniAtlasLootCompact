@@ -8,7 +8,8 @@ local function Stub(name)
     if type(k)=="string" and k:match("^%l") then return nil end
     if k=="SetScript" then return function(s,ev,f) s.__scripts[ev]=f end end
     if k=="GetScript" then return function(s,ev) return s.__scripts[ev] end end
-    if k=="HookScript" then return function() end end
+    if k=="HookScript" then return function(s,ev,f) local old=s.__scripts[ev]; s.__scripts[ev]=function(...) if old then old(...) end return f(...) end end end
+    if k=="SetAlpha" then return function(s,v) s.__alpha=v end end
     if k=="Show" then return function(s) s.__shown=true; rawset(s,"__hidden",false); if s.__scripts.OnShow then s.__scripts.OnShow(s) end end end
     if k=="Hide" then return function(s) s.__shown=false; rawset(s,"__hidden",true) end end
     if k=="IsShown" then return function(s) return s.__shown end end

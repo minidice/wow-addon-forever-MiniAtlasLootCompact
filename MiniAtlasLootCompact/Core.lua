@@ -351,6 +351,7 @@ local function ItemButtonScripts(btn)
 			GameTooltip:AddLine(" ")
 			if self.isCell and RecipePopupLib() then GameTooltip:AddLine(L.HELP_RECIPE) end
 			GameTooltip:AddLine(L.HELP_SPELL)
+			if d.itemID then GameTooltip:AddLine(L.HELP_FAV) end
 		elseif d.itemID then
 			GameTooltip:SetItemByID(d.itemID)
 			GameTooltip:AddLine(" ")
@@ -358,6 +359,7 @@ local function ItemButtonScripts(btn)
 			if self.isCell and d.made and RecipePopupLib() then GameTooltip:AddLine(L.HELP_RECIPE) end
 			if not d.piece and Data.IsToken(d) then GameTooltip:AddLine(Data.TIER_TOKENS[d.itemID] and L.HELP_TOKEN or Data.DECK_TOKENS[d.itemID] and L.HELP_DECK or Data.COMBINE_TOKENS[d.itemID] and L.HELP_COMBINE or L.HELP_BOOK) end
 			GameTooltip:AddLine(L.HELP_ITEM)
+			GameTooltip:AddLine(L.HELP_FAV)
 		end
 		GameTooltip:Show()
 	end
@@ -365,6 +367,11 @@ local function ItemButtonScripts(btn)
 		local d = self.data
 		if d and d.go then ns.GoTo(d.go) return end
 		if not d or d.header then return end
+		-- Alt+클릭: 즐겨찾기 (도안 창 · 토큰 · 세트 펼치기보다 먼저)
+		if IsAltKeyDown and IsAltKeyDown() then
+			if mouseButton ~= "RightButton" then ns.Favorites.Click(self, d) end
+			return
+		end
 		-- 아이콘 보기: 도안·제작 주문을 그냥 누르면 원본처럼 만드는 아이템 · 재료 창
 		if self.isCell and mouseButton ~= "RightButton"
 			and not (IsShiftKeyDown and IsShiftKeyDown()) and not (IsControlKeyDown and IsControlKeyDown())
@@ -460,6 +467,8 @@ local function FillItem(cell, d)
 	end
 end
 
+ns.FillItem = FillItem -- 즐겨찾기 카드도 같은 방법으로 채운다 (늦게 오는 아이템 정보 포함)
+
 -- 목록 보기: [아이콘16] 이름 .................. 부위 · 종류  드랍
 local function CreateItemLine(row)
 	UI.RowBase(row)
@@ -469,7 +478,7 @@ local function CreateItemLine(row)
 	row.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 	row.iconBorder = false -- 목록 보기엔 테두리 없음 (FillItem 이 건너뜀)
 	row.sub = UI.Text(row, 10, C.sub, "RIGHT")
-	row.sub:SetPoint("RIGHT", -4, 0)
+	row.sub:SetPoint("RIGHT", -20, 0) -- 오른쪽 끝은 즐겨찾기 별 (Favorites.lua)
 	row.sub:SetWidth(190)
 	row.name = UI.Text(row, 12, C.text)
 	row.name:SetPoint("LEFT", 24, 0)
@@ -479,6 +488,7 @@ local function CreateItemLine(row)
 end
 
 local function UpdateItemLine(row, d)
+	ns.Favorites.Mark(row, d)
 	if d.spacer then -- 덧붙임 묶음 앞 빈 줄
 		row.icon:Hide() row.name:Hide() row.sub:Hide()
 		HideHeader(row)
@@ -498,7 +508,7 @@ local function UpdateItemLine(row, d)
 	row.icon:SetPoint("LEFT", 4 + indent, 0)
 	row.name:ClearAllPoints()
 	row.name:SetPoint("LEFT", 24 + indent, 0)
-	if narrow3 then row.name:SetPoint("RIGHT", row, "RIGHT", -4, 0) else row.name:SetPoint("RIGHT", row.sub, "LEFT", -6, 0) end
+	if narrow3 then row.name:SetPoint("RIGHT", row, "RIGHT", -20, 0) else row.name:SetPoint("RIGHT", row.sub, "LEFT", -6, 0) end
 	FillItem(row, d)
 end
 
@@ -520,7 +530,7 @@ local function CreateCell(parent)
 	cell.sub = UI.Text(cell, 10, C.sub)
 	cell.sub:SetPoint("BOTTOMLEFT", 38, 4)
 	cell.sub:SetPoint("RIGHT", cell, "RIGHT", -4, 0)
-	cell.isCell = true
+	cell.isCell, cell.row = true, parent
 	ItemButtonScripts(cell)
 	return cell
 end
@@ -553,6 +563,7 @@ local function UpdateCell(cell, d)
 	if popupOwner == cell and cell.data ~= d then ClearRecipePopup() end
 	cell.data = d
 	if d then FillItem(cell, d) cell:Show() else cell:Hide() end
+	ns.Favorites.Mark(cell, d)
 	UI.RefreshHover(cell)
 end
 
@@ -600,6 +611,7 @@ local function HiddenText()
 end
 
 local function UpdateTitle()
+	if state.tab == "favorites" then return end -- 제목은 Favorites.lua 가 쓴다
 	if search then
 		local sub = ""
 		-- 서버가 끝내 답하지 않는 아이템도 있으므로, 5초 동안 새 이름이 안 오면 "받는 중" 을 내린다
@@ -970,6 +982,21 @@ function ns.GoTo(go)
 	end
 end
 
+-- 아이템 줄이 있는 곳 { tab=, key=, boss=, diff= } (즐겨찾기 등록). 검색 중이면 그 줄 위의 가장 가까운 머리글
+function ns.ItemPlace(row)
+	if not search then return { tab = Data.tab.key, key = state.dungeon, boss = state.boss, diff = state.diff } end
+	local line, data = row, itemList.data
+	if row.isCell then line, data = row.row, itemGrid.data end
+	for i = line.dataIndex or 0, 1, -1 do
+		local go = data[i] and data[i].go
+		if go then return { tab = Data.tab.key, key = go.key, boss = go.boss, diff = go.diff } end
+	end
+end
+
+function ns.RefreshItems()
+	if db.itemView == "list" then itemList:Refresh() else itemGrid:Refresh() end
+end
+
 -- ---------------------------------------------------------------------------
 -- 창 만들기
 -- ---------------------------------------------------------------------------
@@ -1195,6 +1222,8 @@ local function ApplyLayout()
 	if not frame or not frame.c3 then return end
 	local w = db.size and db.size[1] or W
 	local h = db.size and db.size[2] or DEFAULT_H
+	-- 탭이 늘기 전에 저장한 작은 창: 첫 줄이 겹치지 않게 넓힌다 (저장값은 그대로)
+	if TabsWidth() then w = math.max(w, MinWidth()) end
 	frame:SetSize(w, h)
 	local a, b, c = ColumnWidths(w)
 	stage1 = (a < LEVEL_C1 and 2) or (a < BADGE_C1 and 1) or 0
@@ -1210,11 +1239,12 @@ local function ApplyLayout()
 	PlaceColumn(frame.c2, 12 + a + 8, b)
 	PlaceColumn(frame.c3, 12 + a + 8 + b + 8, nil)
 	searchBox:SetWidth(a - 4)
-	frame.crumb:SetPoint("TOPLEFT", a + 26, -35 - frame.top)
+	frame.crumb:SetPoint("TOPLEFT", state.tab == "favorites" and 14 or a + 26, -35 - frame.top)
 	if filterPanel then filterPanel.Layout(c - 12) end
 	for _, list in ipairs({ dungeonList, bossList, itemList, itemGrid }) do
 		if list then list:Refresh() end
 	end
+	ns.Favorites.Layout(w)
 end
 ns.ApplyLayout = ApplyLayout
 
@@ -1435,6 +1465,11 @@ local function BuildFrame()
 		b:SetScript("OnClick", function(self) ns.SelectTab(self.tabKey) end)
 		tabButtons[#tabButtons + 1] = b
 	end
+	-- 즐겨찾기 탭: 원본 모듈이 없어서 Data.TABS 에 넣지 않는다
+	local favTab = UI.Tab(frame, L.TAB_FAVORITES)
+	favTab.tabKey = "favorites"
+	favTab:SetScript("OnClick", function() ns.SelectTab("favorites") end)
+	tabButtons[#tabButtons + 1] = favTab
 	-- 탭은 창 왼쪽 끝(왼쪽 목록 칸 위)부터 오른쪽으로.
 	-- 게임 탭(32px)은 제목 줄 아래 S 만큼 띄워 아랫변을 -(54 + S) 에, 단순 탭(26px)은 위에서 8px
 	for i, b in ipairs(tabButtons) do
@@ -1568,6 +1603,11 @@ local function BuildFrame()
 	-- 칸 사이 경계 끌기, 저장한 창 크기·칸 너비
 	BuildSplitter(1)
 	BuildSplitter(2)
+	-- 즐겨찾기 탭의 카드 화면. 퀘스트 플러그인은 탭을 바꾼 뒤 가운데 · 전리품 칸을 다시 보이므로 그 탭에서는 도로 숨긴다
+	ns.Favorites.Build(frame, TOP + frame.top)
+	for _, p in ipairs({ c2, c3 }) do
+		p:HookScript("OnShow", function(self) if state.tab == "favorites" then self:Hide() end end)
+	end
 	ApplyLayout()
 
 	-- 난이도 버튼 (전리품 제목 오른쪽): 얼라이언스/호드, 가죽/사슬/판금 등
@@ -1652,7 +1692,7 @@ local function BuildFrame()
 		end
 		if dirty and frame:IsShown() then
 			dirty = false
-			if db.itemView == "list" then itemList:Refresh() else itemGrid:Refresh() end
+			if state.tab == "favorites" then ns.Favorites.Refresh() else ns.RefreshItems() end
 		end
 	end)
 	frame:SetScript("OnShow", function() if state.dungeon then dungeonList:Refresh() end end)
@@ -1673,6 +1713,7 @@ local function FillData()
 	local t = Data.tab
 	state.dungeons = Data:BuildContentList()
 	dungeonList:SetData(state.dungeons)
+	ns.Favorites.Sync(t.key, state.dungeons)
 	local last = tabCache[t.key] or {}
 	local key, bossIndex = last.content, last.boss
 	if t.key == "dungeons" and not key then key, bossIndex = db.lastDungeon, db.lastBoss end
@@ -1694,15 +1735,42 @@ local function FillData()
 	end
 	-- 아이템 검색 중에 탭을 바꿨으면 이 탭에서 같은 이름으로 다시 찾는다
 	if itemBox:GetText():match("%S") then ns.ItemSearch(itemBox:GetText()) end
+	-- SelectTab 에 예약한 일 (즐겨찾기에서 그 보스로 이동)
+	local after = state.after
+	state.after = nil
+	if after then after() end
+end
+
+-- 즐겨찾기 탭 켜기/끄기: 세 칸 · 경계 · 검색창 대신 카드 화면
+local function ShowFavorites(on)
+	for _, p in ipairs({ frame.c1, frame.c2, frame.c3, frame.split1, frame.split2, searchBox, itemBox }) do
+		if on then p:Hide() else p:Show() end
+	end
+	ns.Favorites.Show(on)
+	ApplyLayout()
 end
 
 -- 탭 바꾸기: 칸 이름을 바꾸고, 그 탭의 원본 모듈을 (처음이면) 불러온 뒤 목록을 채운다
-function ns.SelectTab(key)
+-- after = 목록을 채운 뒤 한 번 할 일. 그 전에 다른 탭을 고르면 버린다
+function ns.SelectTab(key, after)
 	if not frame then BuildFrame() end
+	state.after = after
+	local wasFavorites = state.tab == "favorites"
+	if key == "favorites" then
+		-- Data.tab 은 마지막 탭 그대로 둔다 (원본 모듈을 불러오지 않는다)
+		ClearRecipePopup()
+		search, searchDelay = nil, nil
+		state.dungeon, state.boss, state.items = nil, nil, {}
+		state.tab, db.tab = key, key
+		UpdateTabButtons()
+		ShowFavorites(true)
+		return
+	end
 	local t = Data:SetTab(key)
 	state.tab = t.key
 	db.tab = t.key
 	UpdateTabButtons()
+	if wasFavorites then ShowFavorites(false) end
 	frame.c1.title:SetText(t.col1)
 	frame.c2.title:SetText(t.col2)
 	frame.searchHint:SetText(t.search or L.SEARCH_ANY)
@@ -1717,7 +1785,7 @@ function ns.SelectTab(key)
 	frame.crumb:SetText(L.LOADING)
 	if loadedTabs[t.key] then FillData() return end
 	Data:Load(function(ok, err)
-		if Data.tab ~= t then return end -- 불러오는 사이 다른 탭을 눌렀다
+		if state.tab ~= t.key then return end -- 불러오는 사이 다른 탭을 눌렀다
 		if not ok then
 			frame.crumb:SetText(format(L.MODULE_FAIL_TAB, t.moduleName, tostring(err or "?")))
 			return
@@ -1735,6 +1803,7 @@ function ns.Toggle(show)
 	frame:Show()
 	-- 처음 열 때, 또는 지난번에 모듈을 못 불러왔을 때(전투 중 등) 다시 시도
 	if not loadedTabs[state.tab] or not frame.opened then
+		if not frame.opened then ApplyLayout() end -- 화면에 나온 뒤라야 탭 너비를 잴 수 있다
 		frame.opened = true
 		ns.SelectTab(db.tab or state.tab)
 	end
@@ -1849,6 +1918,7 @@ boot:SetScript("OnEvent", function(self, event, name)
 	-- 처음 한 번: 숨기기 켜짐. 우리 버튼을 이미 꺼 둔 사람은 버튼이 하나도 안 남으므로 원본을 그대로 둔다
 	if db.hideOriginalIcon == nil then db.hideOriginalIcon = not db.minimap.hide end
 	Filter.Init(db.filter)
+	ns.Favorites.Init()
 	UI.skin = db.skin == "flat" and "flat" or "native"
 	SetupMinimap()
 end)
