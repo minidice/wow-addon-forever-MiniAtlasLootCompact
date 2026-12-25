@@ -153,6 +153,7 @@ ns.L = {
 	-- Forever 신규 공격대 보충 드랍 줄 (Extra_Raids.lua): 줄 이름(보스 아래 머리글도), 일반몹 머리글
 	TEMP_EXTRA = "(임시) 보충 드랍",
 	TEMP_TRASH = "일반몹",
+	TEMP_GUESS = "추정",
 	-- 전설 탈드라미르 줄 (Extra_Legendary.lua): 줄 이름, 머리글 넷, 아이템 아래 글
 	LEGEND_TALDRAMIR = "전설: 탈드라미르",
 	LEGEND_STAGES = "진행 단계 (와우헤드 가이드, 일부 미확인)",
@@ -428,6 +429,7 @@ if not ns.KO then
 		MAGE_SCROLL_RESULT = "Result",
 		TEMP_EXTRA = "(Temp) Extra Drops",
 		TEMP_TRASH = "Trash",
+		TEMP_GUESS = "unconfirmed",
 		LEGEND_TALDRAMIR = "Legendary: Taldramir",
 		LEGEND_STAGES = "Stages (Wowhead guide, partly unconfirmed)",
 		LEGEND_VESSELS = "Six ritual vessels (profession 300)",

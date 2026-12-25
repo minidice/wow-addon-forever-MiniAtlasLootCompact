@@ -1,5 +1,5 @@
 # Forever 신규 공격대 세 곳의 "(임시) 보충 드랍" 줄 (Extra_Raids.lua): 하이잘 정상, 지하굴, 오닉시아의 둥지
-# 원본 AtlasLoot 13158 (2026-12-22) 을 기준으로 본다 (지하굴은 원본이 다 채워 보충 줄 없음, 하이잘은 272403 하나). 원본이 아이템을 더 올리면 기대값도 따라 고친다
+# 원본 AtlasLoot 13262 (2026-12-24) 를 기준으로 본다 (지하굴은 추정 드랍 14개만, 하이잘은 272403 하나). 원본이 아이템을 더 올리면 기대값도 따라 고친다
 import os, sys
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'test.py'), encoding='utf-8').read().split("dump=")[0])
 
@@ -68,6 +68,27 @@ r = lua.eval('''function(ns)
   for _, b in ipairs(D:BuildBossList("BarrowDeeps")) do
     if b.en == "Umbrinoth" then out.umbrinoth = b.kr.."|"..items("BarrowDeeps", um) end
   end
+  -- 추정 표시: 보충 줄과 보스 아래 둘 다, 원본 아이템에는 없다
+  out.sonya = items("BarrowDeeps", out.BarrowDeeps_bosses["Sonya Darkhallow"])
+  out.guess, out.guessAll, out.wrong = 0, 0, 0
+  for _, b in ipairs(D:BuildBossList("BarrowDeeps")) do if not b.header then
+    local tail = b.added
+    for _, e in ipairs(D:BuildItemList("BarrowDeeps", b.index)) do
+      if e.header and e.text == L.TEMP_EXTRA then tail = true end
+      if e.itemID then
+        if e.note == L.TEMP_GUESS then
+          out.guessAll = out.guessAll + 1
+          if b.added then out.guess = out.guess + 1 end
+          if not tail then out.wrong = out.wrong + 1 end
+        elseif tail then out.wrong = out.wrong + 1 end
+      end
+    end
+  end end
+  MiniAtlasLootCompactDB.itemView = "list"
+  ns.SelectDungeon("BarrowDeeps", um)
+  local cell = { icon = CreateFrame("Frame"):CreateTexture(), name = CreateFrame("Frame"):CreateFontString(), sub = CreateFrame("Frame"):CreateFontString() }
+  ns.FillItem(cell, { itemID = 278990, note = L.TEMP_GUESS })
+  out.sub = cell.sub.__text or ""
   out.onyxia = items("OnyxiasLair", ony["Onyxia"])
   out.trash = items("BarrowDeeps", out.BarrowDeeps_bosses["Trash"])
   -- 아이템 검색: 보충 아이템은 보충 줄에서 한 번, 원본 아이템은 원본 보스 줄에서만
@@ -105,17 +126,21 @@ for k in ('MountHyjal', 'BarrowDeeps', 'OnyxiasLair'):
     print(k, '=', r[k], '| dup', r[k + '_dup'], '| row', r[k + '_row'][:70])
 untr = list(r['untranslated'].values())
 check(not untr, 'every boss of the three raids has a Korean name (%s)' % untr)
-for k, name in (('MountHyjal', '하이잘 정상'), ('OnyxiasLair', '오닉시아의 둥지')):
+for k, name in (('MountHyjal', '하이잘 정상'), ('BarrowDeeps', '지하굴'), ('OnyxiasLair', '오닉시아의 둥지')):
     kr, added = r[k].split('|')
     check(kr == name and added.startswith('(임시) 보충 드랍:') and ',' not in added,
           '%s: one "(임시) 보충 드랍" row among the bosses (%s)' % (name, r[k]))
     check(r[k + '_dup'] == 0, '%s: the extra row has nothing AtlasLoot already lists' % name)
-check(r['BarrowDeeps'] == '지하굴|', 'Barrow Deeps: AtlasLoot 13158 lists everything, no extra row (%s)' % r['BarrowDeeps'])
+GUESS_S, GUESS_U = '278978,279503', '278685,278915,278989,278922,278613,278925,278917,278956,278655,278990,280573,278678'
+check(r['BarrowDeeps_row'] == '#소냐 다크할로우,' + GUESS_S + ',#움브리노스,' + GUESS_U, 'Barrow Deeps row: 2 items of Sonya, 12 of Umbrinoth (%s)' % r['BarrowDeeps_row'])
+check(r['sonya'].endswith('#(임시) 보충 드랍,' + GUESS_S), 'Sonya: AtlasLoot loot, then the extra block')
+check(r['guess'] == 14 and r['guessAll'] == 28 and r['wrong'] == 0, 'all 14 say "추정" in the row and under the boss, nothing else does (%s, %s, %s)' % (r['guess'], r['guessAll'], r['wrong']))
+print('sub line:', r['sub'])
 row = r['MountHyjal_row']
 check(row == '#부패의 고대정령,272403', 'Hyjal row: boss header and its one item, bosses AtlasLoot covers in full are left out (%s)' % row[:60])
 check(r['decay'].endswith(',#(임시) 보충 드랍,272403') and not r['decay'].startswith('#(임시)'),
       'Ancient of Decay: AtlasLoot loot, then the extra block (%s ... %s)' % (r['decay'][:20], r['decay'][-40:]))
-check(r['umbrinoth'].startswith('움브리노스|') and len(r['umbrinoth'].split(',')) == 12, 'Barrow Deeps: new boss Umbrinoth, 12 items (%s)' % r['umbrinoth'])
+check(r['umbrinoth'].startswith('움브리노스|#전리품,') and len(r['umbrinoth'].split(',#')[0].split(',')) == 13 and r['umbrinoth'].endswith('#(임시) 보충 드랍,' + GUESS_U), 'Umbrinoth: 12 items of AtlasLoot, then the extra block (%s)' % r['umbrinoth'])
 check('#(임시) 보충 드랍' not in r['bandalar'] and '#(임시) 보충 드랍' not in r['wildking'],
       'Bandalar, The Wild King (AtlasLoot lists all): no extra block (%s)' % r['wildking'])
 check('278463' in r['kathris'].split(',') and '#(임시)' not in r['kathris'], 'Kathris: AtlasLoot lists 278463 now, no extra block (%s)' % r['kathris'][-40:])

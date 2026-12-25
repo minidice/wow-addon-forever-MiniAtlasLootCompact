@@ -13,6 +13,9 @@
 --   오닉시아는 직업 책·도안만 남았고, 지하굴은 새 보스 Umbrinoth 까지 원본에 있다. 아래 목록은 옛 원본에서도 나오게 그대로 둔다.
 --   보스 순서는 ForeverDungeonJournal RAIDS, 한글 보스 이름은 Dict.lua (ForeverDungeonJournal koKR). 게임 확인 전.
 --
+--   2026-12-25 원본 13262: 지하굴 움브리노스 12개 · 소냐 2개를 추정으로 더했다 (ForeverDungeonJournal 3.0.15, NeedRoll, DungeonQuestAtlas,
+--   wowtbc.gg 표. 직접 본 드랍 기록이 없거나 애드온끼리 달라서 아이템마다 "추정" 이라고 적는다. 278915 는 NeedRoll 이 보스 모름으로 둠).
+--
 -- 지울 때: 이 파일, toc 한 줄, tests/test.py 의 파일 목록, tests/test21.py, Data.lua 의 CONTENT_KR 줄, Labels.lua 의 TEMP_ 두 줄
 local _, ns = ...
 local Data, L = ns.Data, ns.L
@@ -24,6 +27,7 @@ local MODULE = "AtlasLootContinued_DungeonsAndRaids"
 Data.CONTENT_KR.MountHyjal = "하이잘 정상"
 
 -- { 원본 보스 이름(en), 원본 npcID, { 아이템 … } } ({ horde, alliance } = 진영마다 다른 아이템). 순서: 티어 토큰, 장비, 그 밖
+-- 네 번째 칸 = 추정 드랍 (아이템 줄에 L.TEMP_GUESS)
 local RAIDS = {
 	MountHyjal = {
 		{ "Bandalar", 249790, { 278202, 278203, 278204, 278205, 278206, 278207, 278208, 278209, 278210, 278211, 278212, 278213,
@@ -55,6 +59,8 @@ local RAIDS = {
 		{ "Amethrax", 259907, { 278614, 278658, 278662, 278663, 278914, 278918, 278919, 278920, 278921, 279494, 277179 } },
 		{ "Elder Tangleclaw", 259904, { 278668, 278669, 278947, 278958, 278959, 278960, 278961, 278962, 278963, 279497, 277175 } },
 		{ "Well of Sorrow", 259866, { 278661, 278927, 278928, 278929, 278930, 278931, 278932, 278933, 279495, 278667, 277178 } },
+		{ "Sonya Darkhallow", 259912, {}, { 278978, 279503 } },
+		{ "Umbrinoth", 259913, {}, { 278685, 278915, 278989, 278922, 278613, 278925, 278917, 278956, 278655, 278990, 280573, 278678 } },
 		{ "Trash", nil, { 278992, 279511, 279512, 275985, 279302, 279321 } },
 	},
 	OnyxiasLair = {
@@ -104,12 +110,16 @@ local function build(c, raid)
 	local items, byName, byNpc = {}, {}, {}
 	for _, b in ipairs(raid) do
 		local mine = {}
-		for _, v in ipairs(b[3]) do
-			local both = type(v) == "table" and v or { v }
-			if not have[both[1]] and not have[both[2] or both[1]] then
-				tinsert(mine, { itemID = itemOf(v) })
+		local function add(list, note)
+			for _, v in ipairs(list) do
+				local both = type(v) == "table" and v or { v }
+				if not have[both[1]] and not have[both[2] or both[1]] then
+					tinsert(mine, { itemID = itemOf(v), note = note })
+				end
 			end
 		end
+		add(b[3])
+		if b[4] then add(b[4], L.TEMP_GUESS) end
 		if #mine > 0 then
 			local name = b[1] == "Trash" and L.TEMP_TRASH or Data.BossName({ npcID = b[2] }, b[1])
 			tinsert(items, { header = true, section = true, text = name, en = b[1] })

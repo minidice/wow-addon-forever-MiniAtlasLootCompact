@@ -13,6 +13,7 @@
   - 캐릭터별로 저장합니다. 이 탭에서 해제한 아이템은 탭을 떠날 때까지 흐리게 남아 다시 Alt+클릭하면 되살아납니다
 - **아이템 검색이 이미 받은 아이템을 못 찾던 문제**를 고쳤습니다. 검색이 이름을 한 번 물어본 아이템은 도착 알림이 없으면 계속 "받는 중" 으로 남아, 던전 화면에 보이는 아이템도 검색에 안 나올 수 있었습니다
   - 이름을 받는 중에는 "찾는 아이템이 없습니다" 대신 아직 받는 중이라고 알려 줍니다. 한국어 클라이언트에 나오던 "영어로 찾습니다" 안내는 뺐습니다
+- **지하굴 추정 드랍 14개**: 원본 AtlasLoot 에 아직 없는 움브리노스 장비 12개(왼쪽 · 오른쪽 엄니, 장창 등)와 소냐 다크할로우 장비 2개를 `(임시) 보충 드랍` 에 더했습니다. 다른 애드온들이 올렸지만 확실하지 않아 아이템마다 `추정` 이라고 적습니다
 
 ## 1.2.14 (2026-12-25)
 
@@ -25,6 +26,7 @@
   - Saved per character. An item removed in this tab stays faint until you leave the tab, and Alt+click brings it back
 - **Fixed: item search missed items the client already had.** Once a name had been requested, the search waited for an arrival event that might never come, so an item visible in the loot list could be missing from the results
   - While names are loading the search says so instead of "No matching items"
+- **14 unconfirmed Barrow Deeps drops**: 12 items of Umbrinoth (both tusks, the polearm and more) and 2 of Sonya Darkhallow that AtlasLoot does not list yet are in `(Temp) Extra Drops`. Other addons list them without solid proof, so each one says `unconfirmed`
 
 ## 1.2.13 (2026-12-22)
 
