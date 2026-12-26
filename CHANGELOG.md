@@ -2,19 +2,21 @@
 
 새 버전은 이 파일 맨 위에 덧붙입니다. (한글 / English)
 
-## 다음 버전 (미배포)
+## 1.2.16 (2026-12-26)
 
-- **다른 내 캐릭터의 즐겨찾기 보기**: `즐겨찾기` 탭의 `내 캐릭터` 버튼으로 다른 캐릭터나 `모든 캐릭터` 를 고릅니다. 모든 캐릭터에서는 같은 아이템을 한 줄로 모으고 누구 것인지 이름을 붙입니다
+- **다른 내 캐릭터의 즐겨찾기 보기**: `즐겨찾기` 탭 오른쪽 위의 캐릭터 이름을 누르면 다른 캐릭터나 `모든 캐릭터` 를 고릅니다. 모든 캐릭터에서는 같은 아이템을 한 줄로 모으고 누구 것인지 이름을 붙입니다
   - 다른 캐릭터의 목록은 보기만 하고, Alt+클릭하면 내 즐겨찾기로 복사합니다. 내 즐겨찾기에도 있는 아이템에는 별이 붙습니다
   - 업데이트한 뒤 각 캐릭터로 한 번씩 접속해야 목록에 나옵니다. 이제 없는 캐릭터는 `×` 로 지웁니다
 - 게임 창 모양에서 `즐겨찾기` 탭도 다른 탭처럼 화면 전체가 칸 하나로 보입니다. 카드만 움푹 파여 떠 보이던 것을 고쳤습니다
+- 게임 언어를 바꾸면 다른 캐릭터의 즐겨찾기에 던전 · 보스 이름이 예전 언어(영어 글꼴에서는 네모)로 남지 않게, 그 탭을 열 때 지금 언어로 맞춥니다
 
-## Next version (unreleased)
+## 1.2.16 (2026-12-26)
 
-- **Favorites of your other characters**: the `This character` button in the `Favorites` tab picks another character or `All characters`, where the same item is one line with the names of its owners
+- **Favorites of your other characters**: click the character name at the top right of the `Favorites` tab to pick another character or `All characters`, where the same item is one line with the names of its owners
   - Other characters' lists are view-only; Alt+click copies the item to your own favorites. A star marks items you already have there
   - Log in once with each character after updating to list it. Use `×` to remove a character that no longer exists
 - With the WoW-style window, the `Favorites` tab is now one framed area like the other tabs instead of separate sunken cards
+- After changing the game language, dungeon and boss names in the favorites of your other characters switch to the current language when that tab is opened
 
 ## 1.2.15 (2026-12-26)
 

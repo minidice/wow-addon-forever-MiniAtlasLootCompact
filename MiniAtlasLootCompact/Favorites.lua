@@ -19,7 +19,7 @@ local ghosts = {} -- 즐겨찾기 탭에서 방금 해제한 것: 탭을 떠날 
 local faint = {}  -- 여러 옵션 중 하나만 방금 뺀 것 [아이템] = { [열쇠]=true }: ghosts 처럼 흐리게 남는다
 local panel       -- 카드 화면 (Build)
 -- 다른 내 캐릭터: 캐릭터별 저장값은 그 캐릭터로만 읽을 수 있어서 계정 공용에도 같이 둔다.
--- MiniAtlasLootCompactDB.favChars["이름-서버"] = { name=, realm=, class=, favorites= }. 내 것은 saved 와 같은 표라 늘 같다
+-- MiniAtlasLootCompactDB.favChars["주이름 보조이름-서버"] = { name=, realm=, class=, favorites= }. 내 것은 saved 와 같은 표라 늘 같다
 local chars = {}
 local me          -- 내 열쇠
 local view        -- 보고 있는 캐릭터: nil = 나, 열쇠 = 그 캐릭터 (보기만), ALL_CHARS = 모두. 탭을 열 때마다 나부터
@@ -77,8 +77,17 @@ function Fav.InitChars()
 			Fav.CleanList(c.favorites)
 		end
 	end
-	local name, realm = UnitName and UnitName("player"), GetRealmName and GetRealmName() or ""
+	-- Forever 는 이름이 둘: 주이름, 보조이름 ("마도사", "의문"). 주이름은 다른 캐릭터와 같을 수 있어 둘 다 쓴다
+	local get = _G.UnitNameUnmodified or UnitName
+	local name, last
+	if get then name, last = get("player") end
+	local realm = GetRealmName and GetRealmName() or ""
 	if type(name) ~= "string" or name == "" or name == _G.UNKNOWNOBJECT then return end
+	if type(last) == "string" and last ~= "" then
+		name = name.." "..last
+		-- 주이름만으로 저장하던 때의 것은 누구 것인지 알 수 없어 버린다 (그 캐릭터로 접속하면 다시 생긴다)
+		for k, c in pairs(chars) do if not c.name:find(" ", 1, true) then chars[k] = nil end end
+	end
 	me = name.."-"..realm
 	chars[me] = { name = name, realm = realm, class = UnitClass and select(2, UnitClass("player")) or nil, favorites = saved }
 end
@@ -234,14 +243,19 @@ end
 
 -- 탭의 목록을 채울 때: 그 탭 즐겨찾기의 이름 · 순서 · 보스 번호를 지금 원본에 맞춘다. 사라진 칸은 저장해 둔 이름 그대로
 function Fav.Sync(tabKey, contents)
+	-- 다른 캐릭터의 목록도: 게임 언어를 바꾸면 저장해 둔 이름이 다른 언어(영어 글꼴에서는 네모)로 남는다
 	local lists = {}
-	for _, f in pairs(saved) do
-		if f.tab == tabKey and setPlace(f, contents) then
-			lists[f.key] = lists[f.key] or Data:BuildBossList(f.key)
-			local b = Fav.FindBoss(lists[f.key], f)
-			if b then setBoss(f, lists[f.key], b) end
+	local function sync(favorites)
+		for _, f in pairs(favorites) do
+			if f.tab == tabKey and setPlace(f, contents) then
+				lists[f.key] = lists[f.key] or Data:BuildBossList(f.key)
+				local b = Fav.FindBoss(lists[f.key], f)
+				if b then setBoss(f, lists[f.key], b) end
+			end
 		end
 	end
+	sync(saved)
+	for k, c in pairs(chars) do if k ~= me then sync(c.favorites) end end
 end
 
 -- ---------------------------------------------------------------------------

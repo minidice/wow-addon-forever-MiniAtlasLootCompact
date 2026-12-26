@@ -96,6 +96,29 @@ r = g['lua'].eval('''function(ns)
   Fav.SetChar("*")
   out.noName = #favs() >= 2 and Fav.Count() == 2
   return out end''')(g['ns'])
+# 한국어로 저장한 다른 캐릭터의 목록을 영어 클라이언트에서: 던전 탭을 열면 던전 · 보스 이름이 영어로 (보스는 npcID 로 찾는다)
+g3 = {'__file__': g['__file__'], 'PRE': '''GetLocale = function() return "enUS" end
+UnitName = function() return "Me", "Too" end
+local function f() return { [13258] = { tab = "dungeons", key = "LowerBlackrockSpireForever", place = "검은바위 첨탑 - (하층)", boss = 99, bossEn = "우르크 둠하울", bossName = "우로크 둠하울", npcID = 10584 } } end
+MiniAtlasLootCompactDB = { favChars = { ["본캐 의문-"] = { name = "본캐 의문", realm = "", favorites = f() } } }
+MiniAtlasLootCompactCharDB = { favorites = f() }'''}
+exec(src.replace("ns=lua.table()", "lua.execute(PRE)\nns=lua.table()", 1), g3)
+r3 = g3['lua'].eval('''function(ns)
+  ns.SelectTab("pvp") ns.SelectTab("dungeons")
+  local a, b = MiniAtlasLootCompactDB.favChars["본캐 의문-"].favorites[13258], MiniAtlasLootCompactCharDB.favorites[13258]
+  return a.place, a.bossName, b.place, b.bossName end''')(g3['ns'])
+check(r3[0] == r3[2] and r3[1] == r3[3] and (r3[0] + r3[1]).isascii(), 'names follow the game language for every character %s' % (r3,))
+# Forever 이름: 주이름 + 보조이름. 주이름이 같은 캐릭터도 따로, 주이름만 저장하던 때의 것은 버림
+r2 = g['lua'].eval('''function(ns)
+  local Fav = ns.Favorites
+  local function item() return { [13258] = { tab = "dungeons", key = "x", place = "x" } } end
+  MiniAtlasLootCompactDB.favChars = { ["마도사-"] = { name = "마도사", realm = "", favorites = item() }, ["마도사 무명-"] = { name = "마도사 무명", realm = "", class = "MAGE", favorites = item() } }
+  GetRealmName = function() return "" end
+  UnitName = function() return "마도사", "의문" end
+  Fav.Init()
+  local db = MiniAtlasLootCompactDB.favChars
+  return table.concat(Fav.Chars(), ","), db["마도사-"] == nil, Fav.CharName("마도사 의문-"), Fav.CharName("마도사 무명-") end''')(g['ns'])
+check(r2[0] == '마도사 의문-,마도사 무명-' and r2[1] and '마도사 의문' in r2[2] and '마도사 무명' in r2[3], 'first and last name of Forever characters %s' % (r2,))
 check(r['list'] == '나-서버,먼캐-딴서버,본캐-서버', 'me first, empty characters left out (%s)' % r['list'])
 for k, m in (('store', 'account copy is my own table, broken values dropped'), ('mine', 'the tab opens with this character'), ('menu', 'menu: names, realm, counts'),
     ('noForget', 'only other characters can be removed'), ('toggle', 'button closes the menu'), ('other', 'another character'), ('star', 'star: also mine'),
