@@ -156,11 +156,32 @@ function Filter.Classify(itemID)
 	return slot, kind, true
 end
 
+-- 부위와 종류를 다 가진 장비(무기, 천~판금)는 둘 다 켜져 있어야 보인다. 단, 한쪽을 하나도 안 골랐으면 고른 쪽만 본다:
+-- 전체 해제 후 "양손 도끼" 만 켜면 부위 "양손" 을 안 켜도 나온다. 무기 부위와 방어구 부위는 따로 센다 ("머리" + "양손 도끼" = 둘 다).
+-- 부위가 전부 켜진 채 종류만 다 끈 것은 "그 종류 숨기기" 라서 숨긴다
+local BODY_SLOTS = { "head", "shoulder", "chest", "wrist", "hands", "waist", "legs", "feet" }
+local BODY_KINDS = { "cloth", "leather", "mail", "plate" }
+local WEAPON_SLOTS = { "onehand", "mainhand", "offhand", "twohand", "ranged" }
+local IS_BODY = { cloth = true, leather = true, mail = true, plate = true }
+local function count(keys)
+	local n = 0
+	for _, k in ipairs(keys) do if Filter.IsOn(k) then n = n + 1 end end
+	return n
+end
+local function bothPass(slot, kind)
+	local slotOn, kindOn = Filter.IsOn(slot), Filter.IsOn(kind)
+	if slotOn == kindOn then return slotOn end
+	if kindOn then return count(IS_BODY[kind] and BODY_SLOTS or WEAPON_SLOTS) == 0 end
+	local all = Filter.GROUPS[1].keys
+	return count(IS_BODY[kind] and BODY_KINDS or Filter.GROUPS[3].keys) == 0 and count(all) < #all
+end
+
 local function itemPass(itemID)
 	local slot, kind, known = Filter.Classify(itemID)
 	if not known then return true end
 	if not slot and not kind then return Filter.IsOn("other") end
-	return (not slot or Filter.IsOn(slot)) and (not kind or Filter.IsOn(kind))
+	if slot and kind then return bothPass(slot, kind) end
+	return Filter.IsOn(slot or kind)
 end
 
 -- 한 줄이 보이는지 (머리글은 Apply 가 따로 본다)

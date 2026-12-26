@@ -135,9 +135,26 @@ r = lua.eval('''function(ns)
   out.failedShown = F.Pass({ itemID = 997 }) and asked == 0 and not F.unknown[997]
   F.failed[997] = nil
   GetItemInfo = gi
+  -- 한쪽만 고르기: 전체 해제 후 켠 칸들로
+  __INFO[111] = { "INVTYPE_2HWEAPON", 2, 1 } -- 양손 도끼
+  local ONE = { 101, 102, 103, 104, 105, 106, 107, 108, 111 }
+  local function only(...) F.SetAll(false) for _, k in ipairs({ ... }) do F.Set(k, true) end return seen(ONE) end
+  out.one = table.concat({ only("axe2"), only("twohand"), only("head"), only("plate"), only("head", "axe2"), only("finger", "plate"),
+    only("head", "shield"), only("onehand", "axe2"), only("twohand", "axe2"), only("head", "cloth") }, " ")
+  F.SetAll(true)
+  for _, k in ipairs(F.GROUPS[3].keys) do F.Set(k, false) end
+  out.noWeapons = seen(ONE)
+  F.SetAll(true)
+  __INFO[111] = nil
   F.Init(MiniAtlasLootCompactDB.filter) -- 위에서 시험용 표로 바꿨던 저장 위치를 되돌린다
   return out end''')(ns)
 
+# 순서: 101 판금머리 102 천가슴 103 망토 104 반지 105 지팡이 106 한손도검 107 소비 108 방패 111 양손 도끼
+want = {'axe2': '000000001', 'twohand': '000010001', 'head': '100000000', 'plate': '100000000', 'head+axe2': '100000001', 'finger+plate': '100100000',
+    'head+shield': '100000010', 'onehand+axe2': '000000000', 'twohand+axe2': '000000001', 'head+cloth': '000000000'}
+got = dict(zip(want, r['one'].split(' ')))
+check(got == want, 'only a type or only a slot is enough %s' % {k: v for k, v in got.items() if v != want[k]})
+check(r['noWeapons'] == '111100110', 'all slots on, weapon types off: weapons hidden (%s)' % r['noWeapons'])
 # 순서: 101 판금머리 102 천가슴 103 망토 104 반지 105 지팡이 106 한손도검 107 소비 108 방패 109 성서 110 마법봉
 check(r['inactive'] and r['allOn'] == '1111111111', 'all on: filter inactive, everything shown (%s)' % r['allOn'])
 check(r['active'] and r['noCloth'] == '1011111111', 'cloth off: cloth chest hidden, cloak stays (%s)' % r['noCloth'])

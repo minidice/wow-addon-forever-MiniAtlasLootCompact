@@ -201,6 +201,7 @@
 >   보스 목록과 검색 결과 둘 다 (사용자 답), 필터 중엔 아이콘 보기도 당겨 채우기 (사용자 고름). 설계 `Docs/superpowers/specs/2026-12-09-item-filter-design.md`,
 >   화면 `UI_DESIGN.md` "아이템 필터". test20. 게임에서 볼 것: 판 줄 넘김·높이(native 버튼 22px), `GetItemInfoInstant` 가 Forever 에 있는지(없으면 GetItemInfo 로),
 >   Forever 직업별 무기·방어구가 클래식 표(`Filter.CLASS`)와 같은지.
+>   1.2.17 (2026-12-27, 사용자 보고): 부위나 종류 한쪽만 골라도 나온다 (`bothPass`). 고르지 않은 쪽 묶음이 전부 꺼져 있으면 고른 쪽만 본다. 게임 확인 전.
 > **신규 공격대 세 곳 `(임시) 보스` 줄 (2026-12-10, 사용자 요청, 레이드 연 날, 게임 확인 전)**: `Extra_Raids.lua`. 원본 AtlasLoot 13083 은 하이잘 정상(키 `MountHyjal`)·지하굴(`BarrowDeeps`)·오닉시아의 둥지(`OnyxiasLair`)를
 >   `준비 중` 한 줄로만 둔다. 보스마다 `(임시) 보스` 줄(하이잘 13, 지하굴 8 + 기타 목록 아래 일반몹, 오닉시아 1), 아이템은 티어 토큰 / 장비 / 기타 순.
 >   출처: 와우헤드 Forever NPC drops (희귀 이상, 2026-12-10 처치 수 적음) + ForeverDungeonJournal 3.0.5 `Systems/Raids.lua` LOOT·RAID_TRASH (합집합, 번호 0 은 뺌).

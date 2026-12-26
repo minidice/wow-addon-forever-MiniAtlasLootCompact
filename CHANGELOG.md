@@ -2,6 +2,14 @@
 
 새 버전은 이 파일 맨 위에 덧붙입니다. (한글 / English)
 
+## 1.2.17 (2026-12-27)
+
+- **필터에서 종류나 부위만 골라도 나옵니다.** `전체 해제` 후 `양손 도끼` 만 켜면 부위 `양손` 도 켜야 해서 아무것도 안 나오던 문제를 고쳤습니다. 던전 화면과 `즐겨찾기` 필터 모두 같습니다
+
+## 1.2.17 (2026-12-27)
+
+- **Filter: a type or a slot alone is enough.** After `Clear all`, turning on only `2H Axe` showed nothing because the `Two-Hand` slot had to be on as well. Fixed in the loot filter and the `Favorites` filter
+
 ## 1.2.16 (2026-12-26)
 
 - **다른 내 캐릭터의 즐겨찾기 보기**: `즐겨찾기` 탭 오른쪽 위의 캐릭터 이름을 누르면 다른 캐릭터나 `모든 캐릭터` 를 고릅니다. 모든 캐릭터에서는 같은 아이템을 한 줄로 모으고 누구 것인지 이름을 붙입니다
