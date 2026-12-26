@@ -38,6 +38,15 @@ function Data:SetTab(key)
 	return t
 end
 
+-- 화면의 탭은 그대로 두고 다른 탭의 모듈을 읽는 Data (전체 검색, 그 결과의 즐겨찾기 등록)
+local byTab = {}
+function Data.For(key)
+	local t = Data.TAB_BY_KEY[key]
+	if not t then return Data end
+	byTab[key] = byTab[key] or setmetatable({ tab = t, MODULE = t.module }, { __index = Data })
+	return byTab[key]
+end
+
 -- 이름 안의 지역 이름(클라이언트가 주는 영어)을 한글 지역명으로 바꾼다. 예: "Zul'Gurub Sets" -> "줄구룹 Sets"
 local areaNames
 function ns.LocalizeAreas(s)
@@ -94,6 +103,62 @@ local function plain(s)
 	return (s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
 end
 ns.Plain = plain
+
+-- 무작위 접미사("원숭이의" 등)가 붙는 장비. 게임이 애드온에 주는 툴팁에는 "<무작위 마법부여>" 줄이 없어서(2026-12-26 게임 확인) 번호로 둔다.
+-- 원본 던전 · 공격대 드랍표의 아이템 중 45개. 아이템 번호만: 제작 주문 · PvP 세트 번호와 겹칠 수 있다.
+-- [아이템] = 옵션 묶음, [옵션 묶음] = "열쇠=링크 번호 ..." : 게임 데이터 1.60.1.71619 의 ItemXBonusTree / ItemBonusTreeNode (wago.tools).
+-- 링크 번호를 "item:번호::::::::::::1:링크 번호" 로 넣으면 게임이 그 옵션이 붙은 이름 · 능력치를 보여 준다
+Data.RANDOM_ITEMS = {
+	[862] = 5701, [9387] = 5657, [9388] = 5656, [9389] = 5655, [9390] = 5654, [9409] = 5710,
+	[9410] = 5717, [9428] = 5709, [9455] = 5709, [9461] = 5720, [9640] = 5717, [10777] = 5708,
+	[10783] = 5709, [10784] = 5711, [10785] = 5655, [10786] = 5656, [10787] = 5704, [10788] = 5657,
+	[10795] = 5721, [10796] = 5707, [10800] = 5709, [10828] = 5705, [11118] = 5720, [11764] = 5692,
+	[11765] = 5691, [11766] = 5690, [11767] = 5689, [11934] = 5704, [11945] = 5658, [11946] = 5658,
+	[12527] = 5699, [12926] = 5719, [12952] = 5693, [12953] = 5693, [12960] = 5693, [13258] = 5709,
+	[13386] = 5701, [13387] = 6070, [13409] = 5704, [18295] = 5697, [18319] = 5693, [18382] = 5697,
+	[18529] = 5696, [18684] = 5698, [22225] = 5693,
+}
+Data.RANDOM_TREES = {
+	[5654] = "eagle=12718 whale=12719 owl=12720 spirit=12730 stamina=12731 intellect=12729 arcaneWrath=12756 fieryWrath=12757 frozenWrath=12758 holyWrath=12759 shadowWrath=12761 magic=12734 healing=12735 arcaneProt=12740 fireProt=12741 frostProt=12742 natureProt=12743 shadowProt=12744 sorcerer=12745 elder=12746 channeler=12747 physician=12748 prophet=12749 hierophant=12750",
+	[5655] = "eagle=12718 whale=12719 owl=12720 monkey=12721 bear=12722 gorilla=12723 falcon=12724 boar=12725 wolf=12726 tiger=12727 agility=12728 intellect=12729 spirit=12730 stamina=12731 strength=12732 power=12733 magic=12734 healing=12735 defense=12736 arcaneProt=12740 fireProt=12741 frostProt=12742 natureProt=12743 shadowProt=12744 arcaneWrath=12756 naturesWrath=12760 sorcerer=12745 elder=12746 channeler=12747 physician=12748 prophet=12749 hierophant=12750 bandit=12751 beast=12752 champion=12753",
+	[5656] = "eagle=12718 whale=12719 owl=12720 monkey=12721 bear=12722 gorilla=12723 falcon=12724 boar=12725 wolf=12726 tiger=12727 agility=12728 intellect=12729 spirit=12730 stamina=12731 strength=12732 power=12733 magic=12734 healing=12735 arcaneProt=12740 fireProt=12741 frostProt=12742 natureProt=12743 shadowProt=12744 naturesWrath=12760 sorcerer=12745 elder=12746 channeler=12747 physician=12748 prophet=12749 hierophant=12750 bandit=12751 beast=12752 knight=12755",
+	[5657] = "eagle=12718 whale=12719 owl=12720 monkey=12721 bear=12722 gorilla=12723 falcon=12724 boar=12725 wolf=12726 tiger=12727 agility=12728 intellect=12729 spirit=12730 stamina=12731 strength=12732 power=12733 magic=12734 healing=12735 arcaneProt=12740 fireProt=12741 frostProt=12742 natureProt=12743 shadowProt=12744 holyWrath=12759 physician=12748 prophet=12749 hierophant=12750 beast=12752 knight=12755 defense=12736 champion=12753 defender=12754",
+	[5658] = "eagle=12718 whale=12719 owl=12720 monkey=12721 bear=12722 gorilla=12723 falcon=12724 boar=12725 wolf=12726 tiger=12727 agility=12728 intellect=12729 spirit=12730 stamina=12731 strength=12732 power=12733 arcaneProt=12740 fireProt=12741 frostProt=12742 natureProt=12743 shadowProt=12744 physician=12748 prophet=12749 hierophant=12750 beast=12752 knight=12755 champion=12753 defender=12754 sorcerer=12745 elder=12746 channeler=12747 bandit=12751 regeneration=12737 concentration=12738 eluding=12739",
+	[5689] = "eagle=12945 whale=12946 owl=12947 monkey=12948 bear=12949 gorilla=12950 falcon=12951 boar=12952 wolf=12953 tiger=12954 agility=12956 intellect=12955 spirit=12957 stamina=12958 strength=12959 power=12960 magic=12961 healing=12962 arcaneRes=12963 fireProt=12964 frostProt=12965 natureProt=12966 shadowProt=12967 holyWrath=12968 physician=12969 prophet=12970 hierophant=12971 beast=12972 knight=12973 defense=12974 champion=12975 defender=12976",
+	[5690] = "eagle=12945 whale=12946 owl=12947 spirit=12957 stamina=12958 intellect=12955 arcaneWrath=12977 fieryWrath=12978 frozenWrath=12979 holyWrath=12968 shadowWrath=12980 magic=12961 healing=12962 arcaneRes=12963 fireProt=12964 frostProt=12965 natureProt=12966 shadowProt=12967 sorcerer=12981 elder=12982 channeler=12983 physician=12969 prophet=12970 hierophant=12971",
+	[5691] = "eagle=12945 whale=12946 owl=12947 monkey=12948 bear=12949 gorilla=12950 falcon=12951 boar=12952 wolf=12953 tiger=12954 agility=12956 intellect=12955 spirit=12957 stamina=12958 strength=12959 power=12960 magic=12961 healing=12962 arcaneRes=12963 fireProt=12964 frostProt=12965 natureProt=12966 shadowProt=12967 naturesWrath=12984 sorcerer=12981 elder=12982 channeler=12983 physician=12969 prophet=12970 hierophant=12971 bandit=12985 beast=12972 knight=12973",
+	[5692] = "eagle=12945 whale=12946 owl=12947 monkey=12948 bear=12949 gorilla=12950 falcon=12951 boar=12952 wolf=12953 tiger=12954 agility=12956 intellect=12955 spirit=12957 stamina=12958 strength=12959 power=12960 magic=12961 healing=12962 defense=12974 arcaneRes=12963 fireProt=12964 frostProt=12965 natureProt=12966 shadowProt=12967 arcaneWrath=12977 naturesWrath=12984 sorcerer=12981 elder=12982 channeler=12983 physician=12969 prophet=12970 hierophant=12971 bandit=12985 beast=12972 champion=12975",
+	[5693] = "arcaneRes=13098 frostRes=12986 natureRes=12987 shadowRes=12988 fireRes=12989",
+	[5696] = "arcaneRes=12997 frostRes=12998 natureRes=12999 shadowRes=13000 fireRes=13001",
+	[5697] = "arcaneRes=13002 frostRes=13003 natureRes=13004 shadowRes=13005 fireRes=13006",
+	[5698] = "arcaneRes=13007 frostRes=13008 natureRes=13004 shadowRes=13009 fireRes=13011",
+	[5699] = "eagle=13012 whale=13013 monkey=13014 bear=13015 boar=13016 wolf=13017 tiger=13018 agility=13019 stamina=13020 strength=13021 power=13022 beast=13023 bandit=13024 holyWrath=13025 champion=13026 defender=13027",
+	[5701] = "eagle=13028 whale=13029 owl=13044 intellect=13045 spirit=13046 physician=13047 prophet=13048 hierophant=13049 sorcerer=13050 elder=13051 channeler=13052 magic=13053 healing=13054 arcaneRes=13002 frostRes=13003 natureRes=13004 shadowRes=13005 fireRes=13006 arcaneWrath=13084 fieryWrath=13085 frozenWrath=13086 naturesWrath=13087 shadowWrath=13088 holyWrath=13041",
+	[5704] = "eagle=13012 whale=13013 owl=13089 spirit=13090 stamina=13020 intellect=13091 arcaneWrath=13057 fieryWrath=13058 frozenWrath=13059 holyWrath=13060 shadowWrath=13062 magic=13055 healing=13056 arcaneRes=13007 fireRes=13011 frostRes=13008 natureRes=13010 shadowRes=13009 sorcerer=13092 elder=13093 channeler=13094 physician=13096 prophet=13095 hierophant=13097",
+	[5705] = "eagle=13012 whale=13013 owl=13089 monkey=13014 bear=13015 gorilla=13099 falcon=13100 boar=13016 wolf=13017 tiger=13018 agility=13019 intellect=13091 spirit=13090 stamina=13020 strength=13021 power=13022 arcaneRes=13007 fireRes=13011 frostRes=13008 natureRes=13010 shadowRes=13009 champion=13026 bandit=13024 magic=13101 healing=13102 defense=13103 holyWrath=13060 sorcerer=13104 elder=13105 channeler=13106 physician=13107 prophet=13108 hierophant=13109",
+	[5707] = "eagle=13012 whale=13013 owl=13089 intellect=13091 spirit=13090 stamina=13020 arcaneProt=13177 fireProt=13178 frostProt=13179 natureProt=13180 shadowProt=13181 physician=13096 prophet=13095 hierophant=13097 sorcerer=13092 elder=13093 channeler=13094 magic=13055 healing=13056 arcaneWrath=13057 fieryWrath=13058 frozenWrath=13059 holyWrath=13060 naturesWrath=13061 shadowWrath=13062",
+	[5708] = "eagle=13138 whale=13139 owl=13140 monkey=13141 bear=13142 gorilla=13144 falcon=13143 boar=13145 wolf=13146 tiger=13147 agility=13148 intellect=13149 spirit=13150 stamina=13151 strength=13152 power=13153 magic=13154 healing=13155 defense=13156 arcaneRes=13157 fireProt=13158 frostProt=13159 natureProt=13160 shadowProt=13161 arcaneWrath=13162 naturesWrath=13163 sorcerer=13164 elder=13165 channeler=13166 physician=13167 prophet=13168 hierophant=13169 bandit=13170 beast=13171 champion=13172",
+	[5709] = "eagle=13012 whale=13013 owl=13089 monkey=13014 bear=13015 gorilla=13099 falcon=13100 boar=13016 wolf=13017 tiger=13018 agility=13019 intellect=13091 spirit=13090 stamina=13020 strength=13021 power=13022 magic=13055 healing=13056 defense=13103 arcaneProt=13177 fireProt=13178 frostProt=13179 natureProt=13180 shadowProt=13181 arcaneWrath=13057 naturesWrath=13061 sorcerer=13092 elder=13093 channeler=13094 physician=13096 prophet=13095 hierophant=13097 bandit=13024 beast=13023 champion=13026",
+	[5710] = "eagle=13012 whale=13013 owl=13089 monkey=13014 bear=13015 gorilla=13099 falcon=13100 boar=13016 wolf=13017 tiger=13018 agility=13019 intellect=13091 spirit=13090 stamina=13020 strength=13021 power=13022 magic=13055 healing=13056 arcaneProt=13177 fireProt=13178 frostProt=13179 natureProt=13180 shadowProt=13181 naturesWrath=13061 sorcerer=13092 elder=13093 channeler=13094 physician=13096 prophet=13095 hierophant=13097 bandit=13024 beast=13023 knight=13182",
+	[5711] = "eagle=13012 whale=13013 owl=13089 monkey=13014 bear=13015 gorilla=13099 falcon=13100 boar=13016 wolf=13017 tiger=13018 agility=13019 intellect=13091 spirit=13090 stamina=13020 strength=13021 power=13022 arcaneProt=13177 fireProt=13178 frostProt=13179 natureProt=13180 shadowProt=13181 bandit=13024 beast=13023 knight=13182",
+	[5717] = "eagle=13012 whale=13013 monkey=13014 bear=13015 boar=13016 wolf=13017 tiger=13018 agility=13019 stamina=13020 strength=13021 power=13022 arcaneProt=13177 fireProt=13178 frostProt=13179 natureProt=13180 shadowProt=13181 holyWrath=13060 beast=13023 knight=13182 defense=13103 champion=13026 defender=13027",
+	[5719] = "eagle=13200 whale=13201 owl=13202 intellect=13203 spirit=13204",
+	[5720] = "eagle=13012 whale=13013 owl=13089 monkey=13014 bear=13015 gorilla=13099 falcon=13100 boar=13016 wolf=13017 tiger=13018 agility=13019 intellect=13091 spirit=13090 stamina=13020 strength=13021 power=13022 arcaneProt=13177 fireProt=13178 frostProt=13179 natureProt=13180 shadowProt=13181 physician=13096 prophet=13095 hierophant=13097 beast=13023 knight=13182 champion=13026 defender=13027 sorcerer=13092 elder=13093 channeler=13094 bandit=13024 regeneration=13063 concentration=13064 eluding=13205",
+	[5721] = "eagle=13012 whale=13013 monkey=13014 bear=13015 boar=13016 wolf=13017 tiger=13018 agility=13019 stamina=13020 strength=13021 power=13022 beast=13023 bandit=13024 holyWrath=13025 champion=13026 defender=13027",
+	[6070] = "eagle=13028 whale=13029 owl=13044 monkey=13030 bear=13031 gorilla=13777 falcon=13778 boar=13032 wolf=13033 tiger=13034 agility=13035 intellect=13045 spirit=13046 stamina=13036 strength=13037 power=13038 magic=13053 healing=13054 arcaneRes=13002 fireProt=13779 frostProt=13780 natureProt=13781 shadowProt=13782 naturesWrath=13783 sorcerer=13050 elder=13051 channeler=13052 physician=13047 prophet=13048 hierophant=13049 bandit=13040 beast=13039 knight=13784",
+}
+-- 그 아이템에 붙을 수 있는 옵션 { [열쇠] = 링크 번호 }
+local randomOptions = {}
+function Data.RandomOptions(itemID)
+	local tree = Data.RANDOM_ITEMS[itemID]
+	if not tree then return {} end
+	if not randomOptions[tree] then
+		local t = {}
+		for k, v in (Data.RANDOM_TREES[tree] or ""):gmatch("(%w+)=(%d+)") do t[k] = tonumber(v) end
+		randomOptions[tree] = t
+	end
+	return randomOptions[tree]
+end
 
 local function AL() return _G.AtlasLoot end
 
@@ -1373,6 +1438,8 @@ function Data:GetSearchIndex()
 	searchIndex[module] = idx
 	return idx
 end
+
+function Data:HasSearchIndex() return searchIndex[self.MODULE] ~= nil end
 
 function Data:ForgetIncompleteIndex()
 	for m, idx in pairs(searchIndex) do

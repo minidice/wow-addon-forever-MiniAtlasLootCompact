@@ -57,7 +57,7 @@ AtlasLoot Continued 의 전리품 데이터를 그대로 읽어서, **모든 던
 - **미구현 세트**: 아직 Forever 에 공개되지 않은 세트(클래식 티어 1·2·2.5·3, 안퀴라즈 폐허, 줄구룹)는 수집품 > `미구현 세트` 한 칸에 따로 모았습니다
 - **도안 결과물**: 제작 주문과 도안 아이템 바로 아래 줄에 만들어지는 아이템이 나오고, Shift+클릭으로 링크할 수 있습니다.
 - **던전·보스 검색**: 보스 이름으로 찾으면 던전 아래에 그 보스 줄이 나오고, 누르면 바로 그 보스로 갑니다.
-- **아이템 이름 검색**: 지금 탭 전체에서 아이템을 찾아 `던전 › 보스` 별로 보여 줍니다.
+- **아이템 이름 검색**: 지금 탭 전체에서 아이템을 찾아 `던전 › 보스` 별로 보여 줍니다. `전체 검색` 을 켜면 모든 탭에서 한 번에 찾습니다.
 - **즐겨찾기**: 아이템을 Alt+클릭하면 `즐겨찾기` 탭에 던전별 카드(보스 · 드랍률 · 부위)로 모입니다. 캐릭터별로 저장합니다.
 - 아이템 툴팁, Shift+클릭 채팅 링크, Ctrl+클릭 미리보기.
 - **툴팁 Compact / 기본**: Compact(기본값)는 AtlasLoot 이 아이템 툴팁 아래에 붙이는 출처 줄(`던전 - 보스`)의 Forever 신규 이름도 한글로 바꾸고, 던전 공용 도안은 `보스 공용 - 던전, ...` 한 줄로 보여 줍니다. 기본은 원본 그대로. 원본 설정은 그대로 따릅니다.
@@ -155,7 +155,7 @@ because they have no Korean translation yet. This addon shows those names **in K
 - **Unreleased sets**: sets not out on Forever yet (Classic Tier 1, 2, 2.5 and 3, Ruins of Ahn'Qiraj, Zul'Gurub) are kept apart under Collections > `Unreleased Sets`
 - **Crafted results**: recipes and recipe items show the item they create on the line below, linkable with Shift+click.
 - **Dungeon and boss search**: a matching boss appears under its dungeon; click it to jump there.
-- **Item name search**: searches the whole current tab and groups results by `Dungeon › Boss`.
+- **Item name search**: searches the whole current tab and groups results by `Dungeon › Boss`. Turn on `All tabs` to search every tab at once.
 - **Favorites**: Alt+click an item to collect it in the `Favorites` tab, one card per dungeon with boss, drop rate and slot. Saved per character.
 - Item tooltips, Shift+click to link in chat, Ctrl+click to preview.
 - **Tooltip Compact / Default**: Compact (the default) shows one `Shared boss drop - <dungeons>` source line for dungeon recipes instead of a line per boss, and Korean names for new Forever content on Korean clients. Default leaves AtlasLoot's lines as they are. AtlasLoot's own settings still apply.

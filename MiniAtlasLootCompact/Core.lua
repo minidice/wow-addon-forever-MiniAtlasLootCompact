@@ -449,11 +449,13 @@ local function FillItem(cell, d)
 			local open = search and search.open or state.openSets
 			name = (open[Data.TokenKey(d.itemID)] and L.SET_CLOSE or L.SET_OPEN).." "..name
 		end
+		-- 무작위 접미사가 붙는 장비: 화면의 이름 뒤에만. 채팅 링크는 게임 링크 그대로. 흰색 = 초록·파란 이름과 구별
+		if Data.RANDOM_ITEMS[d.itemID] then name = name.." |cffffffff("..L.RANDOM..")|r" end
 		cell.name:SetText(name)
 		cell.name:SetTextColor(r, g, b)
 		if cell.iconBorder then cell.iconBorder:SetColorTexture(r * 0.8, g * 0.8, b * 0.8, 1) end
 		-- 제작 주문이면 숙련도, 아니면 부위 · 종류 · 드랍률
-		cell.sub:SetText(d.spellID and (d.sub or "") or ItemSubLine(d.itemID, d.dropRate, d.note))
+		cell.sub:SetText(ItemSubLine(d.itemID, d.dropRate, d.note))
 	else
 		cell.name:SetText(L.LOADING)
 		cell.name:SetTextColor(0.6, 0.6, 0.6)
@@ -620,8 +622,10 @@ local function UpdateTitle()
 		elseif search.over then
 			sub = format(L.SEARCH_LIMIT, MAX_RESULTS)
 		end
+		if search.pending then sub = L.SEARCH_TABS
+		elseif search.failed then sub = sub..(sub ~= "" and "   " or "")..format(L.SEARCH_TAB_FAIL, search.failed) end
 		-- 상태(이름 받는 중, 결과 너무 많음)는 같은 줄 뒤에 회색으로
-		frame.crumb:SetText(format(L.ITEM_SEARCH_TITLE, (search.q:gsub("|", "||")), search.count)
+		frame.crumb:SetText(format(search.all and L.ITEM_SEARCH_ALL_TITLE or L.ITEM_SEARCH_TITLE, (search.q:gsub("|", "||")), search.count)
 			..(sub ~= "" and ("   |cff888888"..sub.."|r") or "")..HiddenText())
 		return
 	end
@@ -710,8 +714,9 @@ local function RebuildItems(keepOffset, refilter)
 		-- 아이템 검색 결과: "던전 › 보스" 머리글(누르면 그 목록으로) + 찾은 아이템
 		local res = search.results
 		if #res == 0 then
-			list = { { header = true, text = search.short and L.SEARCH_SHORT or search.waiting > 0 and L.SEARCH_NONE_YET or L.SEARCH_NONE } }
+			list = { { header = true, text = search.short and L.SEARCH_SHORT or (search.waiting > 0 or search.pending) and L.SEARCH_NONE_YET or L.SEARCH_NONE } }
 			if not ns.KO and not search.short and search.q:find("[\128-\255]") then list[2] = { header = true, text = L.SEARCH_EN } end
+			if not search.short and not search.all then list[#list + 1] = { header = true, text = L.SEARCH_TRY_ALL } end
 			grid = list
 		elseif filtering then
 			list, grid = FilteredView(res, search.open, noMade)
@@ -954,20 +959,55 @@ local function RefreshAll(keepOffset)
 	bossList:Refresh()
 end
 
+-- 찾을 탭들 { { tab=, groups= }, ... }, 아직 안 연 탭이 있나, 못 연 탭 이름들.
+-- 전체 검색: 지금 탭 먼저. 원본 모듈을 불러오고 목록을 모으는 일은 오래 걸려 한 번에 한 탭만 하고, 나머지는 다음 화면 갱신 때 (OnUpdate)
+local tabFail = {} -- [탭] = 못 연 까닭
+function ns.SearchTabs()
+	if not db.searchAll then return { { tab = Data.tab, groups = Data:GetSearchIndex().groups } } end
+	local order, out, failed, opened, pending = { Data.tab }, {}, {}, false, nil
+	for _, t in ipairs(Data.TABS) do if t ~= Data.tab then order[#order + 1] = t end end
+	for _, t in ipairs(order) do
+		local D = Data.For(t.key)
+		if not D:HasSearchIndex() and not opened and (D:IsLoaded() or not tabFail[t.key]) then
+			opened = true
+			if not D:IsLoaded() then
+				D:Load(function(ok, err) tabFail[t.key] = not ok and (err or "?") or nil end)
+			end
+			if D:IsLoaded() then D:GetSearchIndex() end
+		end
+		if D:HasSearchIndex() then out[#out + 1] = { tab = t, groups = D:GetSearchIndex().groups }
+		elseif tabFail[t.key] then failed[#failed + 1] = t.label
+		else pending = true end
+	end
+	return out, pending, #failed > 0 and table.concat(failed, ", ") or nil
+end
+-- 전투가 끝나면: 전투 때문에 못 연 탭을 다시 연다
+function ns.RetryTabs()
+	for k, err in pairs(tabFail) do if err == L.IN_COMBAT then tabFail[k] = nil end end
+	if search and search.all then searchDirty = true end
+end
+-- 전체 검색 켜기/끄기 (저장). 검색 중이면 바로 다시 찾는다
+function ns.SetSearchAll(on)
+	db.searchAll = on and true or nil
+	frame.allButton:SetOn(on and true or false)
+	itemBox.hint:SetText(on and L.ITEM_SEARCH_ALL or L.ITEM_SEARCH)
+	if itemBox:GetText():match("%S") then ns.ItemSearch(itemBox:GetText()) end
+end
+
 function ns.ItemSearch(text)
 	if not frame then return end
 	local q = (text or ""):gsub("^%s+", ""):gsub("%s+$", ""):lower()
 	if q == "" then ns.EndItemSearch() return end
 	-- 이 탭 모듈을 아직 못 불러왔으면 찾지 않는다 (불러오기 실패 문구를 덮지 않게. 불러오면 FillData 가 다시 찾는다)
-	if not Data:IsLoaded() then return end
+	if not db.searchAll and not Data:IsLoaded() then return end
 	local prev = search
 	local same = prev and prev.q == q
 	if #q < 2 then -- 한 글자(영문)는 너무 많이 맞는다. 한글 한 글자는 3바이트라 통과
-		search = { q = q, results = {}, count = 0, waiting = 0, short = true, open = {} }
+		search = { q = q, results = {}, count = 0, waiting = 0, short = true, open = {}, all = db.searchAll }
 	else
-		local idx = Data:GetSearchIndex()
+		local tabs, pending, failed = ns.SearchTabs()
 		local out, count, wait, over = {}, 0, 0, false
-		for _, g in ipairs(idx.groups) do
+		for _, t in ipairs(tabs) do for _, g in ipairs(t.groups) do
 			-- 난이도가 여럿인 항목(진영, 방어구 종류)은 난이도마다 머리글을 따로: 누르면 그 아이템이 있는 난이도로 연다
 			local byDiff, order, setHit = {}, {}, {}
 			for _, e in ipairs(g.entries) do
@@ -989,14 +1029,16 @@ function ns.ItemSearch(text)
 			for _, df in ipairs(order) do
 				local text = g.text
 				if g.multi and df and g.diffName[df] then text = text.."  ·  "..g.diffName[df] end
-				out[#out + 1] = { header = true, text = text, go = { key = g.key, boss = g.boss, diff = df or nil } }
+				if db.searchAll then text = t.tab.label.."  "..L.ARROW.."  "..text end -- 어느 탭인지 앞에
+				out[#out + 1] = { header = true, text = text, go = { tab = t.tab.key, key = g.key, boss = g.boss, diff = df or nil } }
 				for _, e in ipairs(byDiff[df]) do out[#out + 1] = e end
 			end
-		end
+		end end
 		search = { q = q, results = out, count = count, waiting = wait, over = over,
+			all = db.searchAll, pending = pending, failed = failed,
 			open = same and prev.open or {} }
 	end
-	searchDirty = false
+	searchDirty = search.pending or false -- 안 연 탭이 남았으면 다음 갱신 때 이어서
 	RefreshAll(same)
 end
 
@@ -1019,6 +1061,10 @@ function ns.IsItemSearching() return search ~= nil end
 -- 검색 결과 머리글을 누르면 그 던전/보스로
 function ns.GoTo(go)
 	ns.CancelItemSearch()
+	if go.tab and go.tab ~= Data.tab.key then -- 전체 검색 결과: 그 탭으로 옮긴 뒤
+		ns.SelectTab(go.tab, function() ns.GoTo(go) end)
+		return
+	end
 	ns.SelectDungeon(go.key, go.boss, go.diff)
 	for i, d in ipairs(dungeonList.data) do
 		if d.key == go.key and not d.sub and not d.header then dungeonList:ScrollTo(i) break end
@@ -1032,7 +1078,7 @@ function ns.ItemPlace(row)
 	if row.isCell then line, data = row.row, itemGrid.data end
 	for i = line.dataIndex or 0, 1, -1 do
 		local go = data[i] and data[i].go
-		if go then return { tab = Data.tab.key, key = go.key, boss = go.boss, diff = go.diff } end
+		if go then return { tab = go.tab or Data.tab.key, key = go.key, boss = go.boss, diff = go.diff } end
 	end
 end
 
@@ -1615,8 +1661,21 @@ local function BuildFrame()
 		if self:GetText():match("^%s*$") then ns.EndItemSearch() else searchDelay = 0.3 end
 	end, function() ns.EndItemSearch() end)
 	itemBox:SetPoint("TOPRIGHT", -12, -32 - Y - S) -- 둘째 줄 오른쪽 끝
-	frame.crumb:SetPoint("RIGHT", itemBox, "LEFT", -12, 0)
 	frame.itemBox = itemBox
+	-- 전체 검색 켜기/끄기 (검색창 왼쪽)
+	local all = UI.Button(frame, 68, 22, L.SEARCH_ALL, 11)
+	all:SetPoint("RIGHT", itemBox, "LEFT", -6, 0)
+	all:SetScript("OnClick", function() ns.SetSearchAll(not db.searchAll) end)
+	all:HookScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+		GameTooltip:AddLine(L.SEARCH_ALL, 1, 1, 1)
+		GameTooltip:AddLine(L.SEARCH_ALL_TT, 0.8, 0.8, 0.8, true)
+		GameTooltip:Show()
+	end)
+	all:HookScript("OnLeave", function() GameTooltip:Hide() end)
+	frame.allButton = all
+	ns.SetSearchAll(db.searchAll)
+	frame.crumb:SetPoint("RIGHT", all, "LEFT", -12, 0)
 
 	-- 세 칸
 	local c1 = Column(frame, 12, COL1, L.DUNGEONS)
@@ -1676,6 +1735,7 @@ local function BuildFrame()
 	local dirty, filterDirty, filterTimer = false, false, 0
 	ev:SetScript("OnEvent", function(_, event, itemID, success)
 		if event == "PLAYER_REGEN_ENABLED" then
+			ns.RetryTabs()
 			Data:ForgetIncompleteIndex() -- 전투 중 못 읽은 표가 있던 검색 목록은 다시 모은다
 			if state.items and state.items.error and state.boss then ns.SelectBoss(state.boss) end
 			return
@@ -1721,7 +1781,7 @@ local function BuildFrame()
 		-- 이름이 새로 오면 0.5초마다 다시 찾기 (스크롤 위치는 그대로)
 		if search then
 			rerunTimer = rerunTimer + elapsed
-			if searchDirty and rerunTimer >= 0.5 then
+			if searchDirty and (rerunTimer >= 0.5 or search.pending) then
 				rerunTimer = 0
 				ns.ItemSearch(search.q)
 			end
@@ -1788,7 +1848,7 @@ end
 
 -- 즐겨찾기 탭 켜기/끄기: 세 칸 · 경계 · 검색창 대신 카드 화면
 local function ShowFavorites(on)
-	for _, p in ipairs({ frame.c1, frame.c2, frame.c3, frame.split1, frame.split2, searchBox, itemBox }) do
+	for _, p in ipairs({ frame.c1, frame.c2, frame.c3, frame.split1, frame.split2, searchBox, itemBox, frame.allButton }) do
 		if on then p:Hide() else p:Show() end
 	end
 	ns.Favorites.Show(on)

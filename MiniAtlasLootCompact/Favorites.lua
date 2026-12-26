@@ -16,6 +16,7 @@ local FAINT = 0.35
 
 local saved = {}  -- MiniAtlasLootCompactCharDB.favorites
 local ghosts = {} -- 즐겨찾기 탭에서 방금 해제한 것: 탭을 떠날 때까지 흐리게 남고, 다시 누르면 되살아난다
+local faint = {}  -- 여러 옵션 중 하나만 방금 뺀 것 [아이템] = { [열쇠]=true }: ghosts 처럼 흐리게 남는다
 local panel       -- 카드 화면 (Build)
 -- 이 탭의 필터: 던전 화면과 같은 칸 + 출처. 따로 고르고 캐릭터별로 저장한다
 -- MiniAtlasLootCompactCharDB.favFilter = { off = { [칸]=true }, src = { [출처]=true (꺼짐) }, open = 판 열림 }
@@ -35,7 +36,7 @@ function Fav.Init()
 	if type(MiniAtlasLootCompactCharDB) ~= "table" then MiniAtlasLootCompactCharDB = {} end
 	local db = MiniAtlasLootCompactCharDB
 	if type(db.favorites) ~= "table" then db.favorites = {} end
-	saved, ghosts = db.favorites, {}
+	saved, ghosts, faint = db.favorites, {}, {}
 	if type(db.favFilter) ~= "table" then db.favFilter = {} end
 	filter = Filter.Clean(db.favFilter)
 	if type(filter.src) ~= "table" then filter.src = {} end
@@ -46,6 +47,8 @@ function Fav.Init()
 		if type(id) ~= "number" or type(f) ~= "table" or type(f.tab) ~= "string"
 			or type(f.key) ~= "string" or type(f.place) ~= "string" then
 			saved[id] = nil
+		else
+			f.opts = ns.RandomPick.Clean(f.opts, id)
 		end
 	end
 end
@@ -53,8 +56,52 @@ end
 function Fav.Has(itemID) return itemID ~= nil and saved[itemID] ~= nil end
 function Fav.Count()
 	local n = 0
-	for _ in pairs(saved) do n = n + 1 end
+	for _, f in pairs(saved) do -- 고른 옵션마다 한 줄
+		if f.opts then for _ in pairs(f.opts) do n = n + 1 end else n = n + 1 end
+	end
 	return n
+end
+
+-- 고른 무작위 옵션 { [열쇠]=true }, 없으면 nil = 아무 옵션이나 (고르는 판은 맨 아래 RandomPick)
+function Fav.Options(itemID) return saved[itemID] and saved[itemID].opts end
+function Fav.SetOption(itemID, key, on)
+	local f = saved[itemID]
+	if not f then return end
+	f.opts = f.opts or {}
+	f.opts[key] = on and true or nil
+	if faint[itemID] then faint[itemID][key] = nil end
+	if not next(f.opts) then f.opts = nil end
+	Fav.Refresh()
+end
+function Fav.ClearOptions(itemID)
+	if saved[itemID] then saved[itemID].opts = nil end
+	faint[itemID] = nil
+	Fav.Refresh()
+end
+-- 즐겨찾기 탭의 옵션 줄 하나를 빼거나 되살린다. 마지막 하나를 빼면 아이템도 빠진다
+function Fav.ToggleOption(itemID, key)
+	local f = saved[itemID]
+	local function mark(k, on)
+		faint[itemID] = faint[itemID] or {}
+		faint[itemID][k] = on
+	end
+	if f and f.opts and f.opts[key] then
+		local n = 0
+		for _ in pairs(f.opts) do n = n + 1 end
+		if n == 1 then Fav.Toggle(itemID) return end
+		f.opts[key] = nil
+		mark(key, true)
+	elseif f then
+		f.opts = f.opts or {}
+		f.opts[key] = true
+		mark(key, nil)
+	elseif ghosts[itemID] then
+		local old = ghosts[itemID].opts or {}
+		Fav.Toggle(itemID)
+		saved[itemID].opts = { [key] = true }
+		for k in pairs(old) do mark(k, true) end
+		mark(key, nil)
+	end
 end
 
 -- 저장한 보스를 지금 목록에서 찾기: 번호와 영어 이름이 둘 다 맞으면 그 줄 → npcID → 영어 이름 (원본 업데이트로 번호가 밀려도)
@@ -81,7 +128,7 @@ local function setBoss(f, list, b)
 end
 
 -- 같은 던전의 보스 둘 이상이 주는 아이템인가. 보스가 있는 탭에서만, 일반몹 · 덧붙인 줄은 세지 않는다
-local function manyBosses(key, bosses, itemID)
+local function manyBosses(Data, key, bosses, itemID)
 	if not Data.tab.numbered then return nil end
 	local function drops(b)
 		local diffs = Data:GetDifficulties(key, b.index)
@@ -112,7 +159,7 @@ local function cardOf(id, f)
 	return n and n > 1 and COMMON or f.tab..":"..f.key
 end
 
--- 등록/해제. place = { tab=, key=, boss=, diff= } (지금 탭의 칸), 등록했으면 true
+-- 등록/해제. place = { tab=, key=, boss=, diff= } (전체 검색이면 다른 탭의 칸일 수 있다), 등록했으면 true
 function Fav.Toggle(itemID, place, rate)
 	if saved[itemID] then
 		if panel and panel.active then ghosts[itemID] = saved[itemID] end
@@ -125,10 +172,11 @@ function Fav.Toggle(itemID, place, rate)
 	end
 	if not (place and place.key and place.boss) then return nil end
 	local f = { tab = place.tab, key = place.key, place = place.key, boss = place.boss, diff = place.diff, rate = rate }
-	setPlace(f, Data:BuildContentList())
-	local bosses = Data:BuildBossList(place.key)
+	local D = Data.For(place.tab)
+	setPlace(f, D:BuildContentList())
+	local bosses = D:BuildBossList(place.key)
 	for _, b in ipairs(bosses) do if not b.header and b.index == place.boss then setBoss(f, bosses, b) break end end
-	f.many = manyBosses(place.key, bosses, itemID)
+	f.many = manyBosses(D, place.key, bosses, itemID)
 	saved[itemID] = f
 	closed[cardOf(itemID, f)] = nil -- 접어 둔 카드에 새로 넣으면 펼친다 (안 들어간 것처럼 보이지 않게)
 	return true
@@ -157,8 +205,9 @@ end
 function Fav.Click(row, d)
 	local id = itemOf(d)
 	if not id then say(L.FAV_NO_ITEM) return end
-	Fav.Toggle(id, ns.ItemPlace(row), not d.spellID and d.dropRate or nil)
+	local added = Fav.Toggle(id, ns.ItemPlace(row), not d.spellID and d.dropRate or nil)
 	ns.RefreshItems()
+	if added then ns.RandomPick.Open(row, id) end -- 무작위 옵션 아이템만 열린다
 end
 
 -- 아이콘 보기: 아이콘 모서리의 별 (표시만)
@@ -257,7 +306,7 @@ function Fav.Cards()
 	local tabOrder = {}
 	for i, t in ipairs(Data.TABS) do tabOrder[t.key] = i end
 	local cards, byKey = {}, {}
-	local function add(id, f, ghost)
+	local function add(id, f, ghost, opt, order)
 		if not pass(id, f) then
 			if not ghost then hidden = hidden + 1 end
 			return
@@ -274,7 +323,7 @@ function Fav.Cards()
 			cards[#cards + 1] = c
 		end
 		local name = GetItemInfo(id)
-		local x = { itemID = id, f = f, ghost = ghost, name = name or "", order = num(f.bossOrder, 9999), boss = f.bossName or "" }
+		local x = { itemID = id, f = f, ghost = ghost, name = name or "", opt = opt, optOrder = order or 0, order = num(f.bossOrder, 9999), boss = f.bossName or "" }
 		if zones then
 			x.common = true
 			if c.common then x.order, x.boss = tier, places else x.order, x.boss = 10001, L.DUNGEON_RECIPES end
@@ -283,8 +332,20 @@ function Fav.Cards()
 		end
 		c.items[#c.items + 1] = x
 	end
-	for id, f in pairs(saved) do add(id, f) end
-	for id, f in pairs(ghosts) do add(id, f, true) end
+	-- 고른 무작위 옵션마다 한 줄 (방금 뺀 옵션은 흐리게). 고른 것이 없으면 아이템 한 줄
+	local function addAll(id, f, ghost)
+		local off, any = faint[id] or {}, false
+		for i, k in ipairs(ns.RandomPick.ALL) do
+			local on = f.opts and f.opts[k]
+			if on or off[k] then
+				any = any or on
+				add(id, f, ghost or not on, k, i)
+			end
+		end
+		if not any then add(id, f, ghost) end
+	end
+	for id, f in pairs(saved) do addAll(id, f) end
+	for id, f in pairs(ghosts) do addAll(id, f, true) end
 	table.sort(cards, function(a, b)
 		if a.tabOrder ~= b.tabOrder then return a.tabOrder < b.tabOrder end
 		if a.order ~= b.order then return a.order < b.order end
@@ -296,7 +357,8 @@ function Fav.Cards()
 			if a.order ~= b.order then return a.order < b.order end
 			if a.boss ~= b.boss then return a.boss < b.boss end
 			if a.name ~= b.name then return a.name < b.name end
-			return a.itemID < b.itemID
+			if a.itemID ~= b.itemID then return a.itemID < b.itemID end
+			return a.optOrder < b.optOrder
 		end)
 		c.lines, c.height, c.closed = {}, HEAD_H + FOOT_H, closed[c.id] == true
 		local last
@@ -369,17 +431,24 @@ local function buildRow(parent)
 	row.OnEnterExtra = function(self)
 		if not self.fav then return end
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		GameTooltip:SetItemByID(self.fav.itemID)
+		ns.RandomPick.Tooltip(self.fav.itemID, self.fav.opt)
 		GameTooltip:AddLine(" ")
 		GameTooltip:AddLine(L.HELP_ITEM)
 		GameTooltip:AddLine(L.HELP_FAV)
+		if Data.RANDOM_ITEMS[self.fav.itemID] then
+			if not self.fav.ghost then GameTooltip:AddLine(L.RANDOM_HELP) end
+		end
 		GameTooltip:Show()
 	end
 	row:SetScript("OnClick", function(self, button)
 		local x = self.fav
-		if not x or button == "RightButton" then return end
+		if not x then return end
+		if button == "RightButton" then -- 무작위 옵션 바꾸기 (그 밖의 아이템은 아무 일 없음)
+			ns.RandomPick.Open(self, x.itemID)
+			return
+		end
 		if IsAltKeyDown and IsAltKeyDown() then
-			Fav.Toggle(x.itemID)
+			if x.opt then Fav.ToggleOption(x.itemID, x.opt) else Fav.Toggle(x.itemID) end
 			Fav.Refresh()
 		elseif (IsShiftKeyDown and IsShiftKeyDown()) or (IsControlKeyDown and IsControlKeyDown()) then
 			local _, link = GetItemInfo(x.itemID)
@@ -426,6 +495,12 @@ local function fillRow(row, x)
 	-- 아랫줄은 던전 화면과 같은 "부위 · 종류  드랍". piece: 토큰의 [+] 표시 없이 이름만. 여러 보스 · 공용이면 드랍률 없이
 	row.data = { itemID = x.itemID, piece = true, dropRate = not x.common and x.f.rate or nil }
 	ns.FillItem(row, row.data)
+	local name = x.opt and GetItemInfo(x.itemID)
+	if name then -- 옵션 줄: 게임처럼 붙인 이름, 아랫줄 앞에 그 옵션의 능력치 (목록 보기는 자리가 좁아 능력치만)
+		row.name:SetText(ns.RandomPick.ItemName(name, x.opt))
+		local stats = "|cff1eff00"..ns.RandomPick.Stats(x.itemID, x.opt).."|r"
+		row.sub:SetText(listView() and stats or stats.."  "..(row.sub:GetText() or ""))
+	end
 	row:SetAlpha(x.ghost and 0.4 or 1)
 end
 
@@ -555,7 +630,7 @@ function Fav.Build(frame, top)
 	panel:SetScript("OnMouseWheel", function(_, delta) Fav.ScrollBy(-delta * ROW_ICON * 2) end)
 	scroll:SetScript("OnSizeChanged", function() Fav.ScrollBy(0) end)
 	-- 창을 닫으면 흐린 줄은 사라진다
-	panel:SetScript("OnHide", function() ghosts = {} end)
+	panel:SetScript("OnHide", function() ghosts, faint = {}, {} end)
 	panel:SetScript("OnShow", function() Fav.Refresh() end)
 	panel:Hide()
 	Fav.ToggleFilter(filter.open == true)
@@ -680,7 +755,8 @@ end
 
 function Fav.Show(on)
 	if not panel then return end
-	ghosts = {}
+	ns.RandomPick.Close()
+	ghosts, faint = {}, {}
 	panel.active = on and true or false
 	if on then
 		panel:Show()
@@ -688,4 +764,238 @@ function Fav.Show(on)
 	else
 		panel:Hide()
 	end
+end
+
+-- ---------------------------------------------------------------------------
+-- 무작위 옵션 고르기: 무작위 접미사("원숭이의" 등)가 붙는 장비를 즐겨찾기에 넣으면 뜨는 작은 선택판.
+-- 등록은 이미 끝난 상태라 고르지 않아도 된다. 누르면 바로 저장되고 여러 개 고를 수 있다. 바깥을 누르면 닫힌다.
+-- 저장: MiniAtlasLootCompactCharDB.favorites[아이템].opts = { [열쇠]=true }, 최근에 고른 것 MiniAtlasLootCompactCharDB.recentOpts
+-- 그 아이템에 실제로 붙는 옵션만 보여 준다 (Data.RandomOptions)
+-- 따로 파일로 두지 않는다: 게임을 켜 둔 채 업데이트하고 /reload 만 하면 새 파일은 안 불러와져 즐겨찾기까지 멈춘다
+-- ---------------------------------------------------------------------------
+do
+local Pick = {}
+ns.RandomPick = Pick
+
+-- 화면 순서. 이름과 능력치 글자는 Labels.lua 의 RANDOM_OPTS
+Pick.MAIN = { "monkey", "tiger", "bear", "eagle", "falcon", "gorilla", "owl", "whale", "wolf", "boar" }
+Pick.MORE = {
+	"agility", "strength", "stamina", "intellect", "spirit", "power", "magic", "healing", "defense",
+	"bandit", "beast", "champion", "knight", "defender", "sorcerer", "elder", "channeler", "physician", "hierophant", "prophet",
+	"arcaneWrath", "fieryWrath", "frozenWrath", "naturesWrath", "shadowWrath", "holyWrath",
+	"arcaneProt", "fireProt", "frostProt", "natureProt", "shadowProt",
+	"arcaneRes", "fireRes", "frostRes", "natureRes", "shadowRes", "regeneration", "concentration", "eluding",
+}
+local ALL, IS_MORE = {}, {}
+for _, k in ipairs(Pick.MAIN) do ALL[#ALL + 1] = k end
+for _, k in ipairs(Pick.MORE) do ALL[#ALL + 1] = k IS_MORE[k] = true end
+Pick.ALL = ALL
+
+local COLS, BW, BH, GAP, PAD = 3, 156, 22, 4, 10
+local RECENT = 3
+local panel, itemID
+
+local function charDB() return MiniAtlasLootCompactCharDB end
+
+-- 저장값 정리: 그 아이템에 붙는 열쇠만 남기고, 비면 nil
+function Pick.Clean(opts, id)
+	if type(opts) ~= "table" then return nil end
+	local out
+	local can = ns.Data.RandomOptions(id)
+	for _, k in ipairs(ALL) do
+		if opts[k] == true and can[k] then out = out or {} out[k] = true end
+	end
+	return out
+end
+
+-- 게임처럼 붙인 이름: "곰의 검은가죽 건틀릿", "Slaghide Gauntlets of the Bear"
+function Pick.ItemName(name, key)
+	local o = L.RANDOM_OPTS[key][1]
+	return ns.KO and o.." "..name or name.." "..o
+end
+
+-- 그 옵션이 붙은 아이템 링크 (게임이 이름과 능력치를 계산한다)
+function Pick.Link(id, key)
+	local bonus = key and ns.Data.RandomOptions(id)[key]
+	return bonus and format("item:%d::::::::::::1:%d", id, bonus)
+end
+function Pick.Tooltip(id, key)
+	local link = Pick.Link(id, key)
+	if not (link and pcall(GameTooltip.SetHyperlink, GameTooltip, link)) then GameTooltip:SetItemByID(id) end
+end
+
+-- "힘 +17 · 체력 +17": 옵션이 붙은 것과 기본 아이템의 능력치 차이. 게임이 아직 모르면 수치 없이 "힘 · 체력"
+local statCache = {}
+function Pick.Stats(id, key)
+	local link = Pick.Link(id, key)
+	if link and statCache[link] then return statCache[link] end
+	local get = (C_Item and C_Item.GetItemStats) or _G.GetItemStats
+	if link and get then
+		local ok, with = pcall(get, link)
+		local ok2, base = pcall(get, "item:"..id)
+		if ok and ok2 and type(with) == "table" and type(base) == "table" then
+			local list = {}
+			for k, v in pairs(with) do
+				local plus = type(v) == "number" and v - (type(base[k]) == "number" and base[k] or 0) or 0
+				if plus > 0 and type(_G[k]) == "string" then list[#list + 1] = { _G[k], floor(plus + 0.5) } end
+			end
+			table.sort(list, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
+			for i, s in ipairs(list) do list[i] = s[1].." +"..s[2] end
+			if #list > 0 then
+				statCache[link] = table.concat(list, " · ")
+				return statCache[link]
+			end
+		end
+	end
+	return L.RANDOM_OPTS[key][2]
+end
+
+local function recent(all) -- 지금 아이템에 붙는 것만. all = 저장용으로 전부
+	local out, seen = {}, {}
+	local list = charDB().recentOpts
+	local can = ns.Data.RandomOptions(itemID)
+	for _, k in ipairs(type(list) == "table" and list or {}) do
+		if L.RANDOM_OPTS[k] and (all or can[k]) and not seen[k] and #out < RECENT then seen[k] = true out[#out + 1] = k end
+	end
+	return out
+end
+local function remember(key)
+	local out = { key }
+	for _, k in ipairs(recent(true)) do if k ~= key and #out < RECENT then out[#out + 1] = k end end
+	charDB().recentOpts = out
+end
+
+local function update()
+	local opts = ns.Favorites.Options(itemID)
+	for _, b in ipairs(panel.buttons) do b:SetOn(opts ~= nil and opts[b.optKey] == true) end
+	panel.any:SetOn(opts == nil)
+end
+local function choose(key)
+	local opts = ns.Favorites.Options(itemID)
+	local on = not (opts and opts[key])
+	if on then remember(key) end
+	ns.Favorites.SetOption(itemID, key, on)
+	update()
+end
+
+local function optButton(key, text)
+	local b = UI.Button(panel, BW, BH, text, 11)
+	b.optKey = key
+	b:SetScript("OnClick", function(self) choose(self.optKey) end)
+	b:HookScript("OnEnter", function(self) -- 고르기 전에 실제 능력치를
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		Pick.Tooltip(itemID, self.optKey)
+		GameTooltip:Show()
+	end)
+	b:HookScript("OnLeave", function() GameTooltip:Hide() end)
+	panel.buttons[#panel.buttons + 1] = b
+	return b
+end
+
+local function build()
+	panel = UI.Panel(MiniAtlasLootCompactFrame, { 0.05, 0.05, 0.07, 0.98 })
+	panel:SetFrameStrata("DIALOG")
+	panel:SetClampedToScreen(true)
+	panel:EnableMouse(true)
+	panel:Hide()
+	panel.buttons, panel.opt, panel.recents = {}, {}, {}
+	ns.RandomPick.panel = panel
+	panel.title = UI.Text(panel, 12, C.gold)
+	panel.title:SetPoint("TOPLEFT", PAD, -8)
+	panel.title:SetPoint("RIGHT", panel, "RIGHT", -PAD - 24, 0)
+	panel.close = UI.Button(panel, 22, 18, "×", 12)
+	panel.close:SetPoint("TOPRIGHT", -6, -4)
+	panel.close:SetScript("OnClick", Pick.Close)
+	panel.recentText = UI.Text(panel, 11, C.sub)
+	panel.recentText:SetText(L.RANDOM_RECENT)
+	for i = 1, RECENT do panel.recents[i] = optButton(nil, "") end
+	for _, k in ipairs(ALL) do
+		local o = L.RANDOM_OPTS[k]
+		panel.opt[k] = optButton(k, o[1].." |cff666666|||r |cff999999"..o[2].."|r") -- "||" = 화면의 "|" 한 글자
+	end
+	panel.any = UI.Button(panel, BW, BH, L.RANDOM_ANY, 11)
+	panel.any:SetScript("OnClick", function() ns.Favorites.ClearOptions(itemID) update() end)
+	panel.more = UI.Button(panel, BW, BH, L.RANDOM_MORE, 11)
+	panel.more:SetScript("OnClick", function() Pick.Layout(not panel.expanded) end)
+	-- 바깥을 누르면 닫는다. 누른 것은 그대로 전달되므로 다른 아이템을 바로 Alt+클릭할 수 있다
+	panel:SetScript("OnEvent", function(self) if not self:IsMouseOver() then self:Hide() end end)
+	panel:SetScript("OnShow", function(self) pcall(self.RegisterEvent, self, "GLOBAL_MOUSE_DOWN") end)
+	panel:SetScript("OnHide", function(self) -- 창을 닫을 때도: 다시 열면 떠 있지 않게
+		pcall(self.UnregisterEvent, self, "GLOBAL_MOUSE_DOWN")
+		self:Hide()
+	end)
+end
+
+-- 버튼 자리. expanded = "더 보기" 를 펼침
+function Pick.Layout(expanded)
+	panel.expanded = expanded and true or false
+	local h = panel.any:GetHeight()
+	if type(h) ~= "number" or h < BH or h > 40 then h = BH end -- 게임 버튼 템플릿은 조금 더 높을 수 있다
+	local y = 28
+	local function put(b, i)
+		b:ClearAllPoints()
+		b:SetPoint("TOPLEFT", PAD + ((i - 1) % COLS) * (BW + GAP), -(y + math.floor((i - 1) / COLS) * (h + GAP)))
+		b:Show()
+	end
+	local function skip(n) y = y + math.ceil(n / COLS) * (h + GAP) end
+	local used = panel.recentKeys
+	panel.recentText:SetShown(#used > 0)
+	if #used > 0 then
+		panel.recentText:ClearAllPoints()
+		panel.recentText:SetPoint("TOPLEFT", PAD, -y)
+		y = y + 16
+	end
+	for i, b in ipairs(panel.recents) do
+		b.optKey = used[i]
+		if used[i] then b.text:SetText(L.RANDOM_OPTS[used[i]][1]) put(b, i) else b:Hide() end
+	end
+	if #used > 0 then skip(#used) y = y + 6 end
+	-- 이 아이템에 붙는 것만. 자주 쓰는 쪽에 하나도 없으면(저항만 붙는 아이템) 처음부터 다 보여 준다
+	local can = ns.Data.RandomOptions(itemID)
+	local function group(keys, show)
+		local n = 0
+		for _, k in ipairs(keys) do
+			if can[k] and show then n = n + 1 put(panel.opt[k], n) else panel.opt[k]:Hide() end
+		end
+		skip(n)
+		return n
+	end
+	local alone = group(Pick.MAIN, true) == 0
+	group(Pick.MORE, expanded or alone)
+	y = y + 4
+	put(panel.any, 1)
+	if alone then panel.more:Hide() else put(panel.more, COLS) end
+	panel.more.text:SetText(expanded and L.RANDOM_LESS or L.RANDOM_MORE)
+	skip(1)
+	panel:SetSize(PAD * 2 + COLS * BW + (COLS - 1) * GAP, y + PAD - GAP)
+end
+
+function Pick.Close() if panel then panel:Hide() end end
+
+-- row 옆에 연다. 즐겨찾기에 있는 무작위 옵션 아이템만
+function Pick.Open(row, id)
+	if not (ns.Data.RANDOM_ITEMS[id] and ns.Favorites.Has(id)) then return end
+	if not panel then build() end
+	itemID = id
+	local name = ((C_Item and C_Item.GetItemInfo) or GetItemInfo)(id)
+	panel.title:SetText((name or "").."  |cff999999"..L.RANDOM_PICK.."|r")
+	panel.recentKeys = recent()
+	local opts = ns.Favorites.Options(id)
+	local more = false
+	for k in pairs(opts or {}) do if IS_MORE[k] then more = true end end
+	Pick.Layout(more) -- 접힌 쪽에 고른 것이 있으면 펼쳐서
+	update()
+	GameTooltip:Hide()
+	-- 줄 아래에 (자리가 없으면 위에). 줄은 스크롤하면 다른 아이템이 되므로 연 자리에 고정한다
+	panel:ClearAllPoints()
+	local bottom = row:GetBottom()
+	if type(bottom) == "number" and bottom < panel:GetHeight() + 10 then panel:SetPoint("BOTTOMLEFT", row, "TOPLEFT", 24, 2)
+	else panel:SetPoint("TOPLEFT", row, "BOTTOMLEFT", 24, -2) end
+	panel:Show()
+	local left, top = panel:GetLeft(), panel:GetTop()
+	if type(left) == "number" and type(top) == "number" then
+		panel:ClearAllPoints()
+		panel:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+	end
+end
 end

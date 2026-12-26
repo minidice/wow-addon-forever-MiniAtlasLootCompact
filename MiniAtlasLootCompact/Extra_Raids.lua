@@ -15,6 +15,7 @@
 --
 --   2026-12-25 원본 13262: 지하굴 움브리노스 12개 · 소냐 2개를 추정으로 더했다 (ForeverDungeonJournal 3.0.15, NeedRoll, DungeonQuestAtlas,
 --   wowtbc.gg 표. 직접 본 드랍 기록이 없거나 애드온끼리 달라서 아이템마다 "추정" 이라고 적는다. 278915 는 NeedRoll 이 보스 모름으로 둠).
+--   같은 날 원본 13328 이 그중 다섯(278685 278915 278922 278613 278925)을 움브리노스에 올려 9개가 남았다.
 --
 -- 지울 때: 이 파일, toc 한 줄, tests/test.py 의 파일 목록, tests/test21.py, Data.lua 의 CONTENT_KR 줄, Labels.lua 의 TEMP_ 두 줄
 local _, ns = ...

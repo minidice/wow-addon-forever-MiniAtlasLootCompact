@@ -2,6 +2,22 @@
 
 새 버전은 이 파일 맨 위에 덧붙입니다. (한글 / English)
 
+## 1.2.15 (2026-12-26)
+
+- **전체 검색**: 아이템 검색창 왼쪽의 `전체 검색` 을 켜면 던전 · 공격대, 전문기술, 평판, PvP, 수집품에서 한 번에 찾습니다. 결과 머리글 앞에 탭 이름이 나오고, 누르면 그 탭의 그 목록으로 갑니다. 켜고 끈 상태는 저장됩니다
+  - 처음 찾을 때는 아이템 이름을 받느라 결과가 조금씩 늘어납니다
+  - 꺼 둔 채로 찾는 아이템이 없으면 `전체 검색` 을 켜 보라고 알려 줍니다
+- **무작위 옵션 표시**: `원숭이의` 처럼 무작위 접미사가 붙는 장비는 이름 뒤에 `(무작위 옵션)` 이 나옵니다 (던전 화면, 검색, 즐겨찾기). 채팅 링크에는 붙지 않습니다
+- **원하는 옵션 고르기**: 무작위 옵션 장비를 Alt+클릭으로 즐겨찾기에 넣으면 `원숭이의`(민첩 · 체력) 같은 옵션을 고르는 판이 뜹니다. 그 장비에 실제로 붙는 옵션만 나오고, 여러 개 고르면 `곰의 …`, `늑대의 …` 처럼 한 줄씩 실제 능력치와 함께 나옵니다. 안 골라도 됩니다. 나중에는 `즐겨찾기` 탭에서 오른쪽 클릭으로 바꿉니다
+
+## 1.2.15 (2026-12-26)
+
+- **Search all tabs**: turn on `All tabs` left of the item search box to search Dungeons and Raids, Crafting, Factions, PvP and Collections at once. Each result header starts with its tab; click it to go to that list. The setting is saved
+  - The first search fills in gradually while item names load
+  - When it is off and nothing matches, the search points you to `All tabs`
+- **Random stats mark**: gear that drops with a random suffix ("of the Monkey") shows `(Random stats)` after its name in the loot lists, the search and Favorites. Chat links stay unchanged
+- **Pick the stats you want**: Alt+click such an item to favorite it and a small panel lets you pick suffixes like "of the Monkey" (Agi · Sta). Only suffixes the item can roll are listed, and each pick gets its own line with its real stats. Picking none is fine; right-click the item in Favorites to change them later
+
 ## 1.2.14 (2026-12-25)
 
 - **즐겨찾기**: 아이템을 Alt+클릭하면 새 `즐겨찾기` 탭에 던전별 카드로 모입니다. 목록 보기에서는 줄 끝의 별을 눌러도 됩니다
