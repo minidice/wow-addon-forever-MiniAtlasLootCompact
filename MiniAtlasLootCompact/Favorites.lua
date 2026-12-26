@@ -18,6 +18,12 @@ local saved = {}  -- MiniAtlasLootCompactCharDB.favorites
 local ghosts = {} -- 즐겨찾기 탭에서 방금 해제한 것: 탭을 떠날 때까지 흐리게 남고, 다시 누르면 되살아난다
 local faint = {}  -- 여러 옵션 중 하나만 방금 뺀 것 [아이템] = { [열쇠]=true }: ghosts 처럼 흐리게 남는다
 local panel       -- 카드 화면 (Build)
+-- 다른 내 캐릭터: 캐릭터별 저장값은 그 캐릭터로만 읽을 수 있어서 계정 공용에도 같이 둔다.
+-- MiniAtlasLootCompactDB.favChars["이름-서버"] = { name=, realm=, class=, favorites= }. 내 것은 saved 와 같은 표라 늘 같다
+local chars = {}
+local me          -- 내 열쇠
+local view        -- 보고 있는 캐릭터: nil = 나, 열쇠 = 그 캐릭터 (보기만), ALL_CHARS = 모두. 탭을 열 때마다 나부터
+local ALL_CHARS = "*"
 -- 이 탭의 필터: 던전 화면과 같은 칸 + 출처. 따로 고르고 캐릭터별로 저장한다
 -- MiniAtlasLootCompactCharDB.favFilter = { off = { [칸]=true }, src = { [출처]=true (꺼짐) }, open = 판 열림 }
 local filter = { off = {}, src = {} }
@@ -43,20 +49,47 @@ function Fav.Init()
 	for k in pairs(filter.src) do if not IS_SOURCE[k] then filter.src[k] = nil end end
 	if type(db.favClosed) ~= "table" then db.favClosed = {} end
 	closed = db.favClosed
-	for id, f in pairs(saved) do -- 깨진 저장값은 버린다
+	Fav.CleanList(saved)
+	Fav.InitChars()
+end
+function Fav.CleanList(list) -- 깨진 저장값은 버린다
+	for id, f in pairs(list) do
 		if type(id) ~= "number" or type(f) ~= "table" or type(f.tab) ~= "string"
 			or type(f.key) ~= "string" or type(f.place) ~= "string" then
-			saved[id] = nil
+			list[id] = nil
 		else
 			f.opts = ns.RandomPick.Clean(f.opts, id)
 		end
 	end
 end
 
+-- 내 즐겨찾기를 계정 공용에 올리고, 다른 캐릭터의 저장값을 읽는다
+function Fav.InitChars()
+	view, me, chars = nil, nil, {}
+	local db = MiniAtlasLootCompactDB
+	if type(db) ~= "table" then return end
+	if type(db.favChars) ~= "table" then db.favChars = {} end
+	chars = db.favChars
+	for k, c in pairs(chars) do
+		if type(k) ~= "string" or type(c) ~= "table" or type(c.name) ~= "string" or type(c.favorites) ~= "table" then
+			chars[k] = nil
+		else
+			Fav.CleanList(c.favorites)
+		end
+	end
+	local name, realm = UnitName and UnitName("player"), GetRealmName and GetRealmName() or ""
+	if type(name) ~= "string" or name == "" or name == _G.UNKNOWNOBJECT then return end
+	me = name.."-"..realm
+	chars[me] = { name = name, realm = realm, class = UnitClass and select(2, UnitClass("player")) or nil, favorites = saved }
+end
+
 function Fav.Has(itemID) return itemID ~= nil and saved[itemID] ~= nil end
 function Fav.Count()
+	return Fav.CountOf(saved)
+end
+function Fav.CountOf(list)
 	local n = 0
-	for _, f in pairs(saved) do -- 고른 옵션마다 한 줄
+	for _, f in pairs(list) do -- 고른 옵션마다 한 줄
 		if f.opts then for _ in pairs(f.opts) do n = n + 1 end else n = n + 1 end
 	end
 	return n
@@ -102,6 +135,23 @@ function Fav.ToggleOption(itemID, key)
 		for k in pairs(old) do mark(k, true) end
 		mark(key, nil)
 	end
+end
+
+-- 다른 캐릭터의 줄을 내 즐겨찾기로 (고른 옵션이 있으면 그 옵션만 더한다). 이미 있으면 false
+function Fav.HaveRow(itemID, opt)
+	local f = saved[itemID]
+	return f ~= nil and (opt == nil or f.opts ~= nil and f.opts[opt] == true)
+end
+function Fav.Copy(itemID, from, opt)
+	if Fav.HaveRow(itemID, opt) then return false end
+	local f = saved[itemID]
+	if not f then
+		f = {}
+		for k, v in pairs(from) do if k ~= "opts" then f[k] = v end end
+		saved[itemID] = f
+	end
+	if opt then f.opts = f.opts or {} f.opts[opt] = true end
+	return true
 end
 
 -- 저장한 보스를 지금 목록에서 찾기: 번호와 영어 이름이 둘 다 맞으면 그 줄 → npcID → 영어 이름 (원본 업데이트로 번호가 밀려도)
@@ -268,6 +318,7 @@ end
 -- ---------------------------------------------------------------------------
 local PAD, GAP, CARD_MIN = 12, 8, 320
 local GUTTER = 10 -- 스크롤바 자리
+local INNER = 0    -- 게임 창 모양: 화면 전체가 움푹한 칸이라 카드를 안쪽으로 띄운다 (Build)
 local HEAD_H, BOSS_H, FOOT_H = 26, 20, 6
 local ROW_ICON, ROW_LIST = 34, 18 -- 아이템 한 줄 높이: 아이콘 보기 (두 줄 글자) / 목록 보기 (한 줄)
 -- 보기는 던전 화면과 따로 기억한다 (MiniAtlasLootCompactDB.favView = "icon" | "list")
@@ -306,7 +357,8 @@ function Fav.Cards()
 	local tabOrder = {}
 	for i, t in ipairs(Data.TABS) do tabOrder[t.key] = i end
 	local cards, byKey = {}, {}
-	local function add(id, f, ghost, opt, order)
+	local rows = {} -- 모든 캐릭터: 같은 줄은 하나로 모으고 owners 에 캐릭터를 더한다
+	local function add(id, f, ghost, opt, order, who)
 		if not pass(id, f) then
 			if not ghost then hidden = hidden + 1 end
 			return
@@ -330,22 +382,43 @@ function Fav.Cards()
 		elseif f.many then
 			x.common, x.order, x.boss = true, 10000, L.FAV_MANY
 		end
+		x.mine = view == nil or who == me
+		if view == ALL_CHARS then
+			local rk = k.."|"..id.."|"..(opt or "").."|"..x.order.."|"..x.boss
+			local same = rows[rk]
+			if not same then rows[rk], x.owners = x, {} same = x else
+				same.mine = same.mine or x.mine
+				same.ghost = same.ghost and ghost
+			end
+			if not ghost then same.owners[#same.owners + 1] = who end
+			if same ~= x then return end
+		end
+		if view then x.have = Fav.HaveRow(id, opt) end
 		c.items[#c.items + 1] = x
 	end
 	-- 고른 무작위 옵션마다 한 줄 (방금 뺀 옵션은 흐리게). 고른 것이 없으면 아이템 한 줄
-	local function addAll(id, f, ghost)
-		local off, any = faint[id] or {}, false
+	local function addAll(id, f, ghost, who)
+		local off, any = who == me and faint[id] or {}, false
 		for i, k in ipairs(ns.RandomPick.ALL) do
 			local on = f.opts and f.opts[k]
 			if on or off[k] then
 				any = any or on
-				add(id, f, ghost or not on, k, i)
+				add(id, f, ghost or not on, k, i, who)
 			end
 		end
-		if not any then add(id, f, ghost) end
+		if not any then add(id, f, ghost, nil, nil, who) end
 	end
-	for id, f in pairs(saved) do addAll(id, f) end
-	for id, f in pairs(ghosts) do addAll(id, f, true) end
+	if view == nil or view == ALL_CHARS then -- 내 것이 먼저
+		for id, f in pairs(saved) do addAll(id, f, nil, me) end
+		for id, f in pairs(ghosts) do addAll(id, f, true, me) end
+	end
+	if view then
+		for _, k in ipairs(Fav.Chars()) do
+			if k ~= me and (view == k or view == ALL_CHARS) then
+				for id, f in pairs(chars[k].favorites) do addAll(id, f, nil, k) end
+			end
+		end
+	end
 	table.sort(cards, function(a, b)
 		if a.tabOrder ~= b.tabOrder then return a.tabOrder < b.tabOrder end
 		if a.order ~= b.order then return a.order < b.order end
@@ -379,7 +452,7 @@ function Fav.Cards()
 end
 
 -- 창 너비 → 열 수 (2 ~ 4, 카드 하나 320 이상)
-function Fav.Columns(w) return max(2, min(4, floor((w - PAD * 2 - GUTTER + GAP) / (CARD_MIN + GAP)))) end
+function Fav.Columns(w) return max(2, min(4, floor((w - PAD * 2 - GUTTER - INNER * 2 + GAP) / (CARD_MIN + GAP)))) end
 
 -- 카드 자리: 순서대로 지금 가장 짧은 열에. { {col=, y=, h=}, ... }, 전체 높이
 function Fav.Arrange(cards, n)
@@ -428,14 +501,25 @@ local function buildRow(parent)
 	row.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 	row.name = UI.Text(row, 12, C.text)
 	row.sub = UI.Text(row, 10, C.sub)
+	row.owner = UI.Text(row, 10, C.sub, "RIGHT") -- 모든 캐릭터: 누구 것인지
+	row.have = row:CreateTexture(nil, "OVERLAY", nil, 7) -- 다른 캐릭터를 볼 때: 내 즐겨찾기에도 있음
+	row.have:SetTexture(STAR)
+	row.have:SetSize(12, 12)
+	row.have:SetPoint("TOPLEFT", row.icon, "TOPLEFT", -3, 3)
 	row.OnEnterExtra = function(self)
 		if not self.fav then return end
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		ns.RandomPick.Tooltip(self.fav.itemID, self.fav.opt)
 		GameTooltip:AddLine(" ")
 		GameTooltip:AddLine(L.HELP_ITEM)
-		GameTooltip:AddLine(L.HELP_FAV)
-		if Data.RANDOM_ITEMS[self.fav.itemID] then
+		if self.fav.owners and #self.fav.owners > 0 then
+			local names = {}
+			for i, k in ipairs(self.fav.owners) do names[i] = Fav.CharName(k) end
+			GameTooltip:AddLine(L.FAV_OWNERS_TT..table.concat(names, ", "), 1, 1, 1, true)
+		end
+		if self.fav.have and not self.fav.mine then GameTooltip:AddLine(L.FAV_HAVE, 1, 0.82, 0) end
+		GameTooltip:AddLine(self.fav.mine and L.HELP_FAV or L.FAV_COPY)
+		if self.fav.mine and Data.RANDOM_ITEMS[self.fav.itemID] then
 			if not self.fav.ghost then GameTooltip:AddLine(L.RANDOM_HELP) end
 		end
 		GameTooltip:Show()
@@ -444,11 +528,15 @@ local function buildRow(parent)
 		local x = self.fav
 		if not x then return end
 		if button == "RightButton" then -- 무작위 옵션 바꾸기 (그 밖의 아이템은 아무 일 없음)
-			ns.RandomPick.Open(self, x.itemID)
+			if x.mine then ns.RandomPick.Open(self, x.itemID) end
 			return
 		end
 		if IsAltKeyDown and IsAltKeyDown() then
-			if x.opt then Fav.ToggleOption(x.itemID, x.opt) else Fav.Toggle(x.itemID) end
+			if not x.mine then -- 다른 캐릭터의 줄: 지우지 않고 내 것으로 복사
+				local added = Fav.Copy(x.itemID, x.f, x.opt)
+				local _, link = GetItemInfo(x.itemID)
+				say(format(added and L.FAV_COPIED or L.FAV_HAVE_SAY, link or ("ID "..x.itemID)))
+			elseif x.opt then Fav.ToggleOption(x.itemID, x.opt) else Fav.Toggle(x.itemID) end
 			Fav.Refresh()
 		elseif (IsShiftKeyDown and IsShiftKeyDown()) or (IsControlKeyDown and IsControlKeyDown()) then
 			local _, link = GetItemInfo(x.itemID)
@@ -464,7 +552,7 @@ local function layoutRow(row)
 	if row.listView == list then return end
 	row.listView = list
 	row:SetHeight(rowH())
-	for _, r in ipairs({ row.icon, row.iconBorder, row.name, row.sub }) do r:ClearAllPoints() end
+	for _, r in ipairs({ row.icon, row.iconBorder, row.name, row.sub, row.owner }) do r:ClearAllPoints() end
 	if list then
 		row.iconBorder:Hide()
 		row.icon:SetSize(14, 14)
@@ -472,6 +560,7 @@ local function layoutRow(row)
 		row.sub:SetJustifyH("RIGHT")
 		row.sub:SetPoint("RIGHT", -4, 0)
 		row.sub:SetWidth(140)
+		row.owner:SetPoint("RIGHT", -4, 0)
 		row.name:SetPoint("LEFT", 24, 0)
 		row.name:SetPoint("RIGHT", row.sub, "LEFT", -6, 0)
 	else
@@ -485,6 +574,7 @@ local function layoutRow(row)
 		row.sub:SetPoint("BOTTOMLEFT", 36, 4)
 		row.sub:SetPoint("RIGHT", -4, 0)
 		row.name:SetPoint("TOPLEFT", 36, -4)
+		row.owner:SetPoint("TOPRIGHT", -4, -5)
 		row.name:SetPoint("RIGHT", -4, 0)
 	end
 end
@@ -501,6 +591,16 @@ local function fillRow(row, x)
 		local stats = "|cff1eff00"..ns.RandomPick.Stats(x.itemID, x.opt).."|r"
 		row.sub:SetText(listView() and stats or stats.."  "..(row.sub:GetText() or ""))
 	end
+	-- 누구 것인지. 목록 보기는 자리가 좁아 부위 · 드랍 대신 (자세한 것은 툴팁)
+	local who = x.owners and x.owners[1]
+	local owner = who and Fav.CharName(who) or ""
+	if who and #x.owners > 1 then owner = format(L.FAV_OWNERS, owner, #x.owners - 1) end
+	row.owner:SetText(owner)
+	if listView() then
+		if who then row.sub:SetText("") end
+	elseif who then row.name:SetPoint("RIGHT", row.owner, "LEFT", -4, 0)
+	else row.name:SetPoint("RIGHT", row, "RIGHT", -4, 0) end
+	if x.have and not x.mine then row.have:Show() else row.have:Hide() end
 	row:SetAlpha(x.ghost and 0.4 or 1)
 end
 
@@ -533,7 +633,8 @@ local function buildBoss(parent)
 end
 
 local function buildCard(parent)
-	local card = UI.Inset(parent)
+	-- 단순 모양: 어두운 상자. 게임 창 모양: 다른 탭처럼 화면 전체가 움푹한 칸(panel.back)이라 카드는 얇은 테두리만
+	local card = UI.IsNative() and UI.Panel(parent, { 1, 1, 1, 0.03 }) or UI.Inset(parent)
 	local head = CreateFrame("Button", nil, card)
 	head:SetPoint("TOPLEFT", 4, -3)
 	head:SetPoint("TOPRIGHT", -4, -3)
@@ -576,9 +677,16 @@ function Fav.Build(frame, top)
 	panel.frame = frame
 	frame.favorites = panel
 
-	local scroll = CreateFrame("ScrollFrame", nil, panel)
-	scroll:SetPoint("TOPLEFT")
-	scroll:SetPoint("BOTTOMRIGHT", -GUTTER, 0)
+	local scroll = CreateFrame("ScrollFrame", nil, panel) -- 자리는 ToggleFilter
+	INNER = UI.IsNative() and 6 or 0
+	if UI.IsNative() then
+		local level = panel:GetFrameLevel() or 1
+		panel.back = UI.Inset(panel)
+		panel.back:SetFrameLevel(level)
+		panel.back:SetPoint("TOPLEFT", scroll, "TOPLEFT", -INNER, INNER)
+		panel.back:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", 0, 0)
+		scroll:SetFrameLevel(level + 3)
+	end
 	-- 둘째 줄 오른쪽 (다른 탭의 아이템 검색 자리): [필터] [아이콘] [목록], 전리품 칸과 같은 순서
 	panel.viewButtons = {}
 	local anchor
@@ -595,6 +703,16 @@ function Fav.Build(frame, top)
 	fb:SetPoint("RIGHT", anchor, "LEFT", -8, 0)
 	fb:SetScript("OnClick", function() Fav.ToggleFilter() end)
 	panel.filterButton = fb
+	local cb = UI.Dropdown(panel, 120)
+	cb:SetPoint("RIGHT", fb, "LEFT", -10, 0)
+	cb:SetScript("OnClick", function(self) Fav.ToggleMenu(self) end)
+	cb:HookScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:AddLine(L.FAV_CHARS_TT, 1, 1, 1, true)
+		GameTooltip:Show()
+	end)
+	cb:HookScript("OnLeave", function() GameTooltip:Hide() end)
+	panel.charButton = cb
 	local groups = { { key = "source", keys = SOURCES } }
 	for _, g in ipairs(Filter.GROUPS) do groups[#groups + 1] = g end
 	panel.filterPanel = ns.BuildFilterPanel(panel, { groups = groups, toggles = filterToggles,
@@ -610,6 +728,7 @@ function Fav.Build(frame, top)
 
 	local bar = CreateFrame("Slider", nil, panel)
 	bar:SetWidth(6)
+	bar:SetFrameLevel((scroll:GetFrameLevel() or 1) + 1)
 	bar:SetPoint("TOPLEFT", scroll, "TOPRIGHT", 4, -2)
 	bar:SetPoint("BOTTOMLEFT", scroll, "BOTTOMRIGHT", 4, 2)
 	bar:SetOrientation("VERTICAL")
@@ -647,8 +766,8 @@ function Fav.ToggleFilter(show)
 	filter.open = show and true or false
 	if show then fp:Show() else fp:Hide() end
 	scroll:ClearAllPoints()
-	if show then scroll:SetPoint("TOPLEFT", fp, "BOTTOMLEFT", 0, -6) else scroll:SetPoint("TOPLEFT") end
-	scroll:SetPoint("BOTTOMRIGHT", -GUTTER, 0)
+	if show then scroll:SetPoint("TOPLEFT", fp, "BOTTOMLEFT", INNER, -6 - INNER) else scroll:SetPoint("TOPLEFT", INNER, -INNER) end
+	scroll:SetPoint("BOTTOMRIGHT", -GUTTER - INNER, INNER)
 	Fav.Refresh()
 end
 
@@ -679,12 +798,17 @@ end
 function Fav.Refresh()
 	if not (panel and panel.active) then return end
 	local cards, hidden = Fav.Cards()
-	panel.frame.crumb:SetText(format(L.FAV_TITLE, Fav.Count())
+	local label = view == ALL_CHARS and L.FAV_ALL or view and Fav.CharName(view) or L.FAV_MINE
+	panel.charButton.text:SetText(view == nil and me and Fav.CharName(me) or label) -- 내 것도 이름으로
+	local sw = panel.charButton.text.GetStringWidth and panel.charButton.text:GetStringWidth()
+	if sw and sw > 0 then panel.charButton:SetWidth(max(120, min(190, sw + 34))) end
+	panel.charButton:SetOn(view ~= nil)
+	panel.frame.crumb:SetText(format(L.FAV_TITLE, Fav.ViewCount(view))..(view and "  "..label or "")
 		..(hidden > 0 and "   |cff888888"..format(L.FILTER_HIDDEN, hidden).."|r" or ""))
 	updateFilter(hidden)
 	for _, b in ipairs(panel.viewButtons) do b:SetOn((b.favView == "list") == listView()) end
 	local n = Fav.Columns(Fav.width)
-	local inner = Fav.width - PAD * 2 - GUTTER
+	local inner = Fav.width - PAD * 2 - GUTTER - INNER * 2
 	local cw = (inner - GAP * (n - 1)) / n
 	local pos, height = Fav.Arrange(cards, n)
 	local used, bosses = 0, 0
@@ -756,13 +880,138 @@ end
 function Fav.Show(on)
 	if not panel then return end
 	ns.RandomPick.Close()
-	ghosts, faint = {}, {}
+	Fav.CloseMenu()
+	ghosts, faint, view = {}, {}, nil
 	panel.active = on and true or false
 	if on then
 		panel:Show()
 		Fav.Refresh()
 	else
 		panel:Hide()
+	end
+end
+
+-- ---------------------------------------------------------------------------
+-- 캐릭터 고르기: 내 캐릭터 / 다른 내 캐릭터 / 모든 캐릭터. 다른 캐릭터는 보기와 복사만
+-- ---------------------------------------------------------------------------
+-- 이름 (직업 색). 서버가 나와 다르면 서버까지
+function Fav.CharName(key)
+	local c = chars[key]
+	if not c then return "" end
+	local name = c.name
+	if chars[me] and c.realm ~= chars[me].realm and c.realm ~= "" then name = name.."-"..tostring(c.realm) end
+	local color = c.class and _G.RAID_CLASS_COLORS and _G.RAID_CLASS_COLORS[c.class]
+	return color and color.colorStr and "|c"..color.colorStr..name.."|r" or name
+end
+-- 나, 그 밖은 이름순. 비어 있는 다른 캐릭터는 뺀다
+function Fav.Chars()
+	local out = {}
+	for k, c in pairs(chars) do if k ~= me and next(c.favorites) then out[#out + 1] = k end end
+	table.sort(out)
+	if me then table.insert(out, 1, me) end
+	return out
+end
+function Fav.ViewCount(key)
+	if key == nil or key == me then return Fav.Count() end
+	if key ~= ALL_CHARS then return chars[key] and Fav.CountOf(chars[key].favorites) or 0 end
+	local n = me and 0 or Fav.Count()
+	for _, k in ipairs(Fav.Chars()) do n = n + Fav.CountOf(chars[k].favorites) end
+	return n
+end
+function Fav.SetChar(key)
+	view = key ~= me and (key == ALL_CHARS or chars[key]) and key or nil
+	ghosts, faint = {}, {}
+	Fav.offset = 0
+	ns.RandomPick.Close()
+	Fav.Refresh()
+end
+-- 저장해 둔 다른 캐릭터의 목록을 지운다 (삭제하거나 이름을 바꾼 캐릭터). 그 캐릭터의 저장값은 그대로
+function Fav.Forget(key)
+	if key == me or not chars[key] then return end
+	chars[key] = nil
+	if view == key then view = nil end
+	Fav.Refresh()
+end
+
+do
+	local menu, sure -- sure = 지우기를 한 번 누른 캐릭터
+	local MW, MH, MAX = 230, 20, 14
+	local function fill()
+		local list = {}
+		for _, k in ipairs(Fav.Chars()) do list[#list + 1] = { key = k } end
+		if not me then table.insert(list, 1, { key = false }) end
+		if #list > 1 then list[#list + 1] = { key = ALL_CHARS } end
+		menu:SetSize(MW, min(#list, MAX) * MH + 8)
+		menu.list:SetData(list, true)
+	end
+	local function createRow(row)
+		UI.RowBase(row)
+		row.name = UI.Text(row, 12, C.text)
+		row.name:SetPoint("LEFT", 8, 0)
+		row.count = UI.Text(row, 11, C.sub, "RIGHT")
+		row.count:SetPoint("RIGHT", -52, 0)
+		row.name:SetPoint("RIGHT", row.count, "LEFT", -6, 0)
+		local x = CreateFrame("Button", nil, row)
+		x:SetSize(46, MH)
+		x:SetPoint("RIGHT", -2, 0)
+		x.text = UI.Text(x, 11, C.sub, "CENTER")
+		x.text:SetAllPoints()
+		x:SetScript("OnClick", function() -- 두 번 눌러야 지운다
+			local k = row.data.key
+			if sure == k then sure = nil Fav.Forget(k) else sure = k end
+			fill()
+		end)
+		x:SetScript("OnEnter", function(self)
+			row.hl:Show()
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			GameTooltip:AddLine(L.FAV_FORGET, 1, 1, 1)
+			GameTooltip:AddLine(L.FAV_FORGET_TT, nil, nil, nil, true)
+			GameTooltip:Show()
+		end)
+		x:SetScript("OnLeave", function() row.hl:Hide() GameTooltip:Hide() end)
+		row.forget = x
+		row:SetScript("OnClick", function(self)
+			Fav.CloseMenu()
+			Fav.SetChar(self.data.key or nil)
+		end)
+	end
+	local function updateRow(row, d)
+		local mine = not d.key or d.key == me
+		row.name:SetText(d.key == ALL_CHARS and L.FAV_ALL
+			or mine and L.FAV_MINE..(me and " ("..Fav.CharName(me)..")" or "") or Fav.CharName(d.key))
+		row.count:SetText(Fav.ViewCount(d.key or nil))
+		if mine or d.key == ALL_CHARS then row.forget:Hide() else row.forget:Show() end
+		row.forget.text:SetText(sure == d.key and "|cffff4040"..L.FAV_FORGET_SURE.."|r" or "×")
+		UI.SetSelected(row, d.key == view or mine and view == nil)
+	end
+	function Fav.CloseMenu() if menu then menu:Hide() end end
+	function Fav.ToggleMenu(button)
+		if not menu then
+			menu = UI.Panel(panel, { 0.05, 0.05, 0.07, 0.98 })
+			menu:SetFrameStrata("DIALOG")
+			menu:SetClampedToScreen(true)
+			menu:EnableMouse(true)
+			menu:SetPoint("TOPRIGHT", button, "BOTTOMRIGHT", 0, -2)
+			menu:Hide()
+			menu.list = UI.List(menu, MH, createRow, updateRow)
+			menu.list:SetPoint("TOPLEFT", 4, -4)
+			menu.list:SetPoint("BOTTOMRIGHT", -4, 4)
+			-- 바깥을 누르면 닫는다 (버튼 위는 버튼이 닫는다)
+			menu:SetScript("OnEvent", function(self)
+				if not self:IsMouseOver() and not button:IsMouseOver() then self:Hide() end
+			end)
+			menu:SetScript("OnShow", function(self) button:SetOpen(true) pcall(self.RegisterEvent, self, "GLOBAL_MOUSE_DOWN") end)
+			menu:SetScript("OnHide", function(self)
+				pcall(self.UnregisterEvent, self, "GLOBAL_MOUSE_DOWN")
+				button:SetOpen(false)
+				self:Hide()
+			end)
+			panel.charMenu = menu
+		end
+		if menu:IsShown() then menu:Hide() return end
+		sure = nil
+		menu:Show()
+		fill()
 	end
 end
 

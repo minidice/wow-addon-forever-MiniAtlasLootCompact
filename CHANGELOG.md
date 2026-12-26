@@ -2,6 +2,20 @@
 
 새 버전은 이 파일 맨 위에 덧붙입니다. (한글 / English)
 
+## 다음 버전 (미배포)
+
+- **다른 내 캐릭터의 즐겨찾기 보기**: `즐겨찾기` 탭의 `내 캐릭터` 버튼으로 다른 캐릭터나 `모든 캐릭터` 를 고릅니다. 모든 캐릭터에서는 같은 아이템을 한 줄로 모으고 누구 것인지 이름을 붙입니다
+  - 다른 캐릭터의 목록은 보기만 하고, Alt+클릭하면 내 즐겨찾기로 복사합니다. 내 즐겨찾기에도 있는 아이템에는 별이 붙습니다
+  - 업데이트한 뒤 각 캐릭터로 한 번씩 접속해야 목록에 나옵니다. 이제 없는 캐릭터는 `×` 로 지웁니다
+- 게임 창 모양에서 `즐겨찾기` 탭도 다른 탭처럼 화면 전체가 칸 하나로 보입니다. 카드만 움푹 파여 떠 보이던 것을 고쳤습니다
+
+## Next version (unreleased)
+
+- **Favorites of your other characters**: the `This character` button in the `Favorites` tab picks another character or `All characters`, where the same item is one line with the names of its owners
+  - Other characters' lists are view-only; Alt+click copies the item to your own favorites. A star marks items you already have there
+  - Log in once with each character after updating to list it. Use `×` to remove a character that no longer exists
+- With the WoW-style window, the `Favorites` tab is now one framed area like the other tabs instead of separate sunken cards
+
 ## 1.2.15 (2026-12-26)
 
 - **전체 검색**: 아이템 검색창 왼쪽의 `전체 검색` 을 켜면 던전 · 공격대, 전문기술, 평판, PvP, 수집품에서 한 번에 찾습니다. 결과 머리글 앞에 탭 이름이 나오고, 누르면 그 탭의 그 목록으로 갑니다. 켜고 끈 상태는 저장됩니다

@@ -214,6 +214,42 @@ function UI.Button(parent, w, h, label, size)
 	return b
 end
 
+-- 펼침 메뉴 상자: [이름        ▼]. 누르는 버튼과 달라 보이게 어두운 칸에 글자는 왼쪽, 화살표는 오른쪽.
+-- d.text = 글자, d:SetOn(고른 것이 기본이 아님), d:SetOpen(펼침)
+function UI.Dropdown(parent, w)
+	local d = CreateFrame("Button", nil, parent)
+	d:SetSize(w, UI.IsNative() and 22 or 18)
+	local edge = UI.IsNative() and { 0.50, 0.42, 0.26, 1 } or C.line
+	d.bg = UI.Solid(d, "BACKGROUND", { 0, 0, 0, 0.55 })
+	d.bg:SetAllPoints()
+	for _, e in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" }, { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }) do
+		local t = UI.Solid(d, "BORDER", edge)
+		t:SetPoint(e[1]) t:SetPoint(e[2])
+		if e[1]:sub(1, 3) == e[2]:sub(1, 3) then t:SetHeight(1) else t:SetWidth(1) end
+	end
+	d.arrow = d:CreateTexture(nil, "OVERLAY")
+	d.arrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow") -- 오른쪽을 보는 화살표를 돌려 쓴다
+	d.arrow:SetSize(14, 14)
+	d.arrow:SetPoint("RIGHT", -5, 0)
+	d.text = UI.Text(d, 12, C.text)
+	d.text:SetPoint("LEFT", 8, 0)
+	d.hl = UI.Solid(d, "BACKGROUND", C.hover, 1)
+	d.hl:SetAllPoints()
+	d.hl:Hide()
+	d:SetScript("OnEnter", function(self) self.hl:Show() end)
+	d:SetScript("OnLeave", function(self) self.hl:Hide() end)
+	function d:SetOn(on)
+		local c = on and C.gold or C.text
+		self.text:SetTextColor(c[1], c[2], c[3])
+	end
+	function d:SetOpen(open)
+		self.open = open and true or false
+		self.arrow:SetRotation((open and 1 or -1) * math.pi / 2)
+	end
+	d:SetOpen(false)
+	return d
+end
+
 -- 위쪽 탭
 function UI.Tab(parent, label)
 	local b = fromTemplate("Button", nil, parent, "PanelTopTabButtonTemplate")

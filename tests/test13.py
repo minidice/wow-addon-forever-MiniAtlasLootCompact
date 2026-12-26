@@ -140,5 +140,21 @@ check(r['listFont'] == '1.00,0.82,0.00|true' and r['iconFont'] == '0.93,0.93,0.9
       'button colour is a font object, same on hover, so the template cannot reset it (%s / %s)' % (r['listFont'], r['iconFont']))
 check(r['afterToggle'] == 'flat' and r['afterToggle2'] == 'native' and '/reload' in r['said'], '/alk 스킨 switches and says /reload (%s)' % r['said'])
 check(r['flatWindowTemplate'] == 0 and r['flatTop'] == 0 and r['flatHasBg'], 'flat skin uses no templates')
+r = lua.eval('''function(ns)
+  local panel = MiniAtlasLootCompactFrame.favorites
+  local out = {}
+  MiniAtlasLootCompactCharDB.favorites[13258] = { tab = "dungeons", key = "x", place = "x" }
+  local n = __templ.InsetFrameTemplate
+  ns.SelectTab("favorites")
+  local shown = false
+  for _, f in ipairs(__frames) do if rawget(f, "fav") and f.__shown then shown = true end end
+  out.cards = shown and __templ.InsetFrameTemplate == n
+  out.back = panel.back ~= nil and rawget(panel.back, "__template") == "InsetFrameTemplate"
+  out.drop = rawget(panel.charButton, "__template") == nil and panel.charButton.arrow ~= nil and not panel.charButton.open
+  panel.charButton.__scripts.OnClick(panel.charButton)
+  out.open = panel.charButton.open
+  return out end''')(ns)
+check(r['back'] and r['cards'], 'Favorites: one inset for the whole view, cards are not insets')
+check(r['drop'] and r['open'], 'character menu: a field with an arrow, not a red button')
 print('FAILED: %d' % len(fails) if fails else 'ALL OK')
 sys.exit(1 if fails else 0)
