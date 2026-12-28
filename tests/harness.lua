@@ -73,6 +73,7 @@ AtlasLoot.Data.Profession={
   GetColorSkillRankNoSpell=function(a,b,c) return "" end,
   GetCreatedItemID=function(spellID) if spellID%3~=0 then return spellID*2 end end, -- 3의 배수는 아이템 없는 주문(마법부여처럼)
   GetSpellDescriptionWithRank=function(spellID) return "Skill ("..(spellID%300)..")" end,
+  SortBySkill=function() end, -- 원본 13392 부터 제작 표가 불러올 때 부른다
   GetIcon=function() return 136240 end, -- 실제 클라이언트는 파일 ID
   GetChatLink=function(spellID) return "|Henchant:"..spellID.."|h" end,
 }

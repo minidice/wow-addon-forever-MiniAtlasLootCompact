@@ -1122,6 +1122,9 @@ KR["Quest Rewards"] = "퀘스트 보상"
 KR["Victory for the Alliance"] = "얼라이언스의 승리"
 KR["Victory for the Horde"] = "호드의 승리"
 KR["The Forging of Quel'Serrar"] = "쿠엘세라 벼리기"
+KR["Choice Ammunition"] = "탄약 고르기" -- 비공식 (한국어 클라이언트도 영어)
+KR["A Useful Concoction"] = "쓸모 있는 혼합물" -- 비공식
+KR["Dust to Dust"] = "먼지는 먼지로" -- 비공식
 -- 아탈학카르 신전 직업 퀘스트 이름 (Extra_ClassQuests.lua, 게임이 이름을 아직 안 줬을 때)
 KR["Voodoo Feathers"] = "부두 깃털"
 KR["Forging the Mightstone"] = "퇴마석 만들기"

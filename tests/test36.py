@@ -61,7 +61,12 @@ loot = set(map(int, re.findall(r'\{\s*\d+,\s*(\d{3,6})\b', al)))
 check(len(ids) == 45 and ids <= loot, '%d items, all in the loot tables of AtlasLoot' % len(ids))
 p = os.path.join(U, 'ForeverDungeonLoot', 'ItemDetails.lua')
 if os.path.exists(p):
-    web = {int(a) for a, b in re.findall(r'\n    \[(\d+)\] = \{(.*?)\n    \},', open(p, encoding='utf-8').read(), re.S) if '<Random enchantment>' in b}
+    # 1.15 부터 줄 문구가 압축돼 있어 파일을 실행해서 읽는다 (아이템 이름은 그 애드온의 Data.lua 에서)
+    from lupa.lua51 import LuaRuntime
+    lua2 = LuaRuntime()
+    lua2.execute(open(os.path.join(os.path.dirname(p), 'Data.lua'), encoding='utf-8-sig').read())
+    book = lua2.execute(open(p, encoding='utf-8-sig').read() + '\nreturn book')
+    web = {int(k) for k, v in book.items() if v['enUS'] and v['enUS']['lines'] and '<Random enchantment>' in list(v['enUS']['lines'].values())}
     check(web & loot == ids, 'same as the tooltips of ForeverDungeonLoot (%s)' % sorted((web & loot) ^ ids))
 g = load('GetLocale = function() return "enUS" end')
 check(g['lua'].eval('function(ns) return ns.L.RANDOM end')(g['ns']) == 'Random stats', 'English text')

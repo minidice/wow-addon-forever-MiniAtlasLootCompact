@@ -2,12 +2,16 @@
 
 새 버전은 이 파일 맨 위에 덧붙입니다. (한글 / English)
 
-## 1.2.17 (2026-12-27)
+## 1.2.17 (2026-12-28)
 
+- **하이잘의 수호자 도안 퀘스트**: `평판` 탭 하이잘의 수호자에 `퀘스트 보상` 줄을 넣었습니다. 영약 제조법 4종(연금술), 보조 장비 · 방패 주문식 4종(마법부여), 탄약 설계도 2종(기계공학)을 전문기술마다 하나씩 고르는 퀘스트이고, 주는 곳과 조건(약간 우호적, 60레벨, 숙련도 300)이 함께 나옵니다
+- **퀘스트 보상 도안**: `전문기술` 탭의 대장기술, 가죽세공, 연금술, 요리, 재봉술, 기계공학에 `퀘스트 보상 도안` 줄을 넣었습니다. 황제의 판금, 야생 가죽, 그림자매듭 복면처럼 클래식 퀘스트로 받는 도안 59종을 주는 사람마다 묶어서 위치, 퀘스트 이름, 필요 레벨과 함께 보여 줍니다. 내 진영 퀘스트가 먼저 나옵니다
 - **필터에서 종류나 부위만 골라도 나옵니다.** `전체 해제` 후 `양손 도끼` 만 켜면 부위 `양손` 도 켜야 해서 아무것도 안 나오던 문제를 고쳤습니다. 던전 화면과 `즐겨찾기` 필터 모두 같습니다
 
-## 1.2.17 (2026-12-27)
+## 1.2.17 (2026-12-28)
 
+- **Guardians of Hyjal recipe quests**: the faction page has a new `Quest Rewards` row for the quests that let you choose one recipe per profession: 4 flasks (Alchemy), 4 off-hand and shield enchants (Enchanting) and 2 ammunition schematics (Engineering), with the quest giver and the requirements (Friendly, level 60, skill 300)
+- **Quest reward recipes**: Blacksmithing, Leatherworking, Alchemy, Cooking, Tailoring and Engineering have a new `Quest Reward Recipes` row in the `Crafting` tab. It lists 59 recipes from Classic quests, such as Imperial Plate, Wild Leather and Shadoweave Mask, grouped by quest giver with the location, quest name and required level. Quests of your faction come first
 - **Filter: a type or a slot alone is enough.** After `Clear all`, turning on only `2H Axe` showed nothing because the `Two-Hand` slot had to be on as well. Fixed in the loot filter and the `Favorites` filter
 
 ## 1.2.16 (2026-12-26)
