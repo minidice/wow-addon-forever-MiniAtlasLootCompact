@@ -81,6 +81,9 @@ function ns.T(en)
 	local KR = ns.KR
 	local hit = KR[en] or KR[trim(en)]
 	if hit then return hit end
+	-- 원본이 이름 앞에 붙인 아이콘 표시("|A:QuestNormal:0:0|a Kolk", "|T133446:0|t Scorn")는 그대로 두고 이름만
+	local icon, name = en:match("^(|[AT][^|]*|[at]%s*)(.+)$")
+	if icon then return icon..ns.T(name) end
 	-- "A - B" 처럼 이어 붙은 이름은 조각별로 번역
 	if en:find(" %- ") then
 		local parts = {}

@@ -200,5 +200,19 @@ def needs_kr(x):
     return True
 un = sorted(set(x for x in r['untranslated'].values() if needs_kr(x)))
 check(len(un) == 0, 'all tab names are translated (%d left) %s' % (len(un), ', '.join(un[:10])))
+# 원본이 이름 앞에 붙인 아이콘 표시: 아이콘은 그대로, 이름만 한글. 모르는 이름은 원문 그대로
+T = lambda s: ns['T'](s)
+got = [T('|A:QuestNormal:0:0|a Kolk'), T('|T133446:0|t Scorn'), T('|A:QuestNormal:0:0|a No Such Name'), T('|T133446:0|t Scarlet Monastery - Graveyard')]
+check(got[:3] == ['|A:QuestNormal:0:0|a 콜크', '|T133446:0|t 냉소의 영혼', '|A:QuestNormal:0:0|a No Such Name'] and got[3] == '|T133446:0|t ' + T('Scarlet Monastery - Graveyard'),
+      'an icon before a name stays, the name is translated (%s)' % ' / '.join(got))
+# 한국어 클라이언트에서는 원본이 자기 한글 이름을 넘겨준다 (이 테스트 환경은 늘 영어 이름). 두 경우에 같은 이름이 나와야 한다
+official = {}
+for m in ('AtlasLootContinued', 'AtlasLootContinued_DungeonsAndRaids'):
+    for k, v in re.findall(r'^AL\["(.+?)"\] = "(.*)"', open(os.path.join(U, m, 'Locales', 'constants.kr.lua'), encoding='utf-8-sig').read(), re.M): official[k] = v
+want = { 'Darkstone Tablet': '다크스톤 서판', 'The Nameless Prophet': '이름 없는 예언자', 'Balzaphon': '발자폰', 'Scorn': '냉소의 영혼',
+         'Kolk': '콜크', 'Gelk': '겔크', 'Magra': '마그라', 'Maraudos': '마라우도스', 'Veng': '벵' }
+icon = '|A:QuestNormal:0:0|a '
+bad = [k for k, v in want.items() if T(icon + k) != icon + v or T(icon + official.get(k, k)) != icon + v]
+check(not bad, 'the nine quest and event names are right on an English and a Korean AtlasLoot %s' % bad)
 print('FAILED: %d' % len(fails) if fails else 'ALL OK')
 sys.exit(1 if fails else 0)

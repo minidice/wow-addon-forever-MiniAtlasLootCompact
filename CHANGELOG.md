@@ -10,6 +10,7 @@
   - 무작위 옵션 장비는 붙을 수 있는 옵션 중 하나라도 맞으면 나옵니다. 티어 토큰은 바꿔 받는 장비로 봅니다
   - 처음 보는 던전은 아이템 정보를 받는 동안 결과가 조금씩 늘어납니다. 남은 개수가 제목 줄에 나옵니다
 - **필터 저장**: 고른 조건을 `+ 지금 필터 저장` 으로 10개까지 저장합니다. 이름은 `내 직업 · 힘+치유력` 처럼 저절로 붙고, 클릭하면 다시 쓰고 오른쪽 클릭하면 지웁니다. `초기화` 는 모든 조건을 끕니다
+- 마라우돈 `기타` 목록에서 `겔크의 영혼 <제2대 칸>` 처럼 나오던 다섯 칸의 이름을 `겔크`, `콜크`, `마그라`, `마라우도스`, `벵` 으로 바로잡았습니다. 보석은 영혼이 아니라 본인이 줍니다
 
 ## 1.2.18 (2027-01-03)
 
@@ -19,6 +20,7 @@
   - Gear with random stats stays when one of its possible suffixes fits. Tier tokens follow the gear they turn into
   - In a dungeon you have not opened yet, matches fill in while item data loads. The title line shows how many are left
 - **Saved filters**: `+ Save this filter` keeps up to 10 filters, named automatically like `My class · Strength+Healing`. Click one to use it, right-click to delete it. `Reset` clears every condition
+- Korean client: corrected the names of the five khans in the `Misc` list of Maraudon
 
 ## 1.2.17 (2026-12-28)
 

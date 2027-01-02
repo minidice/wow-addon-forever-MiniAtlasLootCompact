@@ -29,7 +29,7 @@
 - boss: `name`, `npcID`, `Level`, `nameFormat`(예: "Ring of Law:" 접두), `ExtraList`(일반몹/세트 등), `[diff] = { {index, itemID or "INV_icon", nil, text}, ... }`
 - 아이템 표는 `AtlasLoot.ItemDB:GetItemTable(module, contentKey, bossIndex, diff)` 로 받는다 (링크/공유 테이블 처리까지 원본이 해줌).
 - 드랍률: `AtlasLoot.Data.Droprate:GetData(npcID, itemID)`
-- 이름 번역: 클라이언트가 enUS 라 AL[] 가 영어를 돌려준다 → 화면에서 `ns.T(영어)` 로 한글 변환.
+- 이름 번역: 화면에서 `ns.T(원본 이름)`. 한국어 클라이언트에서는 원본 AL[] 가 자기 koKR 파일의 한글을 돌려주고, 거기 없는 이름만 영어로 온다. 테스트 환경은 늘 영어라 test5 의 "번역 안 됨" 이 게임에서 영어로 보인다는 뜻은 아니다. 원본 한글을 고치려면 사전에 그 한글을 열쇠로 넣는다 (Dict.lua 끝, 마라우돈 칸 다섯).
   클래식 던전 이름은 `C_Map.GetAreaInfo(MapID)` 에서 오므로 `ns.AREA_KR[MapID]` 로 대체.
 
 ## 다음 할 일 (사용자 요청)
@@ -274,7 +274,7 @@
 >   (2) `Extra_RaidQuests.lua` 의 `RAIDS.OnyxiasLair` 를 묶음 목록으로: 머리 퀘스트 묶음 + 쿠엘세라 묶음 (7509 "The Forging of Quel'Serrar", 시작 18401 `noToken`, 라이드로스, 보상 18348, 진영 없음). 원본 페이지에 묶음 보상이 들어오면 그 묶음만 사라짐. test25.
 >   미니맵 버튼 정리 (2026-12-14, 1.2.10, 게임 확인 전): 왼쪽 = 창, 오른쪽 = 설정, Shift+클릭 = 원본 창. 원본 미니맵 버튼 숨기기 `db.hideOriginalIcon` (`ns.SetOriginalIconHidden`, 설정 창 줄) 기본 켜짐 = 사용자 결정 (버튼이 너무 많아서). LibDBIcon 이 PLAYER_LOGIN 에 버튼을 다 보이게 하므로 PLAYER_ENTERING_WORLD 에서 `Icon:Hide("AtlasLoot")`. 원본 저장값(global.minimap)은 안 건드림, 되돌릴 때 `Refresh` 로 원본 설정대로. 업데이트할 때 우리 버튼이 꺼져 있던 사람은 처음 값이 꺼짐. test26.
 >   미구현 세트 (2026-12-14, 1.2.10, 게임 확인 전): `Extra_Unreleased.lua` 가 `Data.AddPage` 로 `세트` 묶음 끝에 한 칸. 클래식 티어 1~3 은 원본이 `TierSets.items` 를 Forever 티어 1 로 바꿔서 안 보이던 것 (세트 번호는 원본 data.lua). 원본 `ZGSetsForever` · `AQSetsForever` 는 page.replaces 로 목록에서 뺌 (AQ40 = 티어 2.5 같은 세트 번호라 한 줄, 진영 구분 없이 9직업). 공개될 때: 티어는 원본 티어 세트 페이지에 올라오면 저절로 빠짐, 줄구룹·안퀴라즈는 파일의 줄과 `replaces` 를 손으로 지울 것. 원본 기타 세트 안의 줄구룹 제작 세트 5개(421·442·441·443·444)도 사용자 결정으로 옮김 (page.takes = 원본 칸에서 그 세트 줄만 빼기, 빈칸은 당김). 공개될 때 takes 도 지울 것. test27. 원본 13099 에서 확인.
-> **AtlasLoot 13046 (2026-12-03 업데이트) 뒤 실패하는 테스트**: test4(기타 목록 묶음 없음), test5(퀘스트 아이콘 붙은 탭 이름 9개), test7(NPC 14371 셴드랄라 배급원이 보스로), test11(공용 열쇠 목록이 없어짐). 이번 변경 전에도 같음, 따로 고칠 것.
+> **AtlasLoot 13046 (2026-12-03 업데이트) 뒤 실패하는 테스트**: test4(기타 목록 묶음 없음), test5(퀘스트 아이콘 붙은 탭 이름 9개) → 2027-01-03 고침, 1.2.18 에 합쳐 ZIP 다시 만듦 (`ns.T` 가 이름 앞 아이콘 표시를 떼고 찾음), test7(NPC 14371 셴드랄라 배급원이 보스로), test11(공용 열쇠 목록이 없어짐). 이번 변경 전에도 같음, 따로 고칠 것.
 
 1. **탭 추가**: 던전·공격대 / 전문기술 / 평판 / PvP / 수집품
    - 모듈: `AtlasLootContinued_DungeonsAndRaids`, `_Crafting`, `_Factions`, `_PvP`, `_Collections`

@@ -158,7 +158,7 @@ local function finish(job)
 			if e.game == e.ours then
 				same = same + 1
 			elseif e.ours:find(e.game, 1, true) then
-				-- 묶음 보스("A / B")나 설명이 붙은 이름("벵의 영혼 <제5대 칸>")은 따로 (채팅엔 안 보임)
+				-- 묶음 보스("A / B")나 설명이 붙은 이름("보스 <별명>")은 따로 (채팅엔 안 보임)
 				tinsert(partial, e)
 			else
 				tinsert(diff, e)
