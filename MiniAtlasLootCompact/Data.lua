@@ -159,6 +159,7 @@ function Data.RandomOptions(itemID)
 	end
 	return randomOptions[tree]
 end
+function Data.RandomLink(itemID, bonus) return format("item:%d::::::::::::1:%d", itemID, bonus) end
 
 local function AL() return _G.AtlasLoot end
 
@@ -1166,14 +1167,15 @@ function Data:BuildItemList(key, bossIndex, npcID, diff)
 					if not keep[it] and not (it.itemID and taken[it.itemID]) then
 						-- 이 보스 것이 아님
 					elseif it.header then
-						head = { header = true, text = it.text, en = it.en, icon = it.icon, tail = true }
+						head = { header = true, text = it.text, en = it.en, icon = it.icon, tail = true, common = x.below }
 					elseif not own[it.itemID] then
 						if head then tinsert(part, head) head = nil end
-						tinsert(part, { itemID = it.itemID, note = it.note, noToken = it.noToken, made = recipeMade(it.itemID), tail = true })
+						tinsert(part, { itemID = it.itemID, note = it.note, noToken = it.noToken, made = recipeMade(it.itemID), tail = true, common = x.below })
 					end
 				end
 				if #part > 0 then
-					tinsert(tail, { header = true, text = x.name, en = x.en, tail = true, section = true })
+					-- common = 보스마다 똑같이 붙는 공용 목록 ("전체" 목록에서는 보스 아래에서 빼고 맨 아래에 한 번)
+					tinsert(tail, { header = true, text = x.name, en = x.en, tail = true, section = true, common = x.below })
 					for _, e in ipairs(part) do tinsert(tail, e) end
 				end
 			end
@@ -1183,6 +1185,57 @@ function Data:BuildItemList(key, bossIndex, npcID, diff)
 			for _, e in ipairs(tail) do tinsert(list, e) end
 		end
 	end
+	return list
+end
+
+-- ---------------------------------------------------------------------------
+-- 던전 탭 가운데 칸 맨 위 "전체" 줄: 모든 보스의 전리품을 한 목록으로
+-- ---------------------------------------------------------------------------
+Data.ALL = "all" -- 그 줄의 index (원본 줄 번호와 겹치지 않게 글자)
+-- 가운데 칸 맨 위에 넣을 줄. 던전 탭이 아니거나 줄이 하나뿐이면 nil
+function Data:AllRow(bosses)
+	local n = 0
+	for _, b in ipairs(bosses) do if not b.header then n = n + 1 end end
+	if self.tab.key ~= "dungeons" or n < 2 then return nil end
+	return { index = Data.ALL, en = "All", kr = L.ALL_BOSSES, all = true }
+end
+
+-- 보스 순서대로 [이름 머리글(누르면 그 보스만)] + 전리품, 그 아래 일반몹 · 세트 같은 기타 목록, 공용 목록(던전 공용 도안)은 맨 아래에 한 번.
+-- bosses = 가운데 칸 목록, head(b) = 머리글 글자. 못 읽은 표가 있으면(전투 중 등) list.incomplete = true
+function Data:BuildAllList(key, bosses, head)
+	local list, last = {}, {}
+	local given = {} -- 보스 아래에 이미 붙인 보충 드랍
+	for _, b in ipairs(bosses) do
+		if not b.header and not b.all then
+			local x = self:ExtraEntry(key, b.index)
+			local items, err = self:BuildItemList(key, b.index, b.npcID)
+			if not items then
+				list.incomplete = true
+				items = { { header = true, keep = true, text = L.ERROR..tostring(err) } }
+			end
+			local part, sub = {}, nil
+			for _, e in ipairs(items) do
+				if e.lead or e.common then
+					-- "전리품" 머리글은 보스 이름이 대신하고, 공용 목록은 맨 아래에
+				elseif e.header then
+					e.section = nil
+					if x and x.perBoss then sub = e else tinsert(part, e) end
+				elseif not (x and x.perBoss and given[e.itemID]) then
+					-- 보충 드랍 줄: 보스 아래에 못 붙인 것(일반몹 등)만 남긴다
+					if sub then tinsert(part, sub) sub = nil end
+					if e.tail then given[e.itemID] = true end
+					tinsert(part, e)
+				end
+			end
+			if #part > 0 then
+				local out = x and x.perBoss and x.below and last or list
+				tinsert(out, { header = true, top = true, section = true, text = head(b), en = b.en,
+					go = { tab = self.tab.key, key = key, boss = b.index } })
+				for _, e in ipairs(part) do tinsert(out, e) end
+			end
+		end
+	end
+	for _, e in ipairs(last) do tinsert(list, e) end
 	return list
 end
 

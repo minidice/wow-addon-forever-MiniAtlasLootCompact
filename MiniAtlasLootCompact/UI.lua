@@ -214,19 +214,46 @@ function UI.Button(parent, w, h, label, size)
 	return b
 end
 
+-- 1px 테두리 (펼침 메뉴 상자, 숫자 칸)
+local function boxEdges(f)
+	local c = UI.IsNative() and { 0.50, 0.42, 0.26, 1 } or C.line
+	for _, e in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" }, { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }) do
+		local t = UI.Solid(f, "BORDER", c)
+		t:SetPoint(e[1]) t:SetPoint(e[2])
+		if e[1]:sub(1, 3) == e[2]:sub(1, 3) then t:SetHeight(1) else t:SetWidth(1) end
+	end
+end
+
+-- 두 자리 숫자 칸 (착용 레벨). onChange = 사람이 고쳤을 때만. box:Value() = 숫자 또는 nil
+function UI.NumberBox(parent, w, onChange)
+	local box = CreateFrame("EditBox", nil, parent)
+	box:SetSize(w, UI.IsNative() and 22 or 18)
+	box:SetAutoFocus(false)
+	box:SetNumeric(true)
+	box:SetMaxLetters(2)
+	box:SetJustifyH("CENTER")
+	UI.SetFont(box, 12)
+	box:SetTextColor(1, 1, 1)
+	UI.Solid(box, "BACKGROUND", { 0, 0, 0, 0.55 }):SetAllPoints()
+	boxEdges(box)
+	box:SetScript("OnTextChanged", function(_, user) if user then onChange() end end)
+	box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+	box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+	function box:Value()
+		local n = tonumber(self:GetText())
+		return n and n > 0 and n or nil
+	end
+	return box
+end
+
 -- 펼침 메뉴 상자: [이름        ▼]. 누르는 버튼과 달라 보이게 어두운 칸에 글자는 왼쪽, 화살표는 오른쪽.
 -- d.text = 글자, d:SetOn(고른 것이 기본이 아님), d:SetOpen(펼침)
 function UI.Dropdown(parent, w)
 	local d = CreateFrame("Button", nil, parent)
 	d:SetSize(w, UI.IsNative() and 22 or 18)
-	local edge = UI.IsNative() and { 0.50, 0.42, 0.26, 1 } or C.line
 	d.bg = UI.Solid(d, "BACKGROUND", { 0, 0, 0, 0.55 })
 	d.bg:SetAllPoints()
-	for _, e in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" }, { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }) do
-		local t = UI.Solid(d, "BORDER", edge)
-		t:SetPoint(e[1]) t:SetPoint(e[2])
-		if e[1]:sub(1, 3) == e[2]:sub(1, 3) then t:SetHeight(1) else t:SetWidth(1) end
-	end
+	boxEdges(d)
 	d.arrow = d:CreateTexture(nil, "OVERLAY")
 	d.arrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow") -- 오른쪽을 보는 화살표를 돌려 쓴다
 	d.arrow:SetSize(14, 14)

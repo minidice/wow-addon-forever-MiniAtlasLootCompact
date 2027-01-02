@@ -24,7 +24,8 @@ local DEFAULTS = {
 	itemView = "icon", -- "icon" (2열 x 15행) | "list" (한 줄)
 	sourceTip = true, -- 아이템 툴팁 모양: true = Compact (출처 줄 한글, 던전 공용 도안 "보스 공용" 한 줄), false = 기본 (SourceTip.lua)
 	skin = "native", -- 창 모양: "native" (게임 창 템플릿) | "flat" (색 상자). UI.lua
-	filter = { off = {}, open = false }, -- 아이템 필터: 꺼진 칸, 판 열림 (Filter.lua)
+	filter = { off = {}, stats = {}, open = false }, -- 아이템 필터: 꺼진 칸, 능력치 조건, 판 열림 (Filter.lua)
+	filterSets = {}, -- 저장한 필터들 (Filter.Save)
 }
 
 local db
@@ -36,9 +37,9 @@ local nameQueue, lastNameEvent = {}, 0 -- 이름을 서버에 물어볼 아이�
 local function Now() return GetTime and GetTime() or 0 end
 -- dungeon/boss = 왼쪽/가운데 칸에서 고른 것 (탭이 바뀌어도 이름은 그대로 둔다)
 -- diff = 오른쪽 칸 난이도(진영, 방어구 종류), openSets = 펼친 세트
--- hidden = 필터로 숨긴 줄 수 (제목 줄과 필터 버튼에)
+-- hidden = 필터로 숨긴 줄 수 (제목 줄과 필터 버튼에), waiting / missing = 능력치 조건을 아직 / 끝내 못 본 아이템 수
 local state = { tab = "dungeons", dungeon = nil, boss = nil, dungeons = {}, bosses = {}, items = {},
-	diff = nil, diffs = {}, openSets = {}, hidden = 0 }
+	diff = nil, diffs = {}, openSets = {}, hidden = 0, waiting = 0, missing = 0 }
 -- 아이템 필터 버튼, 펼침 판, 판 안의 칸 버튼들
 local filterButton, filterPanel, filterToggles = nil, nil, {}
 -- 탭마다 마지막으로 본 것 (탭을 다시 누르면 그대로 돌아온다)
@@ -189,6 +190,15 @@ local function SetMark(tex, special)
 	return true
 end
 
+-- "전체" 목록의 보스 머리글: "7. 로데론 대장  Lv.19 · 희귀"
+local function BossHead(b)
+	local sub = {}
+	local lv = b.level == 999 and "Lv.??" or BossLevelText(b.level)
+	if lv ~= "" then sub[1] = lv end
+	if b.special and L.SPECIAL[b.special] then sub[#sub + 1] = L.SPECIAL[b.special] end
+	return (b.num and (b.num..". ") or "")..b.kr..(#sub > 0 and ("  |cff888888"..table.concat(sub, " · ").."|r") or "")
+end
+
 local function CreateBossRow(row)
 	UI.RowBase(row)
 	row.num = UI.Text(row, 11, C.gold, "RIGHT")
@@ -213,6 +223,7 @@ local function CreateBossRow(row)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		GameTooltip:AddLine(b.kr, C.gold[1], C.gold[2], C.gold[3])
 		if b.en ~= b.kr then GameTooltip:AddLine(b.en, 0.6, 0.6, 0.6) end
+		if b.all then GameTooltip:AddLine(L.ALL_BOSSES_TT, 1, 1, 1, true) end
 		local lv = BossLevelText(b.level)
 		if lv ~= "" then GameTooltip:AddLine(L.LEVEL.." "..(lv:gsub("^Lv%.", "")), 1, 1, 1) end
 		local sp = b.special and L.SPECIAL[b.special]
@@ -254,7 +265,7 @@ local function UpdateBossRow(row, b)
 	row.name:SetPoint("LEFT", left, 0)
 	row.name:SetPoint("RIGHT", row, "RIGHT", -4, 0)
 	row.name:SetText(b.kr) row.name:Show()
-	local c = (b.extra and { 0.75, 0.75, 0.78 }) or SPECIAL_COLOR[b.special] or C.text
+	local c = (b.all and C.gold) or (b.extra and { 0.75, 0.75, 0.78 }) or SPECIAL_COLOR[b.special] or C.text
 	row.name:SetTextColor(c[1], c[2], c[3])
 	UI.SetSelected(row, not search and b.index == state.boss)
 end
@@ -329,10 +340,10 @@ end
 local function ItemButtonScripts(btn)
 	btn.OnEnterExtra = function(self)
 		local d = self.data
-		if d and d.go then -- 검색 결과 머리글: 눌러서 그 목록으로
+		if d and d.go then -- 검색 결과 · "전체" 목록의 머리글: 눌러서 그 목록으로
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 			GameTooltip:AddLine(d.text, 1, 1, 1)
-			GameTooltip:AddLine(L.GO_TT)
+			GameTooltip:AddLine(d.top and L.ALL_GO_TT or L.GO_TT)
 			GameTooltip:Show()
 			return
 		end
@@ -551,7 +562,7 @@ local function CreateGridRow(row)
 		self.goHl:Show()
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		GameTooltip:AddLine(g.text, 1, 1, 1)
-		GameTooltip:AddLine(L.GO_TT)
+		GameTooltip:AddLine(g.top and L.ALL_GO_TT or L.GO_TT)
 		GameTooltip:Show()
 	end)
 	row:SetScript("OnLeave", function(self) self.goHl:Hide() GameTooltip:Hide() end)
@@ -606,10 +617,12 @@ end
 -- ---------------------------------------------------------------------------
 -- 필터로 숨긴 줄이 있으면 제목 뒤에 회색으로
 local function HiddenText()
-	if Filter.IsActive() and (state.hidden or 0) > 0 then
-		return "   |cff888888"..format(L.FILTER_HIDDEN, state.hidden).."|r"
-	end
-	return ""
+	if not Filter.IsActive() then return "" end
+	local t = {}
+	if (state.hidden or 0) > 0 then t[1] = format(L.FILTER_HIDDEN, state.hidden) end
+	if state.waiting > 0 then t[#t + 1] = format(L.FILTER_WAIT, state.waiting) end
+	if state.missing > 0 then t[#t + 1] = format(L.FILTER_NODATA, state.missing) end
+	return #t > 0 and "   |cff888888"..table.concat(t, " · ").."|r" or ""
 end
 
 local function UpdateTitle()
@@ -683,6 +696,7 @@ local function UpdateFilterButton()
 	if sw and sw > 0 then filterButton:SetWidth(math.max(56, sw + (filterButton.bg and 12 or 20))) end
 	filterButton:SetOn(filterPanel and filterPanel:IsShown() or false)
 	for _, b in ipairs(filterToggles) do b:SetOn(Filter.IsOn(b.filterKey)) end
+	if filterPanel and filterPanel:IsShown() then filterPanel.Refresh() end
 end
 
 -- 필터가 켜져 있으면 걸러서 두 칸씩 당겨 채운다 (원본 배치 대신). 다 걸러지면 안내 한 줄
@@ -692,7 +706,7 @@ local function FilteredView(items, open, noMade)
 	-- 아이템 없이 글만 있는 페이지(안내 머리글뿐)는 필터 탓이 아니므로 그대로
 	if #f == 0 and state.hidden == 0 then f = items end
 	if #f == 0 then
-		local list = { { header = true, text = L.FILTER_EMPTY } }
+		local list = { { header = true, text = next(Filter.pending) and L.FILTER_EMPTY_WAIT or L.FILTER_EMPTY } }
 		return list, list
 	end
 	return Data.ExpandSets(f, open), Data.BuildFlatGrid(f, open, noMade, gridCols)
@@ -705,7 +719,9 @@ local function RebuildItems(keepOffset, refilter)
 	local list, grid
 	if not refilter then ClearRecipePopup() end
 	local filtering = Filter.IsActive()
-	if filtering then for k in pairs(Filter.unknown) do Filter.unknown[k] = nil end end -- 지금 그리는 목록의 모르는 아이템만 남긴다
+	for _, t in ipairs({ Filter.unknown, Filter.pending, Filter.missing }) do -- 지금 그리는 목록의 모르는 아이템만 남긴다
+		for k in pairs(t) do t[k] = nil end
+	end
 	Data.PieceFilter = filtering and Filter.Pass or nil -- 펼친 세트 부위도 거른다
 	state.hidden = 0
 	-- 아이콘 보기: 원본 창으로 볼 수 있는 도안이면 만드는 아이템 줄을 넣지 않는다 (목록 보기는 그대로)
@@ -734,8 +750,12 @@ local function RebuildItems(keepOffset, refilter)
 		list, grid = FilteredView(items, state.openSets, noMade)
 	else
 		list = Data.ExpandSets(items, state.openSets)
-		grid = Data.BuildItemGrid(items, state.openSets, noMade, gridCols)
+		-- "전체" 목록은 보스마다 원본 칸 번호가 겹치므로 검색 결과처럼 순서대로 채운다
+		grid = (state.boss == Data.ALL and Data.BuildFlatGrid or Data.BuildItemGrid)(items, state.openSets, noMade, gridCols)
 	end
+	state.waiting, state.missing = 0, 0
+	for _ in pairs(Filter.pending) do state.waiting = state.waiting + 1 end
+	for _ in pairs(Filter.missing) do state.missing = state.missing + 1 end
 	itemList:SetData(list, keepOffset)
 	itemGrid:SetData(grid, keepOffset)
 	UpdateFilterButton()
@@ -753,21 +773,40 @@ function ns.FilterMyClass()
 	Filter.SetClass(UnitClass and select(2, UnitClass("player")))
 	FilterChanged()
 end
+-- 능력치 · 레벨 조건, 초기화, 저장한 필터 (db.filterSets)
+function ns.FilterStat(key, on) Filter.SetStat(key, on) FilterChanged() end
+function ns.FilterAny(any) Filter.SetAny(any) FilterChanged() end
+function ns.FilterLevel(lo, hi) Filter.SetLevel(lo, hi) FilterChanged() end
+function ns.FilterReset() Filter.Reset() FilterChanged() end
+function ns.FilterPage(page) db.filter.page = page UpdateFilterButton() end
+function ns.FilterSave()
+	if not Filter.IsActive() then return end
+	Filter.Save(db.filterSets, UnitClass and select(2, UnitClass("player")))
+	UpdateFilterButton()
+end
+function ns.FilterUse(i) if db.filterSets[i] then Filter.Use(db.filterSets[i]) FilterChanged() end end
+function ns.FilterDrop(i) table.remove(db.filterSets, i) UpdateFilterButton() end
 
 function ns.SelectBoss(index, diff)
 	if state.boss ~= index then state.openSets = {} end
 	state.boss = index
 	if Data.tab.key == "dungeons" then db.lastBoss = index end
+	local all = index == Data.ALL -- 던전 탭은 모든 줄이 난이도 하나라 "전체" 에는 난이도 버튼이 없다
 	local npcID
 	for _, b in ipairs(state.bosses) do if b.index == index then npcID = b.npcID break end end
 	-- 난이도: 이 항목에 있으면 지금 것 유지, 없으면 기본값
-	state.diffs = Data:GetDifficulties(state.dungeon, index)
+	state.diffs = all and {} or Data:GetDifficulties(state.dungeon, index)
 	local keep = diff or state.diff
 	local found = false
 	for _, d in ipairs(state.diffs) do if d.id == keep then found = true break end end
-	state.diff = found and keep or Data:DefaultDifficulty(state.dungeon, index, state.diffs)
-	local items, err = Data:BuildItemList(state.dungeon, index, npcID, state.diff)
-	state.items = items or { error = err }
+	if all then
+		state.diff = nil
+		state.items = Data:BuildAllList(state.dungeon, state.bosses, BossHead)
+	else
+		state.diff = found and keep or Data:DefaultDifficulty(state.dungeon, index, state.diffs)
+		local items, err = Data:BuildItemList(state.dungeon, index, npcID, state.diff)
+		state.items = items or { error = err }
+	end
 	RebuildItems()
 	UpdateDiffButtons()
 	bossList:Refresh()
@@ -799,6 +838,8 @@ function ns.SelectDungeon(key, bossIndex, diff)
 	state.dungeon = key
 	if Data.tab.key == "dungeons" then db.lastDungeon = key end
 	state.bosses = Data:BuildBossList(key)
+	local all = Data:AllRow(state.bosses)
+	if all then table.insert(state.bosses, 1, all) end
 	bossList:SetData(state.bosses)
 	dungeonList:Refresh()
 	local first, firstAny
@@ -923,15 +964,37 @@ local function ItemName(id)
 	return nil
 end
 
+-- 능력치 필터도 같은 대기열로 아이템 정보를 받는다 (이름이 왔으면 능력치도 읽을 수 있다)
+function Filter.Loaded(id)
+	local name = ItemName(id)
+	return name and true or name
+end
+
+-- 받기를 그만둔 아이템의 정보가 뒤늦게 왔다. 옛 API 는 받았는지 물어볼 수 없어 ItemName 이 계속 "없음" 이라고 하므로 여기서 이름을 넣는다
+function ns.NameArrived(id)
+	local name = not IsCached and GetItemInfo(id)
+	if name then nameCache[id] = name:lower() end
+end
+
+-- 능력치 필터가 정보를 기다리는 동안 1초마다: 지금 목록의 아이템 중 알림 없이 도착했거나 다시 물어볼 때가 된 것이 있으면 true.
+-- waiting 전체를 보지 않는다: 먼저 보던 던전의 답 없는 아이템 때문에 지금 목록을 계속 다시 만들지 않게
+function ns.FilterArrived()
+	for id in pairs(Filter.pending) do
+		if (IsCached and IsCached(id)) or Now() - (waiting[id] or 0) >= 10 then return true end
+	end
+	return false
+end
+
 -- 검색을 열어 둔 동안 1초마다: 알림 없이 도착한 이름, 다시 물어볼 때가 된 이름이 있으면 다시 찾게 한다
 -- (ns 에 두는 까닭: 창을 만드는 함수가 Lua 5.1 의 바깥 지역 변수 한도 60개에 닿아 있다)
+-- 지금 검색이 이름을 못 본 아이템(search.asked)만 본다: 필터나 다른 탭 검색이 남긴 답 없는 요청 때문에 계속 다시 찾지 않게
 function ns.PollNames()
-	for id, asked in pairs(waiting) do
+	for id in pairs(search and search.asked or {}) do
 		if IsCached and IsCached(id) then
 			searchDirty, lastNameEvent = true, Now()
 			return
 		end
-		if Now() - asked >= 10 then searchDirty = true end
+		if Now() - (waiting[id] or 0) >= 10 then searchDirty = true end
 	end
 end
 
@@ -1007,11 +1070,17 @@ function ns.ItemSearch(text)
 	else
 		local tabs, pending, failed = ns.SearchTabs()
 		local out, count, wait, over = {}, 0, 0, false
+		local asked = {} -- 아직 이름을 모르는 아이템 (ns.PollNames)
+		local function nameOf(id)
+			local name = ItemName(id)
+			if name == nil then asked[id] = true end
+			return name
+		end
 		for _, t in ipairs(tabs) do for _, g in ipairs(t.groups) do
 			-- 난이도가 여럿인 항목(진영, 방어구 종류)은 난이도마다 머리글을 따로: 누르면 그 아이템이 있는 난이도로 연다
 			local byDiff, order, setHit = {}, {}, {}
 			for _, e in ipairs(g.entries) do
-				local ok, w = Data.MatchEntry(e, q, ItemName)
+				local ok, w = Data.MatchEntry(e, q, nameOf)
 				if w then wait = wait + 1 end
 				if ok and e.setID then setHit[e.setKey] = true end
 				-- 세트 이름이 맞았으면 그 부위는 따로 넣지 않는다 (세트를 펼치면 나온다)
@@ -1035,7 +1104,7 @@ function ns.ItemSearch(text)
 			end
 		end end
 		search = { q = q, results = out, count = count, waiting = wait, over = over,
-			all = db.searchAll, pending = pending, failed = failed,
+			all = db.searchAll, pending = pending, failed = failed, asked = asked,
 			open = same and prev.open or {} }
 	end
 	searchDirty = search.pending or false -- 안 연 탭이 남았으면 다음 갱신 때 이어서
@@ -1071,9 +1140,9 @@ function ns.GoTo(go)
 	end
 end
 
--- 아이템 줄이 있는 곳 { tab=, key=, boss=, diff= } (즐겨찾기 등록). 검색 중이면 그 줄 위의 가장 가까운 머리글
+-- 아이템 줄이 있는 곳 { tab=, key=, boss=, diff= } (즐겨찾기 등록). 검색 중이거나 "전체" 목록이면 그 줄 위의 가장 가까운 머리글
 function ns.ItemPlace(row)
-	if not search then return { tab = Data.tab.key, key = state.dungeon, boss = state.boss, diff = state.diff } end
+	if not search and state.boss ~= Data.ALL then return { tab = Data.tab.key, key = state.dungeon, boss = state.boss, diff = state.diff } end
 	local line, data = row, itemList.data
 	if row.isCell then line, data = row.row, itemGrid.data end
 	for i = line.dataIndex or 0, 1, -1 do
@@ -1138,12 +1207,13 @@ local function Column(parent, x, width, title)
 	return p
 end
 
--- 아이템 필터 판 (전리품 칸 위쪽). 첫 줄 = 전체 체크 / 전체 해제 / 내 직업, 다음 줄부터 묶음 이름 + 칸 버튼 (넘치면 다음 줄)
+-- 아이템 필터 판 (전리품 칸 위쪽). 첫 줄 = 전체 체크 / 전체 해제 / 내 직업, 다음 줄부터 묶음 이름 + 칸 버튼 (넘치면 다음 줄).
+-- 전리품 칸의 판(detail)은 두 장: [장비] 와 [능력치 · 레벨]. 판이 길어져 목록을 가리지 않게 한 장씩. 저장한 필터 줄은 두 장 모두 맨 아래
 local COL3 = W - (12 + COL1 + 8 + COL2 + 8) - 12
 -- set = { groups=, toggles=, label=, isOn=, set=, all=, class= } (즐겨찾기 탭은 자기 것을 넣는다). 없으면 전리품 칸
 local function BuildFilterPanel(parent, set)
 	set = set or { groups = Filter.GROUPS, toggles = filterToggles, label = Filter.Label, isOn = Filter.IsOn,
-		set = ns.FilterSet, all = ns.FilterAll, class = ns.FilterMyClass }
+		set = ns.FilterSet, all = ns.FilterAll, class = ns.FilterMyClass, detail = true }
 	local p = CreateFrame("Frame", nil, parent)
 	p:SetPoint("TOPLEFT", parent, "TOPLEFT", 6, -26)
 	p:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -6, -26)
@@ -1151,47 +1221,159 @@ local function BuildFilterPanel(parent, set)
 	bg:SetAllPoints()
 	local BH = UI.IsNative() and 22 or 18 -- 게임 버튼 템플릿은 22 보다 낮게 안 된다
 	local LABEL_W = 56
-	local parts = {} -- { b =, w =, left = } 또는 { label = }
-	local function add(text, onClick, left)
-		local b = UI.Button(p, 40, 18, text, 11)
+	-- { f = 부품, w = 너비, left = 줄이 넘칠 때 시작하는 곳, page = 이 장에서만, gap = 앞에 띄움, text = 글자만, off = 숨김 } 또는 { label = 새 줄 이름, page = }
+	local parts = {}
+	local function fit(b)
 		local tw = b.text.GetStringWidth and b.text:GetStringWidth() or 0
 		if not tw or tw <= 0 then tw = 30 end
 		local bw = math.floor(tw + (b.bg and 12 or 20))
 		b:SetWidth(bw)
-		b:SetScript("OnClick", onClick)
-		parts[#parts + 1] = { b = b, w = bw, left = left }
-		return b
+		return bw
 	end
-	add(L.FILTER_ALL, function() set.all(true) end, 4)
-	add(L.FILTER_CLEAR, function() set.all(false) end, 4)
-	add(L.FILTER_CLASS, function() set.class() end, 4)
-	for _, g in ipairs(set.groups) do
+	local function put(f, w, left, page)
+		local it = { f = f, w = w, left = left, page = page }
+		parts[#parts + 1] = it
+		return it
+	end
+	local function add(text, onClick, left, page)
+		local b = UI.Button(p, 40, 18, text, 11)
+		b:SetScript("OnClick", onClick)
+		return b, put(b, fit(b), left, page)
+	end
+	local function addRow(text, page)
 		local label = UI.Text(p, 11, C.gold)
-		label:SetText(L["FILTER_"..g.key:upper()])
-		parts[#parts + 1] = { label = label }
+		label:SetText(text)
+		parts[#parts + 1] = { label = label, page = page }
+	end
+	local GEAR, STAT = set.detail and "gear" or nil, "stat"
+	local d = set.detail and { stats = {}, sets = {} } or nil
+	if d then
+		d.gear = add(L.FILTER_PAGE_GEAR, function() ns.FilterPage(GEAR) end, 4)
+		d.stat = add(L.FILTER_PAGE_STAT.." 00", function() ns.FilterPage(STAT) end, 4) -- 너비는 켠 조건 수까지
+		local _, it
+		d.all, it = add(L.FILTER_MODE_ALL, function() ns.FilterAny(false) end, 4, STAT)
+		it.gap = 10
+		d.any = add(L.FILTER_MODE_ANY, function() ns.FilterAny(true) end, 4, STAT)
+		_, it = add(L.FILTER_ALL, function() set.all(true) end, 4, GEAR)
+		it.gap = 10
+	else
+		add(L.FILTER_ALL, function() set.all(true) end, 4)
+	end
+	add(L.FILTER_CLEAR, function() set.all(false) end, 4, GEAR)
+	add(L.FILTER_CLASS, function() set.class() end, 4, GEAR)
+	if d then add(L.FILTER_RESET, function() ns.FilterReset() end, 4) end
+	for _, g in ipairs(set.groups) do
+		addRow(L["FILTER_"..g.key:upper()], GEAR)
 		for _, k in ipairs(g.keys) do
-			local b = add(set.label(k), function(self) set.set(self.filterKey, not set.isOn(self.filterKey)) end, LABEL_W)
+			local b = add(set.label(k), function(self) set.set(self.filterKey, not set.isOn(self.filterKey)) end, LABEL_W, GEAR)
 			b.filterKey = k
 			set.toggles[#set.toggles + 1] = b
 		end
 	end
+	if d then
+		for _, g in ipairs(Filter.STATS) do
+			addRow(L["FILTER_"..g.key:upper()], STAT)
+			for _, k in ipairs(g.keys) do
+				local b = add(L.FILTER_STATS[k], function(self) ns.FilterStat(self.statKey, not Filter.IsStat(self.statKey)) end, LABEL_W, STAT)
+				b.statKey = k
+				d.stats[#d.stats + 1] = b
+			end
+		end
+		addRow(L.FILTER_LEVEL, STAT)
+		local function level() ns.FilterLevel(d.lo:Value(), d.hi:Value()) end
+		d.lo, d.hi = UI.NumberBox(p, 36, level), UI.NumberBox(p, 36, level)
+		local dash = UI.Text(p, 11, C.text)
+		dash:SetText("~")
+		put(d.lo, 36, LABEL_W, STAT)
+		put(dash, 8, LABEL_W, STAT).text = true
+		put(d.hi, 36, LABEL_W, STAT)
+		addRow(L.FILTER_SAVED)
+		for i = 1, 10 do
+			local b, it = add("", function(_, mouseButton)
+				if mouseButton == "RightButton" then ns.FilterDrop(i) else ns.FilterUse(i) end
+			end, LABEL_W)
+			b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+			b:HookScript("OnEnter", function(self)
+				GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+				GameTooltip:AddLine(self.text:GetText(), 1, 1, 1, true)
+				GameTooltip:AddLine(L.FILTER_SAVED_TT)
+				GameTooltip:Show()
+			end)
+			b:HookScript("OnLeave", function() GameTooltip:Hide() end)
+			b.setIndex = i
+			it.cap = true
+			if b.text.SetWordWrap then b.text:SetWordWrap(false) end -- 너비를 줄인 이름이 두 줄이 되지 않게
+			d.sets[i] = it
+		end
+		d.saveButton, d.save = add(L.FILTER_SAVE, function() ns.FilterSave() end, LABEL_W)
+		local hint = UI.Text(p, 11, C.sub)
+		hint:SetText(L.FILTER_SAVE_HINT)
+		d.hint = put(hint, 200, LABEL_W)
+		d.hint.text = true
+	end
+	p.detail = d
+	-- 켠 조건, 저장한 필터, 보이는 장을 지금 값으로 (UpdateFilterButton)
+	function p.Refresh()
+		if not d then return end
+		p.page = db.filter.page == STAT and STAT or GEAR
+		d.gear:SetOn(p.page == GEAR) d.stat:SetOn(p.page == STAT)
+		local n = Filter.DetailCount()
+		d.stat.text:SetText(n > 0 and L.FILTER_PAGE_STAT.." "..n or L.FILTER_PAGE_STAT)
+		d.all:SetOn(not Filter.IsAny()) d.any:SetOn(Filter.IsAny())
+		for _, b in ipairs(d.stats) do b:SetOn(Filter.IsStat(b.statKey)) end
+		local lo, hi = Filter.Level()
+		if d.lo:Value() ~= lo then d.lo:SetText(lo or "") end
+		if d.hi:Value() ~= hi then d.hi:SetText(hi or "") end
+		local known = false
+		for i, it in ipairs(d.sets) do
+			local t = db.filterSets[i]
+			it.off = not t
+			if t then
+				local same = Filter.Same(t)
+				known = known or same
+				if it.f.text.SetWidth then it.f.text:SetWidth(0) end -- 지난번에 줄인 너비를 풀고 잰다
+				it.f.text:SetText(t.name)
+				it.w = fit(it.f)
+				it.f:SetOn(same)
+			end
+		end
+		d.save.off = known or not Filter.IsActive() or #db.filterSets >= #d.sets
+		d.hint.off = #db.filterSets > 0 or not d.save.off
+		p.Layout()
+	end
 	-- 버튼 늘어놓기 (넘치면 다음 줄). 전리품 칸 너비가 바뀌면 다시 (ApplyLayout)
 	function p.Layout(width)
+		width = width or p.width
+		p.width = width
+		local textY = math.floor((BH - 11) / 2)
 		local x, y = 4, -4
 		for _, it in ipairs(parts) do
-			if it.label then
-				x, y = LABEL_W, y - BH - 6
-				it.label:ClearAllPoints()
-				it.label:SetPoint("TOPLEFT", 6, y - math.floor((BH - 11) / 2))
+			local f = it.label or it.f
+			if it.off or (it.page and it.page ~= p.page) then f:Hide()
 			else
-				if x + it.w > width and x > it.left then x = it.left y = y - BH - 2 end
-				it.b:ClearAllPoints()
-				it.b:SetPoint("TOPLEFT", x, y)
-				x = x + it.w + 3
+				f:Show()
+				f:ClearAllPoints()
+				if it.label then
+					x, y = LABEL_W, y - BH - 6
+					f:SetPoint("TOPLEFT", 6, y - textY)
+				else
+					local w = it.w
+					if it.cap then -- 이름이 긴 저장한 필터: 판 너비까지만 (전체 이름은 툴팁). 판이 다시 넓어지면 제 너비로
+						local long = w > width - it.left
+						if long then w = width - it.left end
+						f:SetWidth(w)
+						f.text:SetWidth(long and w - 12 or 0)
+					end
+					x = x + (it.gap or 0)
+					if x + w > width and x > it.left then x = it.left y = y - BH - 2 end
+					f:SetPoint("TOPLEFT", x, it.text and y - textY or y)
+					x = x + w + 3
+				end
 			end
 		end
 		p:SetHeight(-y + BH + 4)
 	end
+	p.page = GEAR
 	p.Layout(COL3 - 12)
 	p:Hide()
 	return p
@@ -1737,7 +1919,7 @@ local function BuildFrame()
 		if event == "PLAYER_REGEN_ENABLED" then
 			ns.RetryTabs()
 			Data:ForgetIncompleteIndex() -- 전투 중 못 읽은 표가 있던 검색 목록은 다시 모은다
-			if state.items and state.items.error and state.boss then ns.SelectBoss(state.boss) end
+			if state.items and (state.items.error or state.items.incomplete) and state.boss then ns.SelectBoss(state.boss) end
 			return
 		end
 		-- 이 알림의 실패는 "없는 아이템" 으로 보지 않는다 (다시 물어보고, 그래도 없으면 MAX_ASKS 에서 멈춘다)
@@ -1747,6 +1929,9 @@ local function BuildFrame()
 			if success == false then failedItems[itemID] = true end
 			dirty = true
 		end
+		-- 능력치 조건을 기다리던 아이템, 받기를 그만둔 뒤에 온 아이템
+		if itemID and Filter.pending[itemID] then filterDirty = true
+		elseif itemID and success ~= false and Filter.missing[itemID] then ns.NameArrived(itemID) filterDirty = true end
 		-- 필터가 몰라서 보여 둔 아이템의 정보가 오면 다시 거른다 (OnUpdate 에서 묶어서 한 번)
 		if itemID and Filter.unknown[itemID] then
 			Filter.unknown[itemID] = nil
@@ -1786,7 +1971,18 @@ local function BuildFrame()
 				ns.ItemSearch(search.q)
 			end
 			titleTimer = titleTimer + elapsed
-			if titleTimer >= 1 then titleTimer = 0 ns.PollNames() UpdateTitle() end
+			if titleTimer >= 1 then
+				titleTimer = 0
+				ns.PollNames()
+				if ns.FilterArrived() then filterDirty = true end -- 찾은 줄의 만드는 아이템 · 세트 부위
+				UpdateTitle()
+			end
+		elseif state.waiting > 0 then
+			titleTimer = titleTimer + elapsed
+			if titleTimer >= 1 then
+				titleTimer = 0
+				if ns.FilterArrived() then filterDirty = true end
+			end
 		end
 		if filterDirty then
 			filterTimer = filterTimer + elapsed

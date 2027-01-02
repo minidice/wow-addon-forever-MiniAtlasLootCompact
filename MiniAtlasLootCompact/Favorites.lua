@@ -1080,7 +1080,7 @@ end
 -- 그 옵션이 붙은 아이템 링크 (게임이 이름과 능력치를 계산한다)
 function Pick.Link(id, key)
 	local bonus = key and ns.Data.RandomOptions(id)[key]
-	return bonus and format("item:%d::::::::::::1:%d", id, bonus)
+	return bonus and ns.Data.RandomLink(id, bonus)
 end
 function Pick.Tooltip(id, key)
 	local link = Pick.Link(id, key)

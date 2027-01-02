@@ -2,6 +2,24 @@
 
 새 버전은 이 파일 맨 위에 덧붙입니다. (한글 / English)
 
+## 1.2.18 (2027-01-03)
+
+- **던전 전체 보기**: `던전·공격대` 탭에서 던전을 고르면 첫 보스 대신 맨 위의 `전체` 가 열립니다. 모든 보스의 전리품이 보스 이름 아래에 순서대로 이어져 스크롤만 내리면 누가 무엇을 주는지 보입니다. 보스 이름을 누르면 그 보스만 봅니다. 여러 보스가 같이 주는 `던전 공용 도안` 은 맨 아래에 한 번만 나옵니다
+- **능력치로 거르기**: `필터` 판에 `능력치 · 레벨` 장이 생겼습니다. 힘, 민첩성, 체력, 치유력, 적중 같은 능력치와 저항을 고르면 그 능력치가 붙은 장비만 남습니다. `모두 포함` 과 `하나 이상` 중에 고르고, 착용 레벨 범위도 넣을 수 있습니다
+  - `전체` 와 같이 쓰면 이 던전에 내게 필요한 것이 무엇이고 누가 주는지 한 화면에 나옵니다. 보스 하나를 볼 때와 아이템 검색 결과에도 걸립니다
+  - 무작위 옵션 장비는 붙을 수 있는 옵션 중 하나라도 맞으면 나옵니다. 티어 토큰은 바꿔 받는 장비로 봅니다
+  - 처음 보는 던전은 아이템 정보를 받는 동안 결과가 조금씩 늘어납니다. 남은 개수가 제목 줄에 나옵니다
+- **필터 저장**: 고른 조건을 `+ 지금 필터 저장` 으로 10개까지 저장합니다. 이름은 `내 직업 · 힘+치유력` 처럼 저절로 붙고, 클릭하면 다시 쓰고 오른쪽 클릭하면 지웁니다. `초기화` 는 모든 조건을 끕니다
+
+## 1.2.18 (2027-01-03)
+
+- **Whole dungeon at a glance**: picking a dungeon in the `Dungeons` tab now opens `All`, the new first row, instead of the first boss. The loot of every boss follows under its name in boss order, so scrolling shows who drops what. Click a boss name to see only that boss. `Dungeon Recipes`, shared by several bosses, appear once at the bottom
+- **Filter by stats**: the `Filter` panel has a new `Stats · Level` page. Pick stats such as Strength, Stamina, Healing or Hit, and resistances, to keep only gear that has them. Choose `Match all` or `Match any`, and set a required level range if you like
+  - Together with `All` it shows what a dungeon has for you and who drops it. It also applies to a single boss and to item search results
+  - Gear with random stats stays when one of its possible suffixes fits. Tier tokens follow the gear they turn into
+  - In a dungeon you have not opened yet, matches fill in while item data loads. The title line shows how many are left
+- **Saved filters**: `+ Save this filter` keeps up to 10 filters, named automatically like `My class · Strength+Healing`. Click one to use it, right-click to delete it. `Reset` clears every condition
+
 ## 1.2.17 (2026-12-28)
 
 - **하이잘의 수호자 도안 퀘스트**: `평판` 탭 하이잘의 수호자에 `퀘스트 보상` 줄을 넣었습니다. 영약 제조법 4종(연금술), 보조 장비 · 방패 주문식 4종(마법부여), 탄약 설계도 2종(기계공학)을 전문기술마다 하나씩 고르는 퀘스트이고, 주는 곳과 조건(약간 우호적, 60레벨, 숙련도 300)이 함께 나옵니다

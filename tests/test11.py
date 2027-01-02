@@ -64,9 +64,7 @@ r = lua.eval('''function(ns)
   local oldIndex
   for i, t in ipairs(D:GetContent("TheDeadminesForever").items) do if t == keysTable then oldIndex = i end end
   ns.SelectDungeon("TheDeadminesForever", oldIndex)
-  local firstBoss
-  for _, b in ipairs(D:BuildBossList("TheDeadminesForever")) do if not b.header then firstBoss = b.kr break end end
-  out.oldCrumb, out.firstBoss = MiniAtlasLootCompactFrame.crumb.__text, firstBoss
+  out.oldCrumb = MiniAtlasLootCompactFrame.crumb.__text
 
   -- 3-2) 왼쪽 검색 "열쇠": 맨 아래 열쇠 줄 하나, 그 아래 "└ 열쇠" 보스 줄은 없다
   local sb = MiniAtlasLootCompactFrame.searchBox
@@ -115,7 +113,7 @@ check(r['items'] > 10 and r['has7146'], 'it lists the keys (%d items)' % r['item
 check(r['keysLeft'] is None, 'no dungeon keeps the key list (%s)' % r['keysLeft'])
 check(r['shownItems'] >= 1, 'clicking it shows the keys on screen')
 check(r['crumb'] is not None and '›' not in r['crumb'] and '열쇠' in r['crumb'], 'title line is just "열쇠", not "열쇠 › 열쇠" (%s)' % r['crumb'])
-check(r['oldCrumb'] is not None and r['firstBoss'] in r['oldCrumb'], 'an old saved key index opens the first boss instead of an empty column (%s)' % r['oldCrumb'])
+check(r['oldCrumb'] is not None and '전체' in r['oldCrumb'], 'an old saved key index opens the first row (All) instead of an empty column (%s)' % r['oldCrumb'])
 check(r['leftHit'] == 1 and r['leftSub'] == 0, 'left search "열쇠": the bottom row only, no "└ 열쇠" sub row (%d, %d)' % (r['leftHit'], r['leftSub']))
 check(r['keyGroups'] == '열쇠', 'item search: keys under one "열쇠" header (%s)' % r['keyGroups'])
 check(r['bookOwners'] == 3, 'Dire Maul books stay in the 3 Dire Maul wings (%d)' % r['bookOwners'])

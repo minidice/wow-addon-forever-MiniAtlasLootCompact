@@ -44,7 +44,8 @@ AtlasLoot Continued 의 전리품 데이터를 그대로 읽어서, **모든 던
 - **신규 공격대 보충 드랍**: 하이잘 정상 · 지하굴 · 오닉시아의 둥지에서 원본 AtlasLoot 드랍표에 아직 없는 아이템을 `(임시) 보충 드랍` 줄과 보스 전리품 아래에 보여 줍니다 (와우헤드·ForeverDungeonJournal·wowtbc.gg 기록, 원본에 들어온 아이템은 저절로 빠짐)
 - **진영·방어구 종류 전환**: 얼라이언스/호드, 사슬/판금 등이 나뉜 표는 전리품 칸 위 버튼으로 바꿉니다.
 - **전리품 보기 2가지**: 아이콘 보기(원본과 같은 배치)와 목록 보기. 고른 방식은 저장됩니다.
-- **아이템 필터**: 부위 · 방어구 종류 · 무기 종류로 전리품과 검색 결과를 거릅니다. `내 직업` 한 번으로 내가 쓸 수 있는 것만 볼 수 있습니다.
+- **던전 전체 보기**: 던전을 고르면 `전체` 줄이 열려 모든 보스의 전리품이 보스 이름 아래에 순서대로 이어집니다. 이름을 누르면 그 보스만 봅니다.
+- **아이템 필터**: 부위 · 방어구 종류 · 무기 종류, 그리고 능력치 · 저항 · 착용 레벨로 전리품과 검색 결과를 거릅니다. `내 직업` 한 번으로 내가 쓸 수 있는 것만 볼 수 있고, 자주 쓰는 조건은 저장합니다. `전체` 와 같이 쓰면 그 던전에서 내게 필요한 것만 남습니다.
 - **세트 펼치기**: 수집품의 세트 이름을 누르면 부위가 펼쳐집니다.
 - **던전 세트 2 (Forever)**: 수집품 > 던전 세트에 Forever 티어 0.5 세트를 직업·역할별(근접/방어/치유/주문)로 (예: 성령의 철권). 원본은 Forever 에서 이 세트를 보여 주지 않습니다.
 - **티어 토큰 → 티어 부위**: 신규 공격대 티어 1 토큰을 누르면 바꿀 수 있는 직업별 티어 부위가 아래에 펼쳐집니다. 원본은 토큰과 세트를 잇지 않습니다
@@ -142,7 +143,8 @@ because they have no Korean translation yet. This addon shows those names **in K
 - **Extra raid drops**: for Hyjal Summit, the Barrow Deeps and Onyxia's Lair, items AtlasLoot does not list yet show in a `(Temp) Extra Drops` row and under each boss's loot (Wowhead, ForeverDungeonJournal and wowtbc.gg data; items drop out once AtlasLoot lists them)
 - **Faction and armor-type switch**: tables split by Alliance/Horde or mail/plate get buttons above the loot column.
 - **Two loot views**: icon view (same layout as the original) and list view. Your choice is saved.
-- **Item filter**: filter loot and search results by slot, armor type and weapon type. `My class` shows only what your class can use.
+- **Whole dungeon at a glance**: picking a dungeon opens `All`, where the loot of every boss follows under its name in boss order. Click a name to see only that boss.
+- **Item filter**: filter loot and search results by slot, armor type, weapon type, stats, resistances and required level. `My class` shows only what your class can use, and you can save the filters you use often. Together with `All` it leaves only what you need from that dungeon.
 - **Expandable sets**: click a set in Collections to show its pieces.
 - **Dungeon Set 2 (Forever)**: Collections > Dungeon Sets lists the Forever Tier 0.5 sets per class and role (melee/tank/healer/caster), e.g. Soulforge Fists. AtlasLoot does not show these sets on Forever.
 - **Tier tokens → tier pieces**: click a new-raid Tier 1 token to see the tier pieces it turns into, by class. AtlasLoot does not link tokens to sets
