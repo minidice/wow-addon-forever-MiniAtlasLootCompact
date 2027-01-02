@@ -11,6 +11,11 @@
   - 처음 보는 던전은 아이템 정보를 받는 동안 결과가 조금씩 늘어납니다. 남은 개수가 제목 줄에 나옵니다
 - **필터 저장**: 고른 조건을 `+ 지금 필터 저장` 으로 10개까지 저장합니다. 이름은 `내 직업 · 힘+치유력` 처럼 저절로 붙고, 클릭하면 다시 쓰고 오른쪽 클릭하면 지웁니다. `초기화` 는 모든 조건을 끕니다
 - 마라우돈 `기타` 목록에서 `겔크의 영혼 <제2대 칸>` 처럼 나오던 다섯 칸의 이름을 `겔크`, `콜크`, `마그라`, `마라우도스`, `벵` 으로 바로잡았습니다. 보석은 영혼이 아니라 본인이 줍니다
+- 혈투의 전장 (서쪽) `기타` 에서 `셴드렐라 배급원` 으로 나오던 이름을 게임과 같은 `셴드랄라 배급원` 으로 바로잡았습니다
+- **신규 공격대 드랍 다시 확인** (2027-01-03, 와우헤드 기준, 하이잘 일반몹 도안은 wowf.io 기록): `(임시) 보충 드랍` 을 고쳤습니다
+  - 지하굴 움브리노스: 가죽 손목 `Destructive Bindings`, 가죽 머리 `Hood of Fractured Halls`, 판금 발 `Dreadbound Sabatons` 를 더했습니다. `추정` 이던 7개는 드랍 기록이 확인되어 표시를 뗐습니다
+  - 하이잘 정상 일반몹: `도면: 녹지망치`, `도면: 늘푸른 방패`, `도면: 아제로시움 다리갑옷`, `도안: 세월숲 바지` 를 더했습니다. 지하굴 일반몹도 주는 도안입니다
+  - 아직 드랍 기록이 없어 `추정` 으로 더한 것: 니투스의 판금 가슴 `Warplate of Burden`, 소냐 다크할로우의 가죽 어깨 `Doomwarden Spaulders`. 오닉시아의 `왕초보를 위한 용언 완전정복` 두 권 중 한 권(21106)도 `추정` 으로 바꿨습니다
 
 ## 1.2.18 (2027-01-03)
 
@@ -20,7 +25,11 @@
   - Gear with random stats stays when one of its possible suffixes fits. Tier tokens follow the gear they turn into
   - In a dungeon you have not opened yet, matches fill in while item data loads. The title line shows how many are left
 - **Saved filters**: `+ Save this filter` keeps up to 10 filters, named automatically like `My class · Strength+Healing`. Click one to use it, right-click to delete it. `Reset` clears every condition
-- Korean client: corrected the names of the five khans in the `Misc` list of Maraudon
+- Korean client: corrected the names of the five khans in the `Misc` list of Maraudon and of the Shen'dralar Provisioner in Dire Maul West
+- **New raid drops checked again** (2027-01-03, against Wowhead; Hyjal trash recipes from wowf.io). Changes to `(Temp) Extra Drops`:
+  - Umbrinoth in The Barrow Deeps: added Destructive Bindings, Hood of Fractured Halls and Dreadbound Sabatons. Seven items marked `unconfirmed` now have recorded drops, so the mark is gone
+  - Hyjal Summit trash: added Plans: Greenhammer, Plans: Evergreen Shield, Plans: Azerothium Legplates and Pattern: Elderwild Pants, which Barrow Deeps trash drops as well
+  - Added as `unconfirmed`, with no recorded drop yet: Warplate of Burden (Nythus) and Doomwarden Spaulders (Sonya Darkhallow). One of the two Draconic for Dummies books under Onyxia (21106) is now `unconfirmed` too
 
 ## 1.2.17 (2026-12-28)
 

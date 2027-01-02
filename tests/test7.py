@@ -116,6 +116,19 @@ r = lua.eval('''function(ns)
     if not shownKR[name] then out.npcNotShown = name end
   end
 
+  -- 보스 줄이 아니라 "기타" 안의 머리글인 NPC: 원본이 영어 이름을 주든 원본 한글 이름을 주든 게임 이름으로
+  out.provisioner = {}
+  for _, d in ipairs(list) do
+    if not d.header then for _, b in ipairs(proxy:BuildBossList(d.key)) do
+      if not b.header and b.en == "Misc" then
+        for i, e in ipairs(proxy:BuildItemList(d.key, b.index, b.npcID) or {}) do
+          if e.header and e.en == "Shen'dralar Provisioner" then out.provisioner[#out.provisioner + 1] = e.text end
+        end
+      end
+    end end
+  end
+  out.provisionerKO = ns.T("셴드렐라 배급원") -- 원본 constants.kr.lua 의 이름
+
   -- 한국어가 아닌 클라이언트면 알려준다
   said = {}
   GetLocale = function() return "enUS" end
@@ -141,5 +154,7 @@ check(r['lfgN'] == 2 and r['firstInLFG'] and r['notInLFG'] == r['dungeons'] - 1,
 check(r['chatDone'], 'chat shows the summary')
 check(r['localeWarn'] and r['secondDone'], 'non-Korean client gets a warning')
 check(r['npcN'] > 50 and r['npcUnknown'] is None and r['npcNotShown'] is None, 'every game-name NPC id is a boss and shows with that name (%s, bad %s / %s)' % (r['npcN'], r['npcUnknown'], r['npcNotShown']))
+check(list(r['provisioner'].values()) == ['셴드랄라 배급원'] and r['provisionerKO'] == '셴드랄라 배급원',
+      'Dire Maul Misc: the provisioner has its game name (%s, %s)' % (list(r['provisioner'].values()), r['provisionerKO']))
 print('FAILED: %d' % len(fails) if fails else 'ALL OK')
 sys.exit(1 if fails else 0)

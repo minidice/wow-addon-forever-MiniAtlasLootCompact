@@ -1,14 +1,112 @@
-# 원본이 여러 칸에 같이 붙인 공용 목록
-#  - 여러 던전이 같이 쓰는 목록(던전 10곳의 "열쇠"): 각 던전에서 빼고, 목록 맨 아래 "기타 목록 > 열쇠" 한 줄로
-#  - 한 던전의 여러 칸만 같이 쓰는 목록(혈투의 전장 동·서·북의 "도서"): 그 던전에 그대로, 아이템 검색에서만 한 번 ("N곳 공용")
+
+# 열쇠와, 원본이 여러 칸에 같이 붙인 공용 목록
+#  1. 지금 원본 (13046 부터): 여러 던전 공용 목록은 없다. 열쇠는 그 던전의 "기타" 에, 전부는 수집품 > "열쇠" 에
+#     한 던전의 여러 칸만 같이 쓰는 목록(혈투의 전장 동·서·북의 "도서"): 그 던전에 그대로, 아이템 검색에서만 한 번 ("N곳 공용")
+#  2. 여러 던전이 같이 쓰는 목록이 다시 생기면 (예전 원본처럼 열쇠 목록 하나를 던전 10곳에 붙여 넣고 확인):
+#     각 던전에서 빼고, 목록 맨 아래 "기타 목록 > 열쇠" 한 줄로
 import os, sys
-exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'test.py'), encoding='utf-8').read().split("dump=")[0])
+SRC = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'test.py'), encoding='utf-8').read().split("dump=")[0]
 
 fails = []
 def check(cond, msg):
     print(("ok   " if cond else "FAIL ") + msg)
     if not cond: fails.append(msg)
 
+# --- 1. 지금 원본 ---
+exec(SRC)
+n = lua.eval('''function(ns)
+  local D, L, out = ns.Data, ns.L, {}
+  ns.SelectTab("dungeons")
+  local list = D:BuildContentList()
+  -- 여러 던전 공용 줄도, "Keys" 목록도 없다
+  for _, d in ipairs(list) do
+    if d.shared or (d.header and d.text == L.EXTRA) then out.shared = d.kr or d.text end
+  end
+  -- "기타" 줄 안의 "열쇠" 머리글 바로 아래가 그 던전 열쇠
+  local keys = {}
+  for _, d in ipairs(list) do
+    if not d.header then
+      for _, b in ipairs(D:BuildBossList(d.key)) do
+        if not b.header and b.en == "Keys" then out.keysRow = d.kr end
+        if not b.header and b.en == "Misc" then
+          if b.kr ~= "기타" then out.miscName = b.kr end
+          local items = D:BuildItemList(d.key, b.index, b.npcID) or {}
+          for i, e in ipairs(items) do
+            if e.header and e.text:sub(1, #"열쇠") == "열쇠" then keys[#keys + 1] = d.key..":"..tostring(items[i + 1] and items[i + 1].itemID) end
+          end
+        end
+      end
+    end
+  end
+  out.keys = table.concat(keys, " ")
+
+  -- 아이템 검색: The Scarlet Key(7146)는 수도원 네 곳에서
+  local idx, found = D:GetSearchIndex(), 0
+  for _, g in ipairs(idx.groups) do for _, e in ipairs(g.entries) do if e.itemID == 7146 then found = found + 1 end end end
+  out.searchKey = found
+
+  -- 혈투의 전장 도서: 세 칸 그대로, 검색에서는 "N곳 공용" 하나
+  local books, bookOwners = nil, 0
+  for _, d in ipairs(list) do
+    if not d.header then
+      local c = D:GetContent(d.key)
+      for _, b in ipairs(D:BuildBossList(d.key)) do
+        local t = not b.header and c.items[b.index]
+        if t and t.name == "Books" then books = books or t if t == books then bookOwners = bookOwners + 1 end end
+      end
+    end
+  end
+  out.bookOwners = bookOwners
+  local bookGroups = {}
+  for _, g in ipairs(idx.groups) do
+    if books and D:GetContent(g.key).items[g.boss] == books then bookGroups[#bookGroups + 1] = g.text end
+  end
+  out.bookGroups = table.concat(bookGroups, " | ")
+  out.bookN = #bookGroups
+
+  -- 수집품 > 열쇠: 던전 "기타" 의 열쇠가 다 있다
+  ns.SelectTab("collections")
+  local have = {}
+  for _, d in ipairs(D:BuildContentList()) do
+    if not d.header and d.en == "Keys" then
+      out.pageKr = d.kr
+      for _, b in ipairs(D:BuildBossList(d.key)) do if not b.header then
+        for _, e in ipairs(D:BuildItemList(d.key, b.index, b.npcID) or {}) do if e.itemID then have[e.itemID] = true end end
+      end end
+    end
+  end
+  for _, k in ipairs(keys) do
+    local id = tonumber(k:match(":(%d+)$"))
+    if not id or not have[id] then out.notOnPage = k end
+  end
+  return out end''')(ns)
+got = dict(k.rsplit(':', 1) for k in n['keys'].split())
+check(n['shared'] is None and n['keysRow'] is None, 'AtlasLoot has no list shared between dungeons now, so no "기타 목록" group (%s, %s)' % (n['shared'], n['keysRow']))
+check(len(got) >= 10 and n['miscName'] is None and sorted(got.values()).count('7146') == 4, 'each dungeon has its own key under "기타" (%d dungeons, %s)' % (len(got), n['keys']))
+check(n['searchKey'] == 4, 'item search finds The Scarlet Key in the 4 Scarlet Monastery wings (%d)' % n['searchKey'])
+check(n['pageKr'] == '열쇠' and n['notOnPage'] is None, 'Collections > 열쇠 has every dungeon key (%s, missing %s)' % (n['pageKr'], n['notOnPage']))
+check(n['bookOwners'] == 3, 'Dire Maul books stay in the 3 Dire Maul wings (%d)' % n['bookOwners'])
+check(n['bookN'] == 1 and n['bookGroups'] == '도서  ·  3곳 공용', 'item search: books once, "3곳 공용" (%s)' % n['bookGroups'])
+
+# --- 2. 여러 던전이 같이 쓰는 목록 ---
+exec(SRC)
+lua.eval('''function(ns)
+  local D = ns.Data
+  ns.SelectTab("dungeons")
+  -- 예전 원본처럼 같은 Lua 테이블 하나를 던전 10곳(같은 MapID 의 칸 포함) 맨 뒤에
+  local diff
+  for _, t in ipairs(D:GetContent("TheDeadminesForever").items) do if t.ExtraList then for k in pairs(t) do if type(k) == "number" then diff = k end end end end
+  local KEYS = { name = "Keys", ExtraList = true, [diff] = {} }
+  for i, id in ipairs({ 16309, 12344, 17191, 7146, 12382, 6893, 11000, 11140, 18249, 13704, 11197, 18266 }) do KEYS[diff][i] = { i, id } end
+  local n = 0
+  for _, d in ipairs(D:BuildContentList()) do
+    if not d.header and (n < 7 or d.key:find("^DireMaul")) then
+      table.insert(D:GetContent(d.key).items, KEYS)
+      n = n + 1
+    end
+  end
+  ns.SelectTab("crafting") ns.SelectTab("dungeons")
+end''')(ns)
 r = lua.eval('''function(ns)
   local D, L, out = ns.Data, ns.L, {}
   -- 부모까지 다 보이는 프레임만 (harness 는 부모를 숨겨도 자식 __shown 이 남는다)
@@ -86,27 +184,9 @@ r = lua.eval('''function(ns)
   end
   out.keyGroups = table.concat(keyGroups, " | ")
 
-  -- 5) 혈투의 전장 도서: 세 칸 그대로, 검색에서는 "N곳 공용" 하나
-  local books, bookOwners = nil, 0
-  for _, d in ipairs(list) do
-    if not d.header and not d.shared then
-      local c = D:GetContent(d.key)
-      for _, b in ipairs(D:BuildBossList(d.key)) do
-        local t = not b.header and c.items[b.index]
-        if t and t.name == "Books" then books = books or t if t == books then bookOwners = bookOwners + 1 end end
-      end
-    end
-  end
-  out.bookOwners = bookOwners
-  local bookGroups = {}
-  for _, g in ipairs(idx.groups) do
-    if books and D:GetContent(g.key).items[g.boss] == books then bookGroups[#bookGroups + 1] = g.text end
-  end
-  out.bookGroups = table.concat(bookGroups, " | ")
-  out.bookN = #bookGroups
   return out end''')(ns)
 
-check(r['owners'] >= 2, 'AtlasLoot shares one key list between dungeons (%d)' % r['owners'])
+check(r['owners'] >= 8, 'test data: one key list shared by many dungeon rows (%d)' % r['owners'])
 check(r['otherHeader'] == '기타 목록' and r['lastShared'] and r['lastKr'] == '열쇠', 'bottom of the list: "기타 목록" > "열쇠" (%s > %s)' % (r['otherHeader'], r['lastKr']))
 check(r['bossN'] == 1 and r['bossKr'] == '열쇠', 'its middle column is one "열쇠" row (%d, %s)' % (r['bossN'], r['bossKr']))
 check(r['items'] > 10 and r['has7146'], 'it lists the keys (%d items)' % r['items'])
@@ -116,7 +196,5 @@ check(r['crumb'] is not None and '›' not in r['crumb'] and '열쇠' in r['crum
 check(r['oldCrumb'] is not None and '전체' in r['oldCrumb'], 'an old saved key index opens the first row (All) instead of an empty column (%s)' % r['oldCrumb'])
 check(r['leftHit'] == 1 and r['leftSub'] == 0, 'left search "열쇠": the bottom row only, no "└ 열쇠" sub row (%d, %d)' % (r['leftHit'], r['leftSub']))
 check(r['keyGroups'] == '열쇠', 'item search: keys under one "열쇠" header (%s)' % r['keyGroups'])
-check(r['bookOwners'] == 3, 'Dire Maul books stay in the 3 Dire Maul wings (%d)' % r['bookOwners'])
-check(r['bookN'] == 1 and r['bookGroups'] == '도서  ·  3곳 공용', 'item search: books once, "3곳 공용" (%s)' % r['bookGroups'])
 print('FAILED: %d' % len(fails) if fails else 'ALL OK')
 sys.exit(1 if fails else 0)

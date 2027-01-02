@@ -710,7 +710,7 @@ KR["Shadowpriest Sezz'ziz"] = "어둠의사제 세즈지즈"
 KR["Shaper's Terrace"] = "구체자의 정원"
 KR["Shattered Hand Executioner"] = "으스러진 손의 집행자"
 KR["Shazzrah"] = "샤즈라"
-KR["Shen'dralar Provisioner"] = "셴드렐라 배급원"
+KR["Shen'dralar Provisioner"] = "셴드랄라 배급원"
 KR["Shield"] = "방패"
 KR["Shift + Left Click"] = "쉬프트 + 좌클릭"
 KR["Shift + Right Click"] = "쉬프트 + 우클릭"
@@ -1309,7 +1309,6 @@ ns.NPC_KR = {
 	[247231] = "속박 풀린 영혼", -- Unbound Spirit
 	[247234] = "바록스 블릭후프", -- Varrox Bleakhoof
 	[11487] = "마법학자 칼렌드리스", -- Magister Kalendris
-	[14371] = "셴드랄라 배급원", -- Shen'dralar Provisioner
 	[14338] = "노트 팀블잭의 은닉품", -- Knot Thimblejack's Cache
 	[261813] = "맹독마루", -- Venomridge
 	[262127] = "암컷 공포뿔", -- Direhorn Matriarch
@@ -1358,3 +1357,6 @@ KR["겔크의 영혼 <제2대 칸>"] = "겔크"
 KR["마그라의 영혼 <제3대 칸>"] = "마그라"
 KR["마라우도스의 영혼 <제4대 칸>"] = "마라우도스"
 KR["벵의 영혼 <제5대 칸>"] = "벵"
+
+-- 게임 이름은 "셴드랄라 배급원" (/alk 검수, NPC 14371). 원본이 보스 줄에서 "기타" 안의 머리글로 옮겨 NPC 번호로는 못 고친다
+KR["셴드렐라 배급원"] = "셴드랄라 배급원"
